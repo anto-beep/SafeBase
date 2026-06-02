@@ -39,6 +39,10 @@ import {
   ComplianceScoreTrend, ComplianceBreakdownRadar, ComplianceBySite,
 } from "@/pages/reports/UniversalCharts";
 import { TradesIndustrySection } from "@/pages/reports/TradesIndustryCharts";
+import { HospitalityIndustrySection } from "@/pages/reports/HospitalityIndustryCharts";
+import { TransportIndustrySection } from "@/pages/reports/TransportIndustryCharts";
+import { HealthcareIndustrySection } from "@/pages/reports/HealthcareIndustryCharts";
+import { RetailIndustrySection } from "@/pages/reports/RetailIndustryCharts";
 import ReportsPhase5Panel from "@/pages/reports/ReportsPhase5Panel";
 
 const PERIOD_LABELS = {
@@ -407,6 +411,26 @@ export default function Reports() {
 
       {/* Industry-specific section (Phase 4) — only renders for the account's industry */}
       <TradesIndustrySection
+        industry={kpi?.industry}
+        period={period} compareTo={compareTo} siteId={siteId}
+        customFrom={customFrom} customTo={customTo}
+      />
+      <HospitalityIndustrySection
+        industry={kpi?.industry}
+        period={period} compareTo={compareTo} siteId={siteId}
+        customFrom={customFrom} customTo={customTo}
+      />
+      <TransportIndustrySection
+        industry={kpi?.industry}
+        period={period} compareTo={compareTo} siteId={siteId}
+        customFrom={customFrom} customTo={customTo}
+      />
+      <HealthcareIndustrySection
+        industry={kpi?.industry}
+        period={period} compareTo={compareTo} siteId={siteId}
+        customFrom={customFrom} customTo={customTo}
+      />
+      <RetailIndustrySection
         industry={kpi?.industry}
         period={period} compareTo={compareTo} siteId={siteId}
         customFrom={customFrom} customTo={customTo}
