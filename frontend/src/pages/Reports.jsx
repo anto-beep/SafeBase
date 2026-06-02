@@ -38,6 +38,7 @@ import {
   AuditCompletionGauge, AuditScoresOverTime, OpenAuditFindings,
   ComplianceScoreTrend, ComplianceBreakdownRadar, ComplianceBySite,
 } from "@/pages/reports/UniversalCharts";
+import { TradesIndustrySection } from "@/pages/reports/TradesIndustryCharts";
 
 const PERIOD_LABELS = {
   fytd: "FYTD",
@@ -403,10 +404,17 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Phase 4+ placeholder */}
-      <div className="bg-muted/40 border-2 border-dashed border-border p-6 text-center" data-testid="phase4-placeholder">
+      {/* Industry-specific section (Phase 4) — only renders for the account's industry */}
+      <TradesIndustrySection
+        industry={kpi?.industry}
+        period={period} compareTo={compareTo} siteId={siteId}
+        customFrom={customFrom} customTo={customTo}
+      />
+
+      {/* Phase 5 placeholder */}
+      <div className="bg-muted/40 border-2 border-dashed border-border p-6 text-center" data-testid="phase5-placeholder">
         <ChartLineUp size={28} className="mx-auto text-muted-foreground" weight="bold" />
-        <div className="font-bold mt-2 text-sm">Phase 4 coming: industry-specific charts (D1–D5)</div>
+        <div className="font-bold mt-2 text-sm">Phase 5 coming: per-chart PNG/CSV/PDF export · Saved views · Scheduled reports</div>
       </div>
     </div>
   );

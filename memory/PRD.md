@@ -24,6 +24,30 @@ Franchise per-location: A$229 (1-49) · A$199 (50-199) · A$169 (200+). Network 
 
 ## Implemented
 
+### Iteration 72 — Analytics Phase 4: Trades industry-specific charts D1.1–D1.7 (June 2, 2026)
+
+Shipped Phase 4 of the analytics dashboard — 7 industry-specific Trades charts plus the 5-industry 403 gate. The page now detects the account's industry from the KPI payload and only mounts the matching section.
+
+**Backend** — `routes/analytics.py` extended:
+- New `GET /api/analytics/industry-specific?industry=&chart=` with a strict 403 gate (`industry != user.industry → 403`). Includes the canonical 19 HRCW categories (WHS Reg 291).
+- 7 chart computers for trades:
+  - **D1.1 `swms_by_hrcw`**: matches each of the 19 HRCW categories against active SWMS titles/descriptions/tags; returns `{category, covered: bool, count}` for each + `covered / total`.
+  - **D1.2 `white_card_currency`**: `db.licences` regex `white.?card` with `expiry_date >= today` over `workers` count → percentage.
+  - **D1.3 `hrwl_register`**: Forklift / EWP / Scaffold / Rigging / Dogging / Crane keyword match, bucketed Current / Expiring / Expired using the shared `_lic_status` helper.
+  - **D1.4 `plant_inspection`**: `db.plant.next_inspection_date >= today` / total.
+  - **D1.5 `toolbox_completion`**: last 12 ISO weeks, scheduled vs completed counts.
+  - **D1.6 `subcontractor_compliance`**: per-subcontractor RAG flags for Insurance / SWMS / Induction / Credentials.
+  - **D1.7 `incidents_by_hrcw`**: incidents mapped to HRCW categories by keyword scan (description/category/tags).
+
+**Frontend** — new `pages/reports/TradesIndustryCharts.jsx`:
+- 7 chart components + a `<TradesIndustrySection industry={...} />` wrapper that returns `null` when `industry !== "trades"`.
+- D1.1 rendered as a scrollable red/green list with ✕/✓ icons + GAP labels (covers all 19 HRCW). D1.2 + D1.4 as SVG gauges (green ≥90 / amber ≥70 / red <70). D1.3 stacked horizontal bars with Current/Expiring/Expired legend. D1.5 dual-line scheduled vs completed. D1.6 RAG-coloured ✓/✕ heatmap table. D1.7 horizontal bar.
+- `Reports.jsx` mounts `<TradesIndustrySection>` between the C7 Compliance Score section and the new Phase 5 placeholder.
+
+**Verified end-to-end**
+- All 7 endpoints return 200 with valid data; `industry=healthcare` from a Trades account returns **403** (gate works).
+- Playwright finds 7/7 D1 chart testids; the screenshot shows the section header "SECTION D1 · TRADES & CONSTRUCTION — INDUSTRY-SPECIFIC, LOCKED TO YOUR ACCOUNT" plus all 7 charts rendering correctly (33% White Card gauge, Forklift bar in HRWL register, full 19-row HRCW SWMS gap list).
+
 ### Iteration 71 — Analytics Phase 3: C2–C7 universal charts + AI "This Week's Headline" (June 1, 2026)
 
 Shipped 24 universal charts (C2–C7) across Credentials, Training, Risk, Documents, Audits, and Compliance Score; plus an AI-generated single-sentence weekly headline at the top of `/dashboard/reports`.

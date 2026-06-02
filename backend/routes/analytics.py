@@ -1454,3 +1454,191 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             {"_key": cache_key}, {"$set": payload}, upsert=True,
         )
         return {**payload, "cached": False}
+
+    # ============================================================
+    # PHASE 4 — Industry-specific charts (D1 Trades for now)
+    # 403 if requested industry != account industry
+    # ============================================================
+
+    # 19 HRCW categories per WHS Regulation 291 (AU/NZ standard)
+    HRCW_CATEGORIES = [
+        "Risk of person falling >2m",
+        "Work on telecommunications tower",
+        "Demolition of load-bearing structure",
+        "Disturbance / removal of asbestos",
+        "Structural alterations requiring temp support",
+        "Confined space",
+        "Trench / shaft >1.5m deep",
+        "Tunnel work",
+        "Use of explosives",
+        "Work near pressurised gas / chemical lines",
+        "Work near electrical installation / service",
+        "Work in / near contaminated / flammable atmosphere",
+        "Tilt-up or precast concrete",
+        "Work on or near road / rail / traffic corridor",
+        "Mobile plant",
+        "Work in / near artificial extremes of temperature",
+        "Work in / near water with drowning risk",
+        "Diving work",
+        "Work in or near a confined space",
+    ]
+
+    @api_router.get("/analytics/industry-specific")
+    async def industry_specific_analytics(
+        chart: str = Query(...),
+        industry: str = Query(...),
+        period: str = Query("fytd"),
+        site_id: Optional[str] = Query(None),
+        current_user=Depends(get_current_user_dep),
+    ):
+        # 403 gate — users can only see charts for their own industry
+        user_industry = await _industry_of(current_user)
+        if industry != user_industry:
+            raise HTTPException(403, f"Cannot access {industry} charts from a {user_industry} account.")
+        start, end = _resolve_period(period, None, None)
+
+        # ───── D1 TRADES ─────
+        if industry == "trades":
+            if chart == "swms_by_hrcw":
+                # For each HRCW category, does at least one current SWMS exist?
+                docs = await db.documents.find({
+                    "user_id": current_user.user_id,
+                    "type": {"$in": ["swms", "SWMS"]},
+                    "status": {"$ne": "archived"},
+                }, {"_id": 0}).to_list(2000)
+                rows = []
+                for cat in HRCW_CATEGORIES:
+                    matched = sum(
+                        1 for d in docs
+                        if (cat.lower() in (d.get("title", "") + " " + d.get("description", "") + " " + " ".join(d.get("hrcw_categories", []) or [])).lower())
+                    )
+                    rows.append({"category": cat, "covered": matched > 0, "count": matched})
+                covered = sum(1 for r in rows if r["covered"])
+                return {"chart": chart, "data": rows, "covered": covered, "total": len(rows)}
+
+            if chart == "white_card_currency":
+                today_d = datetime.now(timezone.utc).date()
+                workers = await db.workers.count_documents({"user_id": current_user.user_id})
+                current_cards = await db.licences.count_documents({
+                    "user_id": current_user.user_id,
+                    "licence_type": {"$regex": "white.?card", "$options": "i"},
+                    "expiry_date": {"$gte": today_d.isoformat()},
+                })
+                pct = round((current_cards / workers) * 100) if workers else 0
+                return {"chart": chart, "current": current_cards, "workers": workers, "pct": min(100, pct)}
+
+            if chart == "hrwl_register":
+                # High-Risk Work Licences (Forklift, EWP, Scaffold, Rigging, Dogging, Crane)
+                HR_TYPES = {
+                    "Forklift": ["forklift", "lf"],
+                    "EWP": ["ewp", "elevated work platform"],
+                    "Scaffold": ["scaffold"],
+                    "Rigging": ["rigging"],
+                    "Dogging": ["dogging"],
+                    "Crane": ["crane"],
+                }
+                licences = await _all_licences(current_user, site_id)
+                today_d = datetime.now(timezone.utc).date()
+                rows = []
+                for label, kws in HR_TYPES.items():
+                    matches = [
+                        lic for lic in licences
+                        if any(k in (lic.get("licence_type") or "").lower() for k in kws)
+                    ]
+                    buckets = {"current": 0, "expiring": 0, "expired": 0}
+                    for lic in matches:
+                        st = _lic_status(lic, today_d)
+                        if st == "current":
+                            buckets["current"] += 1
+                        elif st == "expired":
+                            buckets["expired"] += 1
+                        else:
+                            buckets["expiring"] += 1
+                    rows.append({"type": label, **buckets, "total": sum(buckets.values())})
+                return {"chart": chart, "data": rows}
+
+            if chart == "plant_inspection":
+                plant_list = await db.plant.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000)
+                if not plant_list:
+                    plant_list = await db.plant.find({"account_id": account_id_for_fn(current_user)}, {"_id": 0}).to_list(2000)
+                today_d = datetime.now(timezone.utc).date()
+                current = 0
+                for p in plant_list:
+                    nd = p.get("next_inspection_date") or p.get("last_inspection_date") or ""
+                    try:
+                        d = datetime.fromisoformat(nd).date()
+                        if d >= today_d:
+                            current += 1
+                    except Exception:
+                        pass
+                total = len(plant_list)
+                pct = round((current / total) * 100) if total else 0
+                return {"chart": chart, "current": current, "total": total, "pct": pct}
+
+            if chart == "toolbox_completion":
+                # 12 weeks back, scheduled vs completed
+                today_d = datetime.now(timezone.utc).date()
+                rows: dict[str, dict] = {}
+                for i in range(12, 0, -1):
+                    week_start = today_d - timedelta(days=i * 7)
+                    iso_year, iso_week, _ = week_start.isocalendar()
+                    k = f"{iso_year}-W{iso_week:02d}"
+                    rows[k] = {"bucket": k, "scheduled": 0, "completed": 0}
+                tbts = await db.toolbox_talks.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000)
+                for t in tbts:
+                    iso = t.get("date") or t.get("scheduled_date") or t.get("created_at") or ""
+                    try:
+                        d = datetime.fromisoformat((iso or "").replace("Z", "+00:00")).date()
+                        iy, iw, _ = d.isocalendar()
+                        k = f"{iy}-W{iw:02d}"
+                        if k in rows:
+                            rows[k]["scheduled"] += 1
+                            if (t.get("status") or "") == "completed" or t.get("completed_at"):
+                                rows[k]["completed"] += 1
+                    except Exception:
+                        pass
+                return {"chart": chart, "data": list(rows.values())}
+
+            if chart == "subcontractor_compliance":
+                subs = await db.subcontractors.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(500)
+                if not subs:
+                    subs = await db.subcontractors.find({"account_id": account_id_for_fn(current_user)}, {"_id": 0}).to_list(500)
+                today_d = datetime.now(timezone.utc).date()
+                rows = []
+                for s in subs:
+                    def _current(field):
+                        v = s.get(field)
+                        if isinstance(v, dict):
+                            exp = v.get("expiry_date") or v.get("expiry")
+                            try:
+                                return datetime.fromisoformat(exp).date() >= today_d
+                            except Exception:
+                                return bool(v.get("verified") or v.get("ok"))
+                        return bool(v)
+                    rows.append({
+                        "name": s.get("name") or s.get("company") or "Subcontractor",
+                        "insurance": _current("insurance"),
+                        "swms": _current("swms"),
+                        "induction": _current("induction"),
+                        "credentials": _current("credentials"),
+                    })
+                return {"chart": chart, "data": rows}
+
+            if chart == "incidents_by_hrcw":
+                incidents = await _all_incidents(current_user, site_id, start, end)
+                rows = []
+                for cat in HRCW_CATEGORIES:
+                    needle = cat.lower()
+                    count = sum(
+                        1 for r in incidents
+                        if needle in (r.get("description", "") + " " + r.get("category", "") + " " + " ".join(r.get("hrcw_categories", []) or [])).lower()
+                    )
+                    if count > 0:
+                        rows.append({"category": cat, "count": count})
+                rows.sort(key=lambda x: -x["count"])
+                return {"chart": chart, "data": rows}
+
+            raise HTTPException(400, f"unknown trades chart '{chart}'")
+
+        # D2–D5 will plug in here in future phases
+        raise HTTPException(400, f"industry '{industry}' not yet supported (Phase 4 ships trades only)")
