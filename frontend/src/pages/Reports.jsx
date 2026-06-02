@@ -39,6 +39,7 @@ import {
   ComplianceScoreTrend, ComplianceBreakdownRadar, ComplianceBySite,
 } from "@/pages/reports/UniversalCharts";
 import { TradesIndustrySection } from "@/pages/reports/TradesIndustryCharts";
+import ReportsPhase5Panel from "@/pages/reports/ReportsPhase5Panel";
 
 const PERIOD_LABELS = {
   fytd: "FYTD",
@@ -411,11 +412,16 @@ export default function Reports() {
         customFrom={customFrom} customTo={customTo}
       />
 
-      {/* Phase 5 placeholder */}
-      <div className="bg-muted/40 border-2 border-dashed border-border p-6 text-center" data-testid="phase5-placeholder">
-        <ChartLineUp size={28} className="mx-auto text-muted-foreground" weight="bold" />
-        <div className="font-bold mt-2 text-sm">Phase 5 coming: per-chart PNG/CSV/PDF export · Saved views · Scheduled reports</div>
-      </div>
+      {/* Phase 5 — Saved Views · Scheduled Reports · Report History */}
+      <ReportsPhase5Panel
+        period={period} siteId={siteId} compareTo={compareTo}
+        onApplyView={(cfg) => {
+          if (cfg?.period) setPeriod(cfg.period);
+          if (cfg?.site_id) setSiteId(cfg.site_id);
+          if (cfg?.compare_to) setCompareTo(cfg.compare_to);
+          toast.success("View applied");
+        }}
+      />
     </div>
   );
 }

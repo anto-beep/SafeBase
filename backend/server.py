@@ -2528,6 +2528,13 @@ register_analytics_routes(
     account_id_for_fn=account_id_for, logger=logger,
 )
 
+# ----------- ITER73: Reports Phase 5 — saved views, schedules, history -----------
+from routes.reports_phase5 import register_reports_phase5_routes  # noqa: E402
+register_reports_phase5_routes(
+    api_router, db=db, get_current_user_dep=get_current_user,
+    account_id_for_fn=account_id_for, logger=logger,
+)
+
 # ----------- ITER40: credential-driven scheduling block -----------
 from routes.scheduling import register_scheduling_routes  # noqa: E402
 register_scheduling_routes(
