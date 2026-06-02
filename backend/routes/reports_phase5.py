@@ -48,7 +48,7 @@ def register_reports_phase5_routes(api_router: APIRouter, *, db, get_current_use
         await db.saved_views.insert_one({**view})
         return view
 
-    @api_router.delete("/reports/saved-views/{view_id}")
+    @api_router.delete("/analytics/saved-views/{view_id}")
     async def delete_view(view_id: str, current_user=Depends(get_current_user_dep)):
         res = await db.saved_views.delete_one({
             "view_id": view_id,

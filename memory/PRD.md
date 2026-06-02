@@ -24,6 +24,27 @@ Franchise per-location: A$229 (1-49) · A$199 (50-199) · A$169 (200+). Network 
 
 ## Implemented
 
+### Iteration 73 — Analytics Phase 5 finish + D2-D5 industry-specific charts (June 2, 2026)
+
+Closed out the Analytics & Reporting epic with Phase 5 polish and full multi-industry chart coverage.
+
+**Phase 5 finish — DELETE path fix + toast UX**
+- `routes/reports_phase5.py`: moved `DELETE /reports/saved-views/{view_id}` → `DELETE /analytics/saved-views/{view_id}` so all 9 Phase 5 endpoints live under the same `/api/analytics/*` namespace. Frontend was already calling the corrected path; the testing agent caught the 404 mismatch in iter60 testing.
+- `ReportsPhase5Panel.jsx` run-now toast no longer leaks raw `failed:403` strings — maps `failed:*` → warning toast "Report generated · email failed (check provider)" and `skipped:no_resend_key` → success "email skipped (no provider key)".
+
+**D2–D5 industry-specific charts — 16 new frontend chart components**
+- 4 new files: `HospitalityIndustryCharts.jsx`, `TransportIndustryCharts.jsx`, `HealthcareIndustryCharts.jsx`, `RetailIndustryCharts.jsx`. Each mirrors the `TradesIndustryCharts.jsx` structure (shared `useEndpoint` hook + `ChartFrame` wrapper + `Gauge` SVG component for percentage cards) and returns `null` when `industry !== prop` so only the correct section mounts.
+- **D2 Hospitality**: `D2.1` Temperature monitoring (12-week composed chart, compliance% area + breach bars), `D2.2` FSS coverage gauge, `D2.3` HACCP completion gauge, `D2.4` Council inspection readiness (5-item ✓/✗ checklist with readiness %).
+- **D3 Transport**: `D3.1` Pre-trip pass/fail stacked bar (14 days), `D3.2` Fleet availability donut (4-segment: On Road / Maintenance / OOS / Unscheduled), `D3.3` Chain-of-Responsibility 6-pillar radar, `D3.4` Fit-for-duty declarations list with signed/missing badges.
+- **D4 Healthcare**: `D4.1` SIRS dashboard (P1 24h / P2 30d / Final 60d countdowns), `D4.2` AHPRA status list with current/expired/missing/unknown pills, `D4.3` Aged Care Quality Indicators sparklines (4 axes × 6 periods), `D4.4` Restrictive practices stacked bar by type (chemical / environmental / mechanical / physical / seclusion).
+- **D5 Retail**: `D5.1` Active lone-worker sessions list, `D5.2` Customer/public injury monthly trend, `D5.3` Multi-store RAG heatmap (site × 6 metrics), `D5.4` Age-restricted sales readiness (RSA + Tobacco + Vaping prescription notice).
+- `pages/Reports.jsx`: imports and mounts all 5 industry sections (`<TradesIndustrySection />`, `<HospitalityIndustrySection />`, etc.); only the one matching `kpi?.industry` actually renders due to the early-return guard in each section component.
+
+**Verified**
+- Curl: all 16 D2-D5 endpoints return 200 across the 4 demo owners (hospitality/transport/healthcare/retail.demo@safebase.com.au).
+- Testing agent (iter60): 100% frontend (22 industry testids found across 5 demo users, no leakage); 18/19 backend — caught one DELETE saved-view path mismatch which has since been fixed (verified by curl: DELETE /api/analytics/saved-views/{id} now returns 200 and removes the row).
+- Cross-industry 403 gate still enforced (D1 still rejected from a healthcare account etc.).
+
 ### Iteration 72 — Analytics Phase 4: Trades industry-specific charts D1.1–D1.7 (June 2, 2026)
 
 Shipped Phase 4 of the analytics dashboard — 7 industry-specific Trades charts plus the 5-industry 403 gate. The page now detects the account's industry from the KPI payload and only mounts the matching section.

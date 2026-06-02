@@ -103,7 +103,14 @@ function ScheduledTab() {
   const runNow = async (id) => {
     try {
       const r = await api.post(`/analytics/scheduled-reports/${id}/run-now`);
-      toast.success(`Sent · ${r.data.email_status || "queued"}`);
+      const status = r.data.email_status || "queued";
+      if (typeof status === "string" && status.startsWith("failed")) {
+        toast.warning("Report generated · email failed (check provider)");
+      } else if (status === "skipped:no_resend_key") {
+        toast.success("Report generated · email skipped (no provider key)");
+      } else {
+        toast.success(`Report sent · ${status}`);
+      }
       load();
     } catch (e) { toast.error(e?.response?.data?.detail || "Run failed"); }
   };
