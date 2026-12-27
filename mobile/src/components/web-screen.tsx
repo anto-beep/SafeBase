@@ -10,7 +10,7 @@ import { WifiSlash } from "phosphor-react-native";
 
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
-import { makeLeaveAsker, useLeaveGuard, useTabTop } from "@/src/tab-top";
+import { makeLeaveAsker, setTabDirty, useLeaveGuard, useTabTop } from "@/src/tab-top";
 import { Button } from "@/src/components/ui";
 import { fonts } from "@/src/fonts";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -30,6 +30,8 @@ const bootScript = (token: string) => `
   } catch (e) {}
 })(); true;`;
 
+const goJs = (p: string) => `window.__sbGo ? window.__sbGo(${JSON.stringify(p)}) : location.assign(${JSON.stringify(p)});`;
+
 export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string; testID: string; tab?: string; home?: boolean; leaveTab?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -38,13 +40,14 @@ export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string;
   const [canBack, setCanBack] = useState(false);
   const [failed, setFailed] = useState(false);
   const toTop = useCallback(() => ref.current?.injectJavaScript(
-    `${home ? `if (location.pathname !== ${JSON.stringify(path)}) { location.assign(${JSON.stringify(path)}); } else ` : ""}window.scrollTo({top:0,behavior:'instant'});true;`), [home, path]);
+    `${home ? `if (location.pathname !== ${JSON.stringify(path)}) { ${goJs(path)} } else ` : ""}window.scrollTo({top:0,behavior:'instant'});true;`), [home, path]);
   useTabTop(tab, toTop);
   const leave = useMemo(() => makeLeaveAsker((id) => ref.current?.injectJavaScript(`window.postMessage({type:'sb_leave',id:${JSON.stringify(id)}},'*');true;`)), []);
   useLeaveGuard(leaveTab ?? tab, leave.ask);
   const onMsg = (data: string) => {
     if (data === "sb_logout") return logout();
-    if (leave.reply(data) === "ok" && home) ref.current?.injectJavaScript(`if (location.pathname !== ${JSON.stringify(path)}) location.assign(${JSON.stringify(path)});true;`);
+    if (data === "sb_dirty:1" || data === "sb_dirty:0") return setTabDirty(leaveTab ?? tab, data === "sb_dirty:1");
+    if (leave.reply(data) === "ok") { setTabDirty(leaveTab ?? tab, false); if (home) ref.current?.injectJavaScript(`if (location.pathname !== ${JSON.stringify(path)}) { ${goJs(path)} } true;`); }
   };
 
   useEffect(() => {

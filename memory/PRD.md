@@ -1165,3 +1165,13 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - 42 role test accounts (6 roles × 7 segments) + Word doc /downloads/safebase-test-accounts-dfc1937f93e7.docx.
 - Tests: /app/test_reports/iteration_93.json — backend 26/26, web + mobile preview green. Native WebView tab-press prompt needs a manual Expo Go check.
 - Next: v6 brief Phase 3+ (Stripe billing changes etc.), PDF cover config, voice-note consultations, survey comparison.
+
+## Iter94 (28 Dec 2026) — Mobile nav prompt, anon report, web login motion, brief Phases 3–5
+- Mobile tabs: web DraftGuard pushes sb_dirty:1/0 to the app; tabs ask only when dirty and wait for the reply; in-app navigation via window.__sbGo (no reload). Verified in Expo preview (Report→My work prompt, Dashboard stuck fixed).
+- Report Anonymously: no popup in embedded app (same-frame navigation) and pre-opened tab on web; Back to SafeBase on speak-up page in app.
+- Web login: same shield/rings animation as mobile + Welcome back overlay (components/auth/LoginHero.jsx, index.css keyframes).
+- Phase 3 (routes/people_lifecycle.py): offboard preview/commit with checklist, blockers (LAST_OWNER, REGULATOR_APPROVER, REASSIGN_CONFLICT, MERGE_PENDING), suspend/reinstate login, delete refused on issued records, rehire, location closure preview/close/pause/reopen. Invites: hashed tokens, per-role expiry capped at trial end, resend rotates, revoke, Referrer-Policy no-referrer, acceptance rechecks.
+- Phase 4 (coverage.py): A/C/N per dimension, /capacity/preview, /imports/preview (dedupe), capacity requests/declarations, renewal simulation; POST /workers past cover → 409 CAPACITY_REQUIRED.
+- Phase 5 (routes/stripe_billing.py, Emergent Stripe sandbox, test mode): graduated tiered AUD prices per segment/tier/interval, server Checkout (card + BECS), signed webhook /api/stripe/webhook with event dedupe and re-fetch, Stripe invoice-preview quotes (10 min, bound to revision), confirm (always_invoice increases, schedule-phase reductions, withdraw), portal (no plan change/cancel), invoices, cancellation, dunning day 0/2/5/7 (+2 BECS) into shared read-only state, nightly reconciliation. New BillingSummary replaces old plan panels.
+- Open: Stripe Tax not activated in sandbox (no GST charged until enabled); PayTo not enabled; annual-term rules and retrieval window still owner decisions; native WebView prompt needs on-device check.
+- Tests: /app/test_reports/iteration_94.json — backend 18/18; web + Expo preview flows green.

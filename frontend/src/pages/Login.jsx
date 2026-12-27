@@ -9,6 +9,7 @@ import { GoogleLogo, ShieldCheck, CheckCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { errText } from "@/lib/usePolicy";
 import { PASSWORD_RULES } from "@/components/PasswordRules";
+import { LoginHero, SigningIn } from "@/components/auth/LoginHero";
 
 const INDUSTRIES = ["Trades and Construction", "Hospitality", "Transport and Logistics", "Healthcare and Aged Care", "Retail"];
 
@@ -31,6 +32,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [welcome, setWelcome] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -42,7 +44,8 @@ export default function Login() {
         const res = await loginEmail(email, password);
         if (res?.mfa) { setMfa(res.mfa); setCode(""); return; }
       }
-      toast.success("Logged in");
+      setWelcome(true);
+      await new Promise((ok) => setTimeout(ok, 900));
       navigate("/dashboard");
     } catch (err) {
       toast.error(errText(err, "Login failed"));
@@ -59,30 +62,28 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-      <div className="hidden lg:flex relative overflow-hidden bg-[image:var(--gradient-wash)] border-r border-border-subtle">
-        <div aria-hidden="true" className="absolute -top-24 -left-24 h-[460px] w-[460px] rounded-full bg-brand-200/50 blur-3xl" />
-        <div className="relative z-10 p-12 flex flex-col justify-between text-ink w-full">
-          <SafeBaseLogo size="lg" />
+      {welcome && <SigningIn done />}
+      <div className="hidden lg:flex relative overflow-hidden bg-[#4338ca] rounded-r-[28px]">
+        <div className="relative z-10 p-12 flex flex-col justify-between text-white w-full">
+          <Link to="/" className="self-start" data-testid="brand-back"><LoginHero /></Link>
           <div>
-            <h1 className="font-display font-extrabold text-[52px] xl:text-[60px] leading-[1.02] tracking-[-0.035em]" data-testid="login-hero">
-              <span className="bg-gradient-to-r from-brand-900 via-brand to-[#0284c7] bg-clip-text text-transparent">Your Industry.<br />Your Compliance.</span>
-            </h1>
-            <div className="mt-5 h-1.5 w-20 rounded-full bg-gradient-to-r from-brand to-[#0284c7]" aria-hidden="true" />
-            <ul className="mt-8 space-y-3 text-[17px] text-ink" data-testid="login-taglines">
-              {["WHS compliance for every industry.", "From the kitchen to the clinic. From the depot to the store.", "Australian-built, with every claim dated and checked."].map((t) => (
-                <li key={t} className="flex items-start gap-2.5"><CheckCircle size={22} weight="fill" className="text-brand-600 shrink-0" aria-hidden="true" />{t}</li>
+            <h1 className="sb-rise font-display font-extrabold text-[48px] xl:text-[56px] leading-[1.04] tracking-[-0.035em] text-white" style={{ animationDelay: ".55s" }} data-testid="login-hero">Your Industry.<br />Your Compliance.</h1>
+            <div className="sb-rise mt-5 h-1.5 w-20 rounded-full bg-[#fbbf24]" style={{ animationDelay: ".6s" }} aria-hidden="true" />
+            <ul className="mt-8 space-y-3 text-[17px] text-white" data-testid="login-taglines">
+              {["WHS compliance for every industry.", "From the kitchen to the clinic. From the depot to the store.", "Australian-built, with every claim dated and checked."].map((t, i) => (
+                <li key={t} className="sb-rise flex items-start gap-2.5" style={{ animationDelay: `${0.7 + i * 0.08}s` }}><CheckCircle size={22} weight="fill" className="text-[#fbbf24] shrink-0" aria-hidden="true" />{t}</li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-wrap gap-2" data-testid="login-industries">
-              {INDUSTRIES.map((i) => <span key={i} className="inline-flex items-center h-9 px-4 rounded-full bg-surface border-2 border-brand-200 text-[15px] font-semibold text-brand-800 shadow-xs">{i}</span>)}
+            <div className="sb-rise mt-8 flex flex-wrap gap-2" style={{ animationDelay: ".95s" }} data-testid="login-industries">
+              {INDUSTRIES.map((i) => <span key={i} className="inline-flex items-center h-9 px-4 rounded-full bg-white/10 border-2 border-white/30 text-[15px] font-semibold text-white">{i}</span>)}
             </div>
           </div>
-          <div className="text-[14px] text-ink-secondary pr-24">Australian data. AWS Sydney. Privacy Act compliant.</div>
+          <div className="text-[14px] text-[#e0e7ff] pr-24">Australian data. AWS Sydney. Privacy Act compliant.</div>
         </div>
       </div>
-      <div className="flex items-center justify-center p-8">
+      <div className="flex items-start lg:items-center justify-center p-8">
         <div className="w-full max-w-md">
-          <div className="lg:hidden mb-8"><SafeBaseLogo testid="brand-back-mobile" /></div>
+          <Link to="/" className="lg:hidden -mx-8 -mt-8 mb-8 block bg-[#4338ca] px-8 pt-8 pb-8 rounded-b-[28px]" data-testid="brand-back-mobile"><LoginHero compact /></Link>
           <h2 className="font-display text-[40px] font-bold tracking-[-0.02em] mb-2">Welcome Back</h2>
           <p className="text-[16px] text-ink-secondary mb-8">Log in to your SafeBase account.</p>
 

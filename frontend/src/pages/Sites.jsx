@@ -1,3 +1,4 @@
+import { CloseLocation } from "@/components/sites/CloseLocation";
 import OtherSelect from "@/components/OtherSelect";
 import { fieldOptions } from "@/lib/fieldOptions";
 import PersonField, { isPersonKey } from "@/components/PersonField";
@@ -79,13 +80,14 @@ export default function Sites() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.site_id} className="border-t border-border-subtle" data-testid={`site-row-${r.site_id}`}>
-                <td className="px-4 py-3"><Link to={`/dashboard/sites/${r.site_id}`} className="font-semibold text-brand-700 hover:underline" data-testid={`open-site-${r.site_id}`}>{r.name}</Link>{r.geofence_radius_m > 0 && <div className="text-[14px] text-ink-secondary">Geofence {r.geofence_radius_m}m</div>}</td>
+                <td className="px-4 py-3"><Link to={`/dashboard/sites/${r.site_id}`} className="font-semibold text-brand-700 hover:underline" data-testid={`open-site-${r.site_id}`}>{r.name}</Link>{["closed", "paused"].includes(r.status) && <span className="ml-2 inline-flex h-6 px-2 items-center rounded-sm bg-surface-sunken text-[12px] font-semibold" data-testid={`site-status-${r.site_id}`}>{r.status === "closed" ? "Closed" : "Paused"}</span>}{r.geofence_radius_m > 0 && <div className="text-[14px] text-ink-secondary">Geofence {r.geofence_radius_m}m</div>}</td>
                 <td className="px-4 py-3">{r.site_type || "—"}</td>
                 <td className="px-4 py-3">{r.address ? <span className="inline-flex items-center gap-1"><MapPin size={14} />{r.address}{r.state ? `, ${r.state}` : ""}</span> : "—"}</td>
                 <td className="px-4 py-3">{r.site_contact_name || "—"}{r.site_contact_phone ? ` · ${r.site_contact_phone}` : ""}</td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <RecordHistoryButton type="any" id={r.site_id} />
                   <button onClick={() => setEditing({ ...EMPTY, ...r, details: r.details || {} })} className="p-2 rounded hover:bg-muted" aria-label={`Edit ${r.name}`} data-testid={`edit-site-${r.site_id}`}><PencilSimple size={16} /></button>
+                  <CloseLocation site={r} sites={rows} onDone={load} />
                   <button onClick={() => archive(r)} className="p-2 rounded hover:bg-muted text-danger ml-1" aria-label={`Archive ${r.name}`} data-testid={`archive-site-${r.site_id}`}><Trash size={16} /></button>
                 </td>
               </tr>

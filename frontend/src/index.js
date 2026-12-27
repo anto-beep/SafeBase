@@ -17,12 +17,14 @@ if (appToken) {
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 }
 // Inside the phone app the app's own bottom menu replaces the web one (see .sb-app in index.css).
+// In-app navigation without a page reload, used by the phone app's bottom tabs.
+window.__sbGo = (path) => { window.history.pushState({}, "", path); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo({ top: 0, behavior: "instant" }); };
 if (localStorage.getItem("sb_embedded") === "1") {
   document.documentElement.classList.add("sb-app");
   // Tapping a bottom tab in the app shows the screen from the top (Report goes back to a new form).
   window.addEventListener("message", (e) => {
     const d = e.data;
-    if (d && d.type === "sb_home" && /^\/dashboard[\w/-]*$/.test(d.path || "") && window.location.pathname !== d.path) window.location.assign(d.path);
+    if (d && d.type === "sb_home" && /^\/dashboard[\w/-]*$/.test(d.path || "") && window.location.pathname !== d.path) window.__sbGo(d.path);
     else if (d === "sb_scroll_top" || (d && d.type === "sb_home")) window.scrollTo({ top: 0, behavior: "instant" });
   });
 }

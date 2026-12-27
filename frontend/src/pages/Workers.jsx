@@ -16,13 +16,9 @@ import { Users, Plus, Archive } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { notify } from "@/lib/notify";
 import { EditRecordButton, RecordHistoryButton } from "@/components/RecordHistory";
-import EnterpriseUpsellModal from "@/components/EnterpriseUpsellModal";
-import useTier from "@/hooks/useTier";
 import { useAuth } from "@/context/AuthContext";
 import { ROLES_BY_INDUSTRY } from "@/data/roles.config";
-
-// Growing Business plan caps at 20 users, 21st triggers Enterprise upsell.
-const GROWING_USER_CAP = 20;
+import { CapacityNotice, PersonLifecycle } from "@/components/people/PersonLifecycle";
 
 const CUSTOM_ROLE_VALUE = "__custom__";
 
@@ -38,7 +34,6 @@ export default function Workers() {
 
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
-  const [upsellOpen, setUpsellOpen] = useState(false);
   const [form, setForm] = useState({
     name: "", email: "", phone: "",
     role_value: "",
@@ -46,7 +41,7 @@ export default function Workers() {
     trade: "",
   });
   const [customRole, setCustomRole] = useState("");
-  const { isEnterprise } = useTier();
+  const [impact, setImpact] = useState(null);
 
   // Initialise role with first industry option once roles are resolved
   useEffect(() => {
@@ -56,11 +51,12 @@ export default function Workers() {
   }, [industryRoles, form.role_value]);
 
   const handleAddClick = () => {
-    if (!isEnterprise && items.length >= GROWING_USER_CAP) {
-      setUpsellOpen(true);
-      return;
-    }
     setOpen(true);
+    setImpact(null);
+    api.post("/capacity/preview", { add: 1 }).then((r) => setImpact(r.data)).catch(() => {});
+  };
+  const requestCapacity = async () => {
+    try { const r = await api.post("/capacity/requests", { quantity: 1, reason: `Add ${form.name || "a worker"}` }); toast.success(r.data.message); setOpen(false); } catch (e) { toast.error(errText(e)); }
   };
 
   const load = () => api.get("/workers").then((r) => setItems(r.data)).catch(() => {});
@@ -84,7 +80,8 @@ export default function Workers() {
       return;
     }
     try {
-      await api.post("/workers", {
+      const authorise = impact?.new_cover > 0 && impact?.can_authorise ? "?capacity_authorised=true" : "";
+      await api.post(`/workers${authorise}`, {
         name: form.name, email: form.email, phone: form.phone,
         role: finalRole,
       });
@@ -98,7 +95,11 @@ export default function Workers() {
         trade: "",
       });
       load();
-    } catch (err) { toast.error(errText(err)); }
+    } catch (err) {
+      const d = err?.response?.data?.detail;
+      if (d?.error === "CAPACITY_REQUIRED") { setImpact({ ...d.impact, can_authorise: d.can_authorise }); toast.error(d.message); if (d.needs_payment) window.location.assign("/dashboard/settings?tab=billing&adjust=1"); return; }
+      toast.error(d?.message || errText(err));
+    }
   };
 
   const remove = async (id) => {
@@ -168,6 +169,7 @@ export default function Workers() {
                 <Label className="label-eyebrow">Mobile Number <span className="req-tag">Required</span></Label>
                 <Input data-testid="wrk-phone" type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" />
               </div>
+              <CapacityNotice impact={impact} onRequest={requestCapacity} />
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
                 <Button type="submit" className="btn-sharp bg-brand text-white hover:opacity-90" data-testid="wrk-submit">Submit</Button>
@@ -190,11 +192,13 @@ export default function Workers() {
                 <div className="flex">
                 {pol.can_edit && <EditRecordButton type="worker" record={w} idKey="worker_id" onSaved={load} fields={[["name", "Full name"], ["phone", "Mobile", "tel"], ["email", "Email", "email"], ["role", "Role"], ["employment_type", "Employment type"], ["start_date", "Start date", "date"], ["white_card_number", "White card number"], ["last_on_site", "Last date on site", "date"]]} />}
                 <RecordHistoryButton type="worker" id={w.worker_id} onChanged={load} />
+                {pol.can_edit && w.status !== "offboarded" && <PersonLifecycle worker={w} onDone={load} />}
                 {pol.can_edit && <Button variant="ghost" size="sm" onClick={() => remove(w.worker_id)} aria-label={`Archive ${w.name}`} title="Archive" data-testid={`worker-del-${w.worker_id}`}><Archive /></Button>}
                 </div>
               </div>
               <div className="font-display font-bold text-lg mt-3">{w.name}</div>
               {w.status === "pending_verification" && <span className="inline-flex mt-1 h-6 px-2 items-center rounded-sm bg-warning-tint text-warning text-[12px] font-semibold" data-testid={`worker-pending-${w.worker_id}`}>Waiting for approval</span>}
+              {(w.status === "offboarded" || w.offboard_scheduled) && <span className="inline-flex mt-1 h-6 px-2 items-center rounded-sm bg-surface-sunken text-ink-secondary text-[12px] font-semibold" data-testid={`worker-offboarded-${w.worker_id}`}>{w.status === "offboarded" ? "Offboarded" : "Leaving"} {w.end_date}</span>}
               {w.employer && <div className="text-[12.5px] text-ink-muted">Employed by {w.employer}</div>}
               <div className="label-eyebrow mt-1">{w.role}{w.trade && ` · ${w.trade}`}</div>
               <div className="text-sm text-muted-foreground mt-2">{w.email}</div>
@@ -203,7 +207,6 @@ export default function Workers() {
           ))}
         </div>
       )}
-      <EnterpriseUpsellModal open={upsellOpen} onOpenChange={setUpsellOpen} trigger="users" />
     </div>
   );
 }

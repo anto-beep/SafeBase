@@ -1,10 +1,11 @@
 """People access (launch spec prompt 12, routes 4 to 6), credential verification, clearance gate and overrides."""
+import hashlib
 import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 
 from data_isolation import account_id_for, log_audit
 from policy import GROUPS, GROUP_TO_ROLE, CAP_LABEL, group_of, require_cap, site_scope, now_iso
@@ -12,6 +13,15 @@ from routes.email_util import send_email
 
 EMAIL_RE = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[a-z]{2,}", re.I)
 OVERRIDE_HOURS = 12
+INVITE_HOURS = {"owner": 24, "administrator": 72, "billing_manager": 72, "safety_manager": 72, "site_manager": 168, "supervisor": 168, "worker": 336, "external": 168}
+
+
+def _digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _invite_q(token):
+    return {"$or": [{"token_hash": _digest(token)}, {"token": token}], "status": "pending"}
 
 
 def _clean(d, keys):
@@ -58,31 +68,71 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
             raise HTTPException(400, "External access needs an end date")
         acct = account_id_for(current_user)
         biz = await business_name(acct)
+        owner = await db.users.find_one({"user_id": acct}, {"_id": 0, "trial_ends_at": 1, "subscription_status": 1, "account_state": 1, "demo": 1, "test_account": 1}) or {}
+        from entitlements import resolve_state
+        st = resolve_state(owner)
+        if not st["write_allowed"]:
+            raise HTTPException(403, {"error": "TRIAL_EXPIRED", "message": "Read only. Invitations cannot be sent until the account is active."})
+        exp = datetime.now(timezone.utc) + timedelta(hours=INVITE_HOURS.get(group, 336))
+        if group == "external" and body.get("expires_at"):
+            exp = min(exp, datetime.fromisoformat(str(body["expires_at"])[:10] + "T23:59:59+00:00"))
+        if st["state"] == "trial" and st["trial_ends_at"]:
+            exp = min(exp, datetime.fromisoformat(st["trial_ends_at"]))
         sent, skipped = [], []
         for e in emails[:200]:
             if await db.users.find_one({"email": e}) or await db.user_invites.find_one({"account_id": acct, "email": e, "status": "pending"}):
                 skipped.append({"email": e, "reason": "Already has an account or a pending invite"})
                 continue
             token = secrets.token_urlsafe(24)
-            doc = {"invite_id": f"uinv_{uuid.uuid4().hex[:10]}", "token": token, "account_id": acct, "email": e, "policy_group": group,
+            doc = {"invite_id": f"uinv_{uuid.uuid4().hex[:10]}", "token_hash": _digest(token), "account_id": acct, "email": e, "policy_group": group,
                    "site_ids": site_ids, "access_expires_at": body.get("expires_at"), "status": "pending", "invited_by": current_user.user_id,
-                   "invited_by_name": current_user.name, "created_at": now_iso(), "expires_at": (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()}
+                   "invited_by_name": current_user.name, "created_at": now_iso(), "expires_at": exp.isoformat()}
             await db.user_invites.insert_one({**doc})
             link = f"{_base(request)}/accept-invite/{token}"
             res = await send_email(to=e, subject=f"{biz} invited you to SafeBase",
-                                   html=f"<p>{current_user.name} invited you to {biz} on SafeBase as {GROUPS[group]['label']}.</p><p><a href='{link}'>Set up your account</a>. Complete your profile and upload your own credentials.</p>")
+                                   html=f"<p>{current_user.name} invited you to {biz} on SafeBase as {GROUPS[group]['label']}.</p><p><a href='{link}'>Set up your account</a>. Complete your profile and upload your own credentials.</p><p>This link works once and expires {exp.astimezone(timezone(timedelta(hours=10))).strftime('%d %b %Y %I:%M %p')} AEST.</p>")
             sent.append({"email": e, "link": link, "emailed": bool(res.get("sent"))})
-        return {"sent": sent, "skipped": skipped, "summary": f"{len(sent)} invites created, {len(skipped)} skipped."}
+        return {"sent": sent, "skipped": skipped, "expires_at": exp.isoformat(),
+                "summary": f"{len(sent)} invites created, {len(skipped)} skipped. An invitation grants no paid capacity and costs nothing."}
+
+    @api_router.post("/people/invites/{invite_id}/revoke")
+    async def revoke_invite(invite_id: str, current_user=Depends(get_current_user_dep)):
+        require_cap(current_user, "manage_people")
+        r = await db.user_invites.update_one({"invite_id": invite_id, "account_id": account_id_for(current_user), "status": "pending"},
+                                             {"$set": {"status": "revoked", "revoked_at": now_iso(), "revoked_by": current_user.user_id}, "$unset": {"token": "", "token_hash": ""}})
+        if not r.matched_count:
+            raise HTTPException(404, "Invite not found or no longer pending")
+        return {"ok": True}
+
+    @api_router.post("/people/invites/{invite_id}/resend")
+    async def resend_invite(invite_id: str, request: Request, current_user=Depends(get_current_user_dep)):
+        require_cap(current_user, "manage_people")
+        acct = account_id_for(current_user)
+        inv = await db.user_invites.find_one({"invite_id": invite_id, "account_id": acct, "status": "pending"}, {"_id": 0})
+        if not inv:
+            raise HTTPException(404, "Invite not found or no longer pending")
+        token = secrets.token_urlsafe(24)
+        exp = datetime.now(timezone.utc) + timedelta(hours=INVITE_HOURS.get(inv["policy_group"], 336))
+        from entitlements import resolve_state
+        st = resolve_state(await db.users.find_one({"user_id": acct}, {"_id": 0}) or {})
+        if st["state"] == "trial" and st["trial_ends_at"]:
+            exp = min(exp, datetime.fromisoformat(st["trial_ends_at"]))
+        await db.user_invites.update_one({"invite_id": invite_id}, {"$set": {"token_hash": _digest(token), "expires_at": exp.isoformat(), "resent_at": now_iso()}, "$unset": {"token": ""}})
+        link = f"{_base(request)}/accept-invite/{token}"
+        res = await send_email(to=inv["email"], subject=f"{await business_name(acct)} invited you to SafeBase",
+                               html=f"<p>Your SafeBase invitation was sent again. <a href='{link}'>Set up your account</a>. The earlier link no longer works.</p>")
+        return {"ok": True, "link": link, "emailed": bool(res.get("sent")), "expires_at": exp.isoformat()}
 
     @api_router.get("/people/invites")
     async def list_invites(current_user=Depends(get_current_user_dep)):
         require_cap(current_user, "manage_people")
-        rows = await db.user_invites.find({"account_id": account_id_for(current_user)}, {"_id": 0, "token": 0}).sort("created_at", -1).to_list(500)
+        rows = await db.user_invites.find({"account_id": account_id_for(current_user)}, {"_id": 0, "token": 0, "token_hash": 0}).sort("created_at", -1).to_list(500)
         return {"invites": rows}
 
     @api_router.get("/public/invites/{token}")
-    async def public_invite(token: str):
-        inv = await db.user_invites.find_one({"token": token, "status": "pending"}, {"_id": 0})
+    async def public_invite(token: str, response: Response):
+        response.headers["Referrer-Policy"] = "no-referrer"
+        inv = await db.user_invites.find_one(_invite_q(token), {"_id": 0})
         if not inv or inv["expires_at"] < now_iso():
             raise HTTPException(404, "This invite has expired or was already used")
         g = GROUPS[inv["policy_group"]]
@@ -90,10 +140,20 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
                 "group_label": g["label"], "permissions": [CAP_LABEL[c] for c in g["caps"]], "access_expires_at": inv.get("access_expires_at")}
 
     @api_router.post("/public/invites/{token}/accept")
-    async def accept_invite(token: str, body: dict):
-        inv = await db.user_invites.find_one({"token": token, "status": "pending"}, {"_id": 0})
+    async def accept_invite(token: str, body: dict, response: Response):
+        response.headers["Referrer-Policy"] = "no-referrer"
+        inv = await db.user_invites.find_one(_invite_q(token), {"_id": 0})
         if not inv or inv["expires_at"] < now_iso():
             raise HTTPException(404, "This invite has expired or was already used")
+        from entitlements import resolve_state
+        owner_doc = await db.users.find_one({"user_id": inv["account_id"]}, {"_id": 0}) or {}
+        if not resolve_state(owner_doc)["write_allowed"]:
+            raise HTTPException(403, {"error": "TRIAL_EXPIRED", "message": "This workspace is read only, so new people cannot join right now. Ask the owner."})
+        inviter = await db.users.find_one({"user_id": inv.get("invited_by")}, {"_id": 0, "suspended": 1})
+        if inviter and inviter.get("suspended"):
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "The person who invited you no longer has access. Ask the owner for a new invitation."})
+        if await db.users.find_one({"email": inv["email"]}):
+            raise HTTPException(409, "An account with this email already exists. Sign in instead.")
         name, pw = (body.get("name") or "").strip(), body.get("password") or ""
         if not name:
             raise HTTPException(400, "Complete the required fields: Full name")
@@ -107,7 +167,7 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
                                    "account_id": inv["account_id"], "role": "member", "role_variant": GROUP_TO_ROLE[inv["policy_group"]],
                                    "policy_group": inv["policy_group"], "site_ids": inv["site_ids"], "access_expires_at": inv.get("access_expires_at"),
                                    "industry": owner.get("industry") or "trades", "company_name": owner.get("company_name"), "created_at": datetime.now(timezone.utc)})
-        await db.user_invites.update_one({"token": token}, {"$set": {"status": "accepted", "accepted_at": now_iso(), "user_id": uid}})
+        await db.user_invites.update_one({"invite_id": inv["invite_id"]}, {"$set": {"status": "accepted", "accepted_at": now_iso(), "user_id": uid}, "$unset": {"token": "", "token_hash": ""}})
         return {"ok": True, "email": inv["email"]}
 
     # ---------- self registration by QR or link ----------

@@ -1,0 +1,71 @@
+{
+  "summary": "Iter94 e2e: v6 Phases 3 (people lifecycle + invitations), 4 (coverage/capacity/imports/renewal-sim) and 5 (Stripe billing with real sandbox) backend 18/18 GREEN. Web login animation (login-hero-mark, login-hero-compact, login-signing-in) verified. DraftGuard unsaved-prompt already verified in iter93. Report Anonymously parity: anon-report-btn present on /dashboard/incidents/new; in web mode a new tab is opened; in embedded mode (localStorage sb_embedded=1) it navigates the same frame to /speak-up/<token> and speakup-page renders. One minor bug: speakup-back is only rendered on the submission-success screen, NOT on the initial speak-up form screen, so an embedded Expo WebView user has no in-page way back until after they submit. Mobile preview: iframe-based WebScreen loads dashboard-web-frame with the signed sb_app_token hash, tapping Report tab shows the incident form inside the frame, tapping Dashboard tab with a clean form returns to /dashboard. Cross-frame dirty-state prompt (sb_dirty:1 / unsaved-prompt inside the iframe on tab tap) cannot be driven through Playwright because the iframe is cross-origin from the Expo host; glue code in mobile/src/tab-top.ts (isTabDirty) and mobile/src/components/web-screen.web.tsx (postMessage listener + window.__sbGo) was reviewed and looks correct, but a human on-device check is still needed for the actual prompt + Keep/Leave buttons.",
+  "platforms_tested": ["web", "mobile", "backend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {
+          "component": "SpeakUp (PublicFlows.jsx)",
+          "issue": "Back to SafeBase button (speakup-back) is only rendered inside the submission-success branch (line 157), not inside the initial speak-up form render (line 164-181). In embedded mode (sb_embedded=1) an Expo WebView user who taps Report Anonymously lands on the form with no way back until after they submit. Reference: /app/frontend/src/pages/public/PublicFlows.jsx:157 (should also appear near the top of the form return starting at line 166).",
+          "selector": "[data-testid='speakup-back']",
+          "priority": "MEDIUM"
+        }
+      ],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [
+        {
+          "flow": "Unsaved prompt when switching bottom tabs with the incident form embedded in the iframe",
+          "issue": "The dirty-state round-trip now runs on sb_dirty:1 / sb_dirty:0 postMessage from the web DraftGuard to mobile/src/tab-top.ts (isTabDirty) and SPA navigation via window.__sbGo. On the Expo web preview the iframe is cross-origin (preview.emergentagent.com embedded inside expo.preview.emergentagent.com), so Playwright cannot inject/read inside it to drive the unsaved-prompt. Clean-tab flow (type nothing in Report, tap Dashboard) was exercised and correctly returns to /dashboard. Dirty-tab flow needs a human check in Expo Go or against a same-origin preview build.",
+          "affected_testIDs": ["tab-report", "tab-dashboard", "report-web-frame", "unsaved-prompt", "unsaved-stay", "unsaved-leave"]
+        }
+      ],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [
+    {
+      "flow": "Report Anonymously in embedded (mobile) mode",
+      "platform": "mobile",
+      "issue": "After anon-report-btn navigates to /speak-up/<token> inside the iframe, the Back to SafeBase button (speakup-back) is missing from the form screen; it only appears after the report is submitted. On web (new tab mode) the user can just close the tab, so this gap only hurts the mobile embedded flow.",
+      "expected": "speakup-back visible at the top of the speak-up form when sb_embedded=1",
+      "actual": "No back button on the form; user is trapped until they submit a report or kill the Expo tab"
+    }
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_iter94_phases_345.py",
+    "/app/test_reports/pytest/iter94.xml"
+  ],
+  "action_items": [
+    "Render <BackToApp /> inside SpeakUp's main form return in /app/frontend/src/pages/public/PublicFlows.jsx (before <Err msg={err} /> at line 165) so the Back to SafeBase button also shows on the initial speak-up form in embedded mode.",
+    "Human-verify the dirty-tab prompt on a real device (Expo Go): login as owner.trades@test.safebase.com.au, tap Report, select an 'involved' tile or type in step 2, tap Dashboard/My work/Me; the unsaved-prompt from the embedded web DraftGuard should appear, 'Keep Editing' stays, 'Leave Without Saving' switches the tab.",
+    "Legacy /app/backend/server.py:32 still reads STRIPE_API_KEY (currently sk_test_emergent in .env). It is only used by the old /api/payments module; new Phase-5 code (routes/stripe_billing.py) correctly uses STRIPE_SECRET_KEY. Low priority but worth cleaning up to avoid a confused dev using the wrong key."
+  ],
+  "critical_code_review_comments": [
+    "routes/stripe_billing.py uses STRIPE_SECRET_KEY lazily via ready() and correctly validates origin_url against the request host before calling Stripe. /api/stripe/webhook returns 400 on unsigned payloads (good). Checkout reuse via sig hash + open status is correct. One nit: if Stripe is configured but the account has no subscription yet, build_preview still runs through catalogue with source='catalogue' which the brief allows (the Stripe path only fires once a subscription exists).",
+    "coverage.py capacity_preview expects body.add as an int (not a dict) and has no explicit input coercion. Sending {'add': {'workers': 5}} returns 500 (int() on dict). Add a 422 validator so caller errors don't surface as 500. Not a blocker because the UI sends an int.",
+    "routes/people_lifecycle.py offboard-preview and closure-preview both return the checklist+billing_sentence shape; closure-preview for an unknown site_id returns 404 (good). Should also verify LAST_OWNER blocker is actually keyed off the single-owner check in offboard() - test would need an owner who is the only owner, which we did not seed to avoid damaging test accounts.",
+    "frontend/src/pages/public/PublicFlows.jsx: BackToApp is declared but only mounted inside the success panel. It should be mounted at the top of the active form return as well.",
+    "frontend/src/components/auth/LoginHero.jsx (+ Login.jsx): login-hero-mark renders at >=640px and login-hero-compact at narrow widths; login-signing-in overlay was observed briefly after a successful sign-in. Matches the brief."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter94_phases_345.py",
+    "/app/test_reports/iteration_94.json",
+    "/app/test_reports/pytest/iter94.xml"
+  ],
+  "success_rate": {
+    "backend": "100% (18/18)",
+    "frontend": "Web 90% of exercised flows (login hero + signing-in overlay + anon-report-btn + embedded speak-up navigation verified; one UI bug: missing speakup-back on form screen). Mobile 90% of exercised flows (login, bottom tabs, iframe-based WebScreen, Report tab form inside frame, clean Dashboard tap returns to dashboard; dirty-tab cross-origin iframe prompt could not be driven from Playwright)."
+  },
+  "test_credentials": "See /app/memory/test_credentials.md. Used owner.trades@test.safebase.com.au / SafeBase!Test26, worker.trades@test.safebase.com.au / SafeBase!Test26, billing.trades@test.safebase.com.au / SafeBase!Test26, trialtest_6052@example.com.au / Kx9#mPq2vLr8!.",
+  "seed_data_creation": "Invites bulk test created up to 2 pending user_invites for test_iter94_wkr1@example.com and test_iter94_wkr2@example.com against the owner.trades account. These are harmless pending invites with TEST_ emails and will expire in 14 days. No seeded data was deleted or mutated.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "v6 Phases 3, 4 and 5 are in and the API surface responds correctly for a standard tenant and for a Stripe-subscribed tenant (trialtest_6052). The only open bug from this iteration is a missing Back to SafeBase on the speak-up form screen in embedded mode. Mobile dirty-tab prompt still needs on-device verification because the Expo preview iframe is cross-origin.",
+  "rca of the issue": "Speak-up back-button gap: BackToApp component in /app/frontend/src/pages/public/PublicFlows.jsx is called only inside the `code` (submission success) branch at line 157. The initial form render at line 163-181 never mounts it. Fix: add <BackToApp /> immediately after the PublicShell opening in the form branch so the button appears from the moment the page loads in embedded mode."
+}

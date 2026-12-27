@@ -5,7 +5,7 @@ import { View } from "react-native";
 
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
-import { makeLeaveAsker, useLeaveGuard, useTabTop } from "@/src/tab-top";
+import { makeLeaveAsker, setTabDirty, useLeaveGuard, useTabTop } from "@/src/tab-top";
 
 export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string; testID: string; tab?: string; home?: boolean; leaveTab?: string }) {
   const { token } = useAuth();
@@ -17,11 +17,12 @@ export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string;
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      if (leave.reply(e.data) === "ok" && home) frame.current?.contentWindow?.postMessage({ type: "sb_home", path }, "*");
+      if (e.data === "sb_dirty:1" || e.data === "sb_dirty:0") { setTabDirty(leaveTab ?? tab, e.data === "sb_dirty:1"); return; }
+      if (leave.reply(e.data) === "ok") { setTabDirty(leaveTab ?? tab, false); if (home) frame.current?.contentWindow?.postMessage({ type: "sb_home", path }, "*"); }
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [leave, home, path]);
+  }, [leave, home, path, tab, leaveTab]);
   if (!token) return null;
   return (
     <View style={{ flex: 1 }} testID={testID}>

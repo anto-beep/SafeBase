@@ -1,5 +1,5 @@
 import { router, Tabs } from "expo-router";
-import { askLeave, emitTabTop, hasGuards } from "@/src/tab-top";
+import { askLeave, emitTabTop, isTabDirty } from "@/src/tab-top";
 import { HardHat, SquaresFour, UserCircle, Warning } from "phosphor-react-native";
 
 import { fonts } from "@/src/fonts";
@@ -21,7 +21,7 @@ export default function TabsLayout() {
             else if (current !== route.name) navigation.navigate(route.name);
             emitTabTop(route.name);
           };
-          if (current && hasGuards(current)) {
+          if (current && isTabDirty(current)) {
             e.preventDefault();
             askLeave(current).then((ok) => ok && go());
             return;

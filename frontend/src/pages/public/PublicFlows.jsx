@@ -138,6 +138,11 @@ export function ContractorPortal() {
   );
 }
 
+function BackToApp() {
+  if (localStorage.getItem("sb_embedded") !== "1") return null;
+  return <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign("/dashboard"))} className="mb-4 h-11 px-4 rounded-md border-2 border-border-strong font-semibold" data-testid="speakup-back">Back to SafeBase</button>;
+}
+
 export function SpeakUp() {
   const { token } = useParams();
   const [info, setInfo] = useState(null);
@@ -148,6 +153,7 @@ export function SpeakUp() {
   const go = async (e) => { e.preventDefault(); setErr(""); try { const r = await api.post(`/public/speak-up/${token}`, f); setCode(r.data); } catch (x) { setErr(errText(x)); } };
   if (code) return (
     <PublicShell title="Report Received" sub={code.message} testid="speakup-done">
+      <BackToApp />
       <p className="font-mono text-[28px] tracking-widest text-center bg-surface-sunken rounded-lg py-4" data-testid="speakup-code">{code.claim_code}</p>
       <p className="mt-4 text-[13.5px] text-ink-secondary">Use it at <Link className="text-brand-700 font-semibold" to="/speak-up-thread">the follow up page</Link> to read replies and add detail.</p>
     </PublicShell>
@@ -155,6 +161,7 @@ export function SpeakUp() {
   const LEVELS = [["named", "Named", "Your name is on the report."], ["confidential", "Confidential", "Only the reviewer group sees your name."], ["anonymous", "Anonymous", "No name, no account, no device details. Nobody can trace it to you."]];
   return (
     <PublicShell title={info ? `Speak Up At ${info.business_name}` : "Speak Up"} sub="Report a hazard, an incident or a behaviour. You choose how much of yourself to share." testid="speakup-page">
+      <BackToApp />
       <Err msg={err} />
       {info && <form onSubmit={go} className="space-y-4">
         <fieldset><legend className="text-[13.5px] font-medium">How do you want to report?<span className="req-tag">Required</span></legend>

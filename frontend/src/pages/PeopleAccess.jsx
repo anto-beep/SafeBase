@@ -9,7 +9,32 @@ import { notify, fmtDate } from "@/lib/notify";
 import { Field, Tabs, errText, inputCls, usePolicy } from "@/lib/usePolicy";
 import { DateInput } from "@/components/DateInput";
 
-const GROUPS = [["worker", "Worker"], ["supervisor", "Supervisor or team lead"], ["site_manager", "Site, venue, fleet or store manager"], ["safety_manager", "Safety or quality manager"], ["external", "External or read only"]];
+const GROUPS = [["worker", "Worker"], ["supervisor", "Supervisor or team lead"], ["site_manager", "Site, venue, fleet or store manager"], ["safety_manager", "Safety or quality manager"], ["administrator", "Administrator"], ["billing_manager", "Billing manager"], ["external", "External or read only"]];
+const EXPIRY = { administrator: "72 hours", billing_manager: "72 hours", safety_manager: "72 hours", site_manager: "7 days", supervisor: "7 days", worker: "14 days", external: "7 days or the end date, whichever is sooner" };
+
+function InviteList({ reload }) {
+  const [rows, setRows] = useState([]);
+  const load = () => api.get("/people/invites").then((r) => setRows(r.data.invites || [])).catch(() => {});
+  useEffect(() => { load(); }, [reload]);
+  const act = async (id, what) => {
+    try { const r = await api.post(`/people/invites/${id}/${what}`); notify("saved", what === "resend" ? "Invite sent again" : "Invite revoked", what === "resend" ? "The earlier link no longer works." : ""); if (r.data.link && !r.data.emailed) copy(r.data.link); load(); }
+    catch (e) { notify("gap", "Not done", errText(e)); }
+  };
+  if (!rows.length) return null;
+  return (
+    <div className="surface-card p-6 lg:col-span-2" data-testid="invite-list">
+      <h3 className="font-semibold">Invitations</h3>
+      <table className="mt-3 w-full text-[14px]"><thead className="text-left text-ink-secondary"><tr><th className="py-1">Email</th><th>Group</th><th>Status</th><th>Expires</th><th /></tr></thead>
+        <tbody>{rows.map((i) => (
+          <tr key={i.invite_id} className="border-t border-border-subtle" data-testid={`invite-row-${i.invite_id}`}>
+            <td className="py-2">{i.email}</td><td>{i.policy_group}</td><td>{i.status}</td><td>{fmtDate(i.expires_at)}</td>
+            <td className="text-right whitespace-nowrap">{i.status === "pending" && <>
+              <Button size="sm" variant="outline" onClick={() => act(i.invite_id, "resend")} data-testid={`invite-resend-${i.invite_id}`}>Resend</Button>
+              <Button size="sm" variant="ghost" onClick={() => act(i.invite_id, "revoke")} data-testid={`invite-revoke-${i.invite_id}`}>Revoke</Button></>}</td>
+          </tr>))}</tbody></table>
+    </div>
+  );
+}
 const copy = (t) => navigator.clipboard?.writeText(t).then(() => notify("saved", "Link copied", t));
 
 function BulkInvite({ sites }) {
@@ -36,12 +61,14 @@ function BulkInvite({ sites }) {
       </div>
       <div className="surface-card p-6" data-testid="invite-results">
         <h3 className="font-semibold">What Happens Next</h3>
-        <p className="mt-1 text-[14px] text-ink-secondary">Each person gets a link to set a password, complete their profile and upload their own credentials. Links last 14 days.</p>
+        <p className="mt-1 text-[14px] text-ink-secondary">Each person gets a single-use link to set their own password, complete their profile and upload their own credentials. This link lasts {EXPIRY[f.policy_group]}, and never past the end of a trial.</p>
+        <p className="mt-2 text-[14px] font-semibold" data-testid="invite-no-cost">An invitation grants no paid capacity and costs nothing.</p>
         {res && <ul className="mt-4 space-y-2 text-[13.5px]">
           {res.sent.map((s) => <li key={s.email} className="flex items-center gap-2"><CheckCircle className="text-success" size={16} />{s.email}<span className="text-ink-muted">{s.emailed ? "emailed" : "email not configured, copy the link"}</span><button type="button" className="ml-auto text-brand-700" onClick={() => copy(s.link)} aria-label={`Copy link for ${s.email}`}><Copy size={16} /></button></li>)}
           {res.skipped.map((s) => <li key={s.email} className="text-ink-muted">{s.email}: {s.reason}</li>)}
         </ul>}
       </div>
+      <InviteList reload={res} />
     </div>
   );
 }

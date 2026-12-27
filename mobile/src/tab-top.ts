@@ -33,7 +33,10 @@ export async function askLeave(tab: string): Promise<boolean> {
   }
   return true;
 }
-export const hasGuards = (tab: string) => (guards.get(tab)?.size || 0) > 0;
+// The embedded web screen reports sb_dirty:1 or sb_dirty:0 whenever a form gains or loses unsaved changes.
+const dirtyTabs = new Set<string>();
+export const setTabDirty = (tab: string | undefined, dirty: boolean) => { if (tab) { if (dirty) dirtyTabs.add(tab); else dirtyTabs.delete(tab); } };
+export const isTabDirty = (tab: string) => dirtyTabs.has(tab) && (guards.get(tab)?.size || 0) > 0;
 
 // One request/reply exchange with the embedded web screen. The web replies sb_leave_ok, sb_leave_stay, or sb_leave_wait while its prompt is open.
 export function makeLeaveAsker(send: (id: string) => void) {
@@ -42,7 +45,7 @@ export function makeLeaveAsker(send: (id: string) => void) {
     const id = Math.random().toString(36).slice(2);
     pending.set(id, { resolve, waiting: false });
     send(id);
-    setTimeout(() => { const p = pending.get(id); if (p && !p.waiting) { pending.delete(id); resolve(true); } }, 900);
+    setTimeout(() => { const p = pending.get(id); if (p && !p.waiting) { pending.delete(id); resolve(true); } }, 4000);
   });
   const reply = (data: unknown): "ok" | "stay" | null => {
     const m = typeof data === "string" ? /^sb_leave_(ok|wait|stay):(.+)$/.exec(data) : null;

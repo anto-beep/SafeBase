@@ -226,7 +226,16 @@ export default function SubmitIncident() {
           </div>
           <div className="rounded-lg border-2 border-brand-100 bg-brand-50 p-4 flex flex-wrap items-center gap-3" data-testid="anon-report-box">
             <div className="flex-1 min-w-[240px]"><p className="font-semibold text-[16px] text-brand-900">Prefer not to give your name?</p><p className="text-[15px] text-ink-secondary">Report a concern, hazard or incident anonymously or confidentially. Only the named reviewers can read it.</p></div>
-            <Button type="button" variant="outline" onClick={async () => { try { const r = await api.get("/speak-up/link"); window.open(`/speak-up/${r.data.token}`, "_blank", "noopener"); } catch (e) { toast.error(errText(e)); } }} data-testid="anon-report-btn">Report Anonymously</Button>
+            <Button type="button" variant="outline" onClick={async () => {
+              // The phone app cannot open new windows, and browsers block a window opened after a wait, so open it first.
+              const embedded = localStorage.getItem("sb_embedded") === "1";
+              const w = embedded ? null : window.open("", "_blank");
+              try {
+                const r = await api.get("/speak-up/link");
+                const url = `/speak-up/${r.data.token}`;
+                if (w) { w.opener = null; w.location.href = url; } else window.location.assign(url);
+              } catch (e) { w?.close(); toast.error(errText(e)); }
+            }} data-testid="anon-report-btn">Report Anonymously</Button>
           </div>
           {sub.involved_type === "other" && (
             <div className="border border-border p-4 space-y-2">

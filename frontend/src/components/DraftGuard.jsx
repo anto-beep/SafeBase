@@ -270,7 +270,13 @@ export default function DraftGuard() {
       setPrompt({ containers: open, go: () => send(`sb_leave_ok:${d.id}`), stay: () => send(`sb_leave_stay:${d.id}`) });
     };
     window.addEventListener("message", on);
-    return () => window.removeEventListener("message", on);
+    // Tell the phone app whenever a form has unsaved changes, so it can ask before switching tabs.
+    let last = null;
+    const tick = setInterval(() => {
+      const now = [...dirty.current].some((c) => c.isConnected) ? 1 : 0;
+      if (now !== last && (window.ReactNativeWebView || window.parent !== window)) { last = now; send(`sb_dirty:${now}`); }
+    }, 400);
+    return () => { window.removeEventListener("message", on); clearInterval(tick); };
   }, []);
 
   // Prompt before leaving with unsaved changes: links, closing dialogs, the browser.

@@ -363,9 +363,37 @@ async def list_workers(include_archived: bool = False, current_user: User = Depe
     return [mask_personal(w, current_user) for w in await db.workers.find(q, {"_id": 0}).to_list(500)]
 
 
+async def check_worker_capacity(current_user, authorised):
+    """Adding past paid cover needs the inline preview first. The save click with the preview shown is the authorisation."""
+    import catalogue as cat
+    from coverage import add_impact, coverage, is_financial
+    from entitlements import owner_of, resolve_state
+    owner = await owner_of(db, current_user)
+    if resolve_state(owner)["state"] != "active" or owner.get("demo"):
+        return
+    seg, tier, interval, dims = await coverage(db, owner)
+    if cat.SEGMENTS[seg]["source"] != "workers register":
+        return
+    imp = add_impact(seg, tier, interval, dims["main"], 1, 0, dims["main"].get("leaving_this_period", 0))
+    if not imp["new_cover"]:
+        return
+    if (owner.get("dunning") or {}).get("overdue"):
+        raise HTTPException(409, {"error": "PAYMENT_ACTION_REQUIRED", "message": "An invoice is overdue, so new paid capacity is paused. Existing capacity is unchanged."})
+    if not is_financial(current_user):
+        raise HTTPException(409, {"error": "CAPACITY_REQUIRED", "message": "You have reached the places your business has paid for. Request additional capacity and the owner will be asked.", "impact": imp, "can_authorise": False})
+    if owner.get("stripe_subscription_id") or not authorised:
+        raise HTTPException(409, {"error": "CAPACITY_REQUIRED", "message": imp["message"], "impact": imp, "can_authorise": True,
+                                  "needs_payment": bool(owner.get("stripe_subscription_id"))})
+    await db.users.update_one({"user_id": owner["user_id"]}, {"$set": {"paid_quantity": dims["main"]["covered"] + imp["new_cover"]}, "$inc": {"access_revision": 1}})
+    await db.subscription_changes.insert_one({"change_id": f"chg_{uuid.uuid4().hex[:10]}", "account_id": owner["user_id"], "actor": current_user.user_id, "actor_name": current_user.name,
+                                              "kind": "up", "previous": {"covered": dims["main"]["covered"]}, "new": {"covered": dims["main"]["covered"] + imp["new_cover"]},
+                                              "quote": imp, "status": "applied", "method": "manual_invoice", "created_at": datetime.now(timezone.utc).isoformat()})
+
+
 @api_router.post("/workers")
-async def create_worker(body: WorkerIn, request: Request, current_user: User = Depends(get_current_user)):
+async def create_worker(body: WorkerIn, request: Request, capacity_authorised: bool = False, current_user: User = Depends(get_current_user)):
     require_cap(current_user, "manage_records", "Your access lets you view workers but not add them.")
+    await check_worker_capacity(current_user, capacity_authorised)
     worker_id = f"wrk_{uuid.uuid4().hex[:10]}"
     doc = stamp_account({
         "worker_id": worker_id,
@@ -2942,6 +2970,8 @@ _TRIAL_ALLOWLIST_PREFIXES = (
     "/api/people-access/suspend",
     "/api/billing/",
     "/api/webhook/stripe",
+    "/api/stripe/",
+    "/api/memberships/",  # revocations always work
     "/api/notifications",  # mark-read etc.
     "/api/public/",  # public sign flows (no auth, used by SMS sign links)
     "/api/accessibility/",  # a11y prefs must always work (Iter50)
@@ -2959,6 +2989,13 @@ from audit_middleware import register_audit_middleware  # noqa: E402
 register_audit_middleware(app, db=db, jwt_secret=JWT_SECRET, jwt_algo=JWT_ALGO)
 from routes.trial_routes import register_trial_routes  # noqa: E402
 register_trial_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.people_lifecycle import register_people_lifecycle_routes  # noqa: E402
+register_people_lifecycle_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from coverage import register_coverage_routes  # noqa: E402
+register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402
+_sb_jobs = register_stripe_billing_routes(api_router, db=db, get_current_user_dep=get_current_user)
+api_router.run_dunning, api_router.run_reconcile = _sb_jobs["run_dunning"], _sb_jobs["reconcile"]
 from routes.catalogue_routes import register_catalogue_routes  # noqa: E402
 register_catalogue_routes(api_router)
 from routes.files_store import register_file_routes  # noqa: E402
@@ -3023,7 +3060,8 @@ async def trial_gate(request, call_next):
     return JSONResponse(
         status_code=403,
         content={"detail": {"error": "TRIAL_EXPIRED" if st["state"] == "read_only" else "ACCESS_ENDED",
-                            "message": "Read only. Your trial has ended, so nothing can be changed. You can still view and export your records.",
+                            "message": ("Read only. A payment is overdue, so nothing can be changed until it is paid. You can still view and export your records."
+                                        if st["reason"] == "payment_overdue" else "Read only. Your trial has ended, so nothing can be changed. You can still view and export your records."),
                             "fallback_reporting_route": user.get("fallback_reporting_route")},
                  "code": "view_only", "reason": st["reason"], "trial_ended_at": st["trial_ends_at"], "trial_expired": True},
     )

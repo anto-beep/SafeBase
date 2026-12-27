@@ -434,3 +434,18 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 .sb-app [data-testid="mobile-tab-bar"], .sb-app [data-testid="chat-toggle"], .sb-app [data-testid="a11y-toggle"], .sb-app .sb-app-hide { display: none !important; }
 @media (max-width: 639px) { .sb-app .sb-app-hide-sm { display: none !important; } }
 .sb-app #main > div { padding-bottom: 2rem; }
+
+/* Sign-in motion, shared with the phone app */
+@keyframes sb-ring { from { opacity: .45; transform: scale(.8); } to { opacity: 0; transform: scale(2.1); } }
+@keyframes sb-pop { 0% { opacity: 0; transform: scale(.4) rotate(-12deg); } 60% { opacity: 1; transform: scale(1.08) rotate(4deg); } 80% { transform: scale(.97) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes sb-rise { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes sb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes sb-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+@keyframes sb-fade { from { opacity: 0; } to { opacity: 1; } }
+.sb-ring { position: absolute; width: 96px; height: 96px; border-radius: 9999px; border: 2px solid #fbbf24; opacity: 0; animation: sb-ring 2.4s cubic-bezier(.25,.46,.45,.94) infinite; pointer-events: none; }
+.sb-shield-pop { animation: sb-pop .75s cubic-bezier(.34,1.56,.64,1) both; }
+.sb-rise { opacity: 0; animation: sb-rise .5s ease-out both; }
+.sb-breathe { animation: sb-breathe 1.2s ease-in-out infinite; }
+.sb-tick { stroke-dasharray: 40; animation: sb-draw .45s ease-out both; }
+.sb-fade { animation: sb-fade .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .sb-ring, .sb-shield-pop, .sb-rise, .sb-breathe, .sb-tick, .sb-fade { animation: none !important; opacity: 1; } .sb-ring { display: none; } }

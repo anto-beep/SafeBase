@@ -37,6 +37,10 @@ export function TrialPanel() {
       toast.success("Export downloaded");
     } catch { toast.error("Export not available for your role"); }
   };
+  const convert = async () => {
+    try { const r = await api.post("/billing/subscription/checkout", { origin_url: window.location.origin, interval: ent.quote?.interval || "monthly" }); window.location.assign(r.data.checkout_url); }
+    catch (e) { toast.error(e?.response?.data?.detail?.message || "Checkout is not available right now"); }
+  };
   const saveRoute = () => api.put("/trial/fallback-route", route).then(() => toast.success("Fallback reporting route saved")).catch((e) => toast.error(e?.response?.data?.detail?.message || e?.response?.data?.detail || "Not saved"));
   return (
     <section className="rounded-xl border-2 border-brand-800 bg-surface p-6 space-y-4" data-testid="trial-panel">
@@ -50,7 +54,7 @@ export function TrialPanel() {
           {ent.financial && ent.quote && <p className="mt-1 text-[14px]" data-testid="trial-quote">Your selected plan would be A${(ent.quote.total_cents / 100).toLocaleString("en-AU")} {ent.quote.interval === "annual" ? "a year" : "a month"} plus GST for {ent.quote.qty} {ent.dimensions.main.units}.</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          {ent.financial && <a href="#billing-plans" className="h-11 px-4 inline-flex items-center rounded-md bg-brand-800 text-white font-semibold" data-testid="trial-convert">Start Paid Plan Today</a>}
+          {ent.financial && <button type="button" onClick={convert} className="h-11 px-4 inline-flex items-center rounded-md bg-brand-800 text-white font-semibold" data-testid="trial-convert">Start Paid Plan Today</button>}
           {canManage && <button type="button" onClick={exportAll} className="h-11 px-4 inline-flex items-center gap-2 rounded-md border-2 border-border-strong font-semibold" data-testid="trial-export"><DownloadSimple size={18} />Export Records</button>}
         </div>
       </div>

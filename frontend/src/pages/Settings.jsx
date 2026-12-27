@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { BrandingCard, PlanCard } from "@/components/settings/PlanAndBranding";
+import { BrandingCard } from "@/components/settings/PlanAndBranding";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import api from "@/lib/api";
 import TimezoneCard from "@/components/settings/TimezoneCard";
@@ -14,8 +14,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash, Warning, Database, Bell, UsersThree, Buildings, CreditCard, PlugsConnected } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import BillingPanel from "./BillingPanel";
 import { TrialPanel } from "@/components/settings/TrialPanel";
+import { BillingSummary } from "@/components/settings/BillingSummary";
 import EnterpriseUpsellModal from "@/components/EnterpriseUpsellModal";
 import useTier from "@/hooks/useTier";
 import { ROLES_BY_INDUSTRY, findRole } from "@/data/roles.config";
@@ -362,8 +362,7 @@ export default function Settings() {
         {/* BILLING */}
         <TabsContent value="billing" className="space-y-4">
           <TrialPanel />
-          <div id="billing-plans"><PlanCard /></div>
-          <BillingPanel />
+          <div id="billing-plans"><BillingSummary /></div>
         </TabsContent>
 
         {/* API & Integrations, included on every plan (Iter43) */}

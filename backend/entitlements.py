@@ -32,6 +32,10 @@ def resolve_state(owner: dict, now=None) -> dict:
     """Trial, active or read-only, from trusted server time. A scheduled job is never the access control."""
     now = now or datetime.now(timezone.utc)
     ends = _dt(owner.get("trial_ends_at"))
+    if owner.get("billing_restricted"):
+        # Payment overdue or subscription ended: the same read-only state and code path as trial expiry.
+        return {"state": "read_only", "reason": owner.get("restricted_reason") or "payment_overdue", "write_allowed": False, "trial_ends_at": None,
+                "access_ends_at": None, "non_owner_ends_at": None}
     if owner.get("subscription_status") == "active" or owner.get("account_state") == "active" or owner.get("demo") or owner.get("test_account") or not ends:
         return {"state": "active", "reason": None, "write_allowed": True, "trial_ends_at": None, "access_ends_at": None, "non_owner_ends_at": None}
     access_end = _dt(owner.get("access_ends_at")) or _add_months(ends, int(owner.get("retrieval_months") or RETRIEVAL_MONTHS))
