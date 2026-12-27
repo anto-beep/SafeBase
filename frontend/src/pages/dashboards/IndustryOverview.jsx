@@ -12,7 +12,7 @@ const S = { sky: "#0284c7", green: "#059669", amber: "#d97706", red: "#dc2626", 
 const EM = "—";
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const QUICK = {
-  trades: [["Write a SWMS", "/dashboard/swms/new"], ["Report an incident", "/dashboard/incidents/new"], ["Add a worker", "/dashboard/workers"]],
+  trades: [["Write a SWMS", "/dashboard/swms/new"], ["Report an incident", "/dashboard/incidents/new"], ["Create a Document", "/dashboard/document-library"]],
   hospitality: [["Log a temperature", "/dashboard/food-safety"], ["Report an incident", "/dashboard/incidents/new"], ["Generate the council pack", "/dashboard/governance/evidence-packs"]],
   transport: [["Record a pre-trip check", "/dashboard/cor"], ["Take the HVA gap view", "/dashboard/cor"], ["Generate the NHVR audit pack", "/dashboard/governance/evidence-packs"]],
   healthcare: [["Report an incident", "/dashboard/incidents/new"], ["Check the clock board", "/dashboard/care-quality"], ["Generate the standards pack", "/dashboard/governance/evidence-packs"]],
