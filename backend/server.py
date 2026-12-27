@@ -2292,6 +2292,23 @@ async def worker_summary(current_user: User = Depends(get_current_user)):
 
 @api_router.post("/worker/checkin")
 async def worker_checkin(body: dict, current_user: User = Depends(get_current_user)):
+    # Idempotency for offline replay from the phone app
+    from idempotency import idempotency_check, idempotency_store
+    cached = await idempotency_check(
+        db, current_user, body, endpoint="worker.checkin",
+        record_collection="worker_checkins", id_field="checkin_id",
+    )
+    if cached is not None:
+        return cached
+    now = datetime.now(timezone.utc)
+    # A check-in captured offline keeps the time it was captured on the phone
+    captured = body.get("captured_at")
+    try:
+        ts = datetime.fromisoformat(str(captured).replace("Z", "+00:00")) if captured else now
+        if ts.tzinfo is None or ts > now or ts < now - timedelta(days=7):
+            ts = now
+    except ValueError:
+        ts = now
     doc = {
         "checkin_id": f"ci_{uuid.uuid4().hex[:10]}",
         "user_id": current_user.user_id,
@@ -2299,10 +2316,12 @@ async def worker_checkin(body: dict, current_user: User = Depends(get_current_us
         "worker_name": current_user.name,
         "site": body.get("site", ""),
         "notes": body.get("notes", ""),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": ts.isoformat(),
+        "synced_at": now.isoformat(),
     }
     await db.worker_checkins.insert_one({**doc})
     doc.pop("_id", None)
+    await idempotency_store(db, current_user, body, doc, endpoint="worker.checkin", id_field="checkin_id")
     return doc
 
 

@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { Platform } from "react-native";
+import { ChatCircleText, Check, FileText, GraduationCap, HardHat, IdentificationBadge, MapPin, SignOut } from "phosphor-react-native";
+
+import { api, NetworkError } from "@/src/api";
+import { useAuth } from "@/src/auth";
+import { Screen } from "@/src/components/screen";
+import { toast } from "@/src/components/toast";
+import { Button, Eyebrow, Field } from "@/src/components/ui";
+import { WebScreen } from "@/src/components/web-screen";
+import { fonts } from "@/src/fonts";
+import { newEventId, sendOrQueue } from "@/src/outbox";
+import { makeStyles, useTheme } from "@/src/theme";
+import { storage } from "@/src/utils/storage";
+
+const CACHE_KEY = "sb_cache_worker";
+const auDate = (v?: string) => (v ? new Date(v).toLocaleDateString("en-AU") : "—");
+const auDateTime = (v?: string) => (v ? new Date(v).toLocaleString("en-AU") : "TBC");
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const s = useStyles();
+  return <View style={s.section}><Eyebrow tone="warning">{title}</Eyebrow>{children}</View>;
+}
+
+function Row({ icon, title, sub, tone, testID }: { icon: ReactNode; title: string; sub: string; tone?: "danger" | "warning"; testID?: string }) {
+  const s = useStyles();
+  return (
+    <View style={[s.row, tone === "danger" && s.rowDanger, tone === "warning" && s.rowWarning]} testID={testID}>
+      <View style={s.rowHead}>{icon}<Text style={s.rowTitle} numberOfLines={1}>{title}</Text></View>
+      <Text style={s.rowSub}>{sub}</Text>
+    </View>
+  );
+}
+
+export default function MobileWorker() {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const { logout } = useAuth();
+  const [data, setData] = useState<any>(null);
+  const [history, setHistory] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [checkinOpen, setCheckinOpen] = useState(false);
+  const [site, setSite] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [academy, setAcademy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [sum, h] = await Promise.all([api("/worker/my-summary"), api("/worker/checkins")]);
+      setData(sum); setHistory(h);
+      storage.setItem(CACHE_KEY, JSON.stringify({ sum, h }));
+    } catch (e) {
+      const cached = await storage.getItem(CACHE_KEY, null);
+      if (cached) { const c = JSON.parse(String(cached)); setData(c.sum); setHistory(c.h); }
+      else setData({ error: e instanceof NetworkError ? "offline" : "error" });
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const doCheckin = async () => {
+    if (!site.trim()) { toast.error("Site is required"); return; }
+    setSaving(true);
+    try {
+      const payload = { site: site.trim(), client_event_id: newEventId(), captured_at: new Date().toISOString() };
+      const r = await sendOrQueue("checkin", `Check-in at ${payload.site}`, payload);
+      toast.success(r === "sent" ? `Checked in at ${payload.site}` : `Saved on this phone. Check-in at ${payload.site} sends when signal returns.`);
+      setCheckinOpen(false); setSite("");
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Check-in failed");
+    } finally { setSaving(false); }
+  };
+
+  if (academy) {
+    return (
+      <Screen testID="academy-screen">
+        <Pressable style={s.back} onPress={() => setAcademy(false)} testID="academy-back"><Text style={s.backText}>← My SafeBase</Text></Pressable>
+        <WebScreen path="/dashboard/academy" testID="academy-web" />
+      </Screen>
+    );
+  }
+
+  if (!data) return <Screen><View style={s.center}><ActivityIndicator color={colors.brand} /><Text style={s.rowSub}>Loading…</Text></View></Screen>;
+  if (data.error) {
+    return (
+      <Screen>
+        <View style={s.center} testID="worker-error">
+          <Text style={s.modalTitle}>{data.error === "offline" ? "No connection" : "Could not load"}</Text>
+          <Text style={s.rowSub}>Pull down or tap below to try again.</Text>
+          <Button title="Try again" onPress={() => { setData(null); load(); }} testID="worker-retry" />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen testID="mobile-worker-page">
+      <View style={s.header}>
+        <View style={s.headLeft}>
+          <View style={s.hat}><HardHat weight="fill" size={18} color={colors.onSurface} /></View>
+          <View>
+            <Eyebrow tone="warning">My SafeBase</Eyebrow>
+            <Text style={s.name} testID="mobile-worker-name">{data.name}</Text>
+          </View>
+        </View>
+        <Pressable onPress={logout} style={s.iconBtn} testID="mobile-worker-logout" accessibilityLabel="Log out"><SignOut size={20} color={colors.onSurface} /></Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={s.main} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+        <Pressable onPress={() => setCheckinOpen(true)} testID="mobile-checkin-btn" style={({ pressed }) => [s.checkin, pressed && s.pressed]}>
+          <MapPin size={28} weight="fill" color={colors.onSurface} />
+          <Text style={s.checkinTitle}>Check in</Text>
+          <Text style={s.checkinSub}>Tap to log arrival on site</Text>
+        </Pressable>
+
+        <Section title="My licences">
+          {data.licences_total === 0 ? (
+            <View style={s.empty}><Text style={s.rowSub}>No licences on file. Ask your supervisor to add them.</Text></View>
+          ) : data.licences_expiring_soon.length === 0 ? (
+            <View style={[s.empty, s.okBox]}><Check weight="bold" size={16} color={colors.success} /><Text style={s.okText}>All {data.licences_total} licences valid.</Text></View>
+          ) : data.licences_expiring_soon.map((lic: any, i: number) => (
+            <Row key={i} testID={`licence-${i}`} tone={lic.days_to_expiry < 0 ? "danger" : "warning"} icon={<IdentificationBadge weight="duotone" size={16} color={colors.onSurface} />}
+              title={lic.licence_type || "Licence"} sub={`${lic.days_to_expiry < 0 ? `Expired ${Math.abs(lic.days_to_expiry)}d ago` : `Expires in ${lic.days_to_expiry}d`} · ${lic.expiry_date}`} />
+          ))}
+        </Section>
+
+        <Section title="Upcoming toolbox talks">
+          {data.upcoming_toolbox.length === 0 ? <View style={s.empty}><Text style={s.rowSub}>Nothing scheduled.</Text></View>
+            : data.upcoming_toolbox.map((t: any, i: number) => (
+              <Row key={i} icon={<ChatCircleText weight="duotone" size={16} color={colors.onSurface} />} title={t.topic || t.title || "Talk"} sub={`${auDateTime(t.scheduled_at)} · ${t.site || "—"}`} />
+            ))}
+        </Section>
+
+        <Section title="Recent SWMS">
+          {data.recent_swms.length === 0 ? <View style={s.empty}><Text style={s.rowSub}>No SWMS issued yet.</Text></View>
+            : data.recent_swms.slice(0, 3).map((d: any) => (
+              <Row key={d.document_id} icon={<FileText weight="duotone" size={16} color={colors.onSurface} />} title={d.title} sub={`${d.trade} · ${auDate(d.created_at)}`} />
+            ))}
+        </Section>
+
+        <Section title="My training">
+          {data.my_courses.length === 0 ? (
+            <Pressable onPress={() => setAcademy(true)} style={s.academy} testID="browse-academy-link"><Text style={s.academyText}>Browse academy →</Text></Pressable>
+          ) : data.my_courses.map((c: any) => (
+            <Row key={c.enrolment_id} icon={<GraduationCap weight="duotone" size={16} color={colors.onSurface} />} title={c.course_title} sub={`${c.progress_pct}% · ${c.status}`} />
+          ))}
+        </Section>
+
+        {history.length > 0 && (
+          <Section title="Recent check-ins">
+            {history.slice(0, 5).map((h) => (
+              <View key={h.checkin_id} style={s.row} testID={`checkin-${h.checkin_id}`}>
+                <Text style={s.rowSub}><Text style={s.strong}>{h.site}</Text>, {new Date(h.timestamp).toLocaleString("en-AU")}</Text>
+              </View>
+            ))}
+          </Section>
+        )}
+      </ScrollView>
+
+      <Modal visible={checkinOpen} transparent animationType="fade" onRequestClose={() => setCheckinOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.overlay}>
+          <View style={s.modal} testID="checkin-dialog">
+            <Text style={s.modalTitle}>Site check-in</Text>
+            <Text style={s.rowSub}>Where are you working today?</Text>
+            <Field label="Site" required value={site} onChangeText={setSite} placeholder="E.g. 42 king st Sydney" testID="mobile-checkin-site" autoFocus />
+            <View style={s.modalBtns}>
+              <Button variant="outline" title="Cancel" onPress={() => setCheckinOpen(false)} testID="mobile-checkin-cancel" />
+              <Button title="Check in" onPress={doCheckin} loading={saving} testID="mobile-checkin-submit" />
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </Screen>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  headLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
+  hat: { width: 36, height: 36, backgroundColor: c.highlightTint, alignItems: "center", justifyContent: "center" },
+  name: { fontFamily: fonts.display, fontSize: 15, color: c.onSurface },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 10 },
+  main: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 48, gap: 32 },
+  checkin: { backgroundColor: c.highlightTint, borderWidth: 4, borderColor: c.warning, paddingVertical: 20, alignItems: "center" },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
+  checkinTitle: { fontFamily: fonts.display, fontSize: 20, color: c.onSurface, marginTop: 4 },
+  checkinSub: { fontFamily: fonts.sans, fontSize: 14, color: c.onSurface },
+  section: { gap: 8 },
+  empty: { borderWidth: 1, borderColor: c.border, padding: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  okBox: { borderColor: "rgba(16,185,129,0.3)" },
+  okText: { fontFamily: fonts.sans, fontSize: 14, color: c.success },
+  row: { borderWidth: 1, borderColor: c.border, padding: 12 },
+  rowDanger: { borderColor: "#EF4444", backgroundColor: c.errorTint },
+  rowWarning: { borderColor: "rgba(138,58,6,0.5)", backgroundColor: c.warningTint },
+  rowHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rowTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: c.onSurface, flex: 1 },
+  rowSub: { fontFamily: fonts.sans, fontSize: 14, color: c.onSurfaceSecondary, marginTop: 4 },
+  strong: { fontFamily: fonts.sansBold, color: c.onSurface },
+  academy: { borderWidth: 1, borderColor: "rgba(138,58,6,0.5)", padding: 12, alignItems: "center" },
+  academyText: { fontFamily: fonts.sansSemi, fontSize: 14, color: c.warning },
+  back: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderBottomWidth: 1, borderColor: c.border },
+  backText: { fontFamily: fonts.sansSemi, fontSize: 15, color: c.brand700 },
+  overlay: { flex: 1, backgroundColor: "rgba(22,32,43,0.45)", justifyContent: "center", padding: 24 },
+  modal: { backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.borderStrong, padding: 24, gap: 12 },
+  modalTitle: { fontFamily: fonts.display, fontSize: 24, color: c.onSurface },
+  modalBtns: { flexDirection: "row", justifyContent: "flex-end", gap: 8, paddingTop: 8 },
+}));

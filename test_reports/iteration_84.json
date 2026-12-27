@@ -1,0 +1,33 @@
+{
+  "summary": "Iter 84 mobile Expo app + backend changes: 12/12 pytest passed and the full mobile e2e flow works (login, 3 tabs, dashboard iframe with sb_app_token handoff, worker my-summary + check-in, incident form validation and submit, offline queue via playwright set_offline, and web hash-token sign-in). Google button renders but Google OAuth flow not exercised per guidance.",
+  "platforms_tested": ["mobile", "backend", "web (hash-token handoff only)"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_mobile_iter84.py",
+    "/app/test_reports/pytest/iter84_mobile.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "web-screen.web.tsx passes the JWT in the iframe src hash fragment. Fragments are not sent in the HTTP request, but once in localStorage an XSS on the web app would leak it. This is an acceptable tradeoff for the preview and matches how the web app already stores st_token; no action required, just noting the risk.",
+    "worker/checkin captured_at logic silently falls back to server time when the ISO is unparseable, in the future, or older than 7 days. This matches the brief. Consider logging those cases so support can tell real offline replays from clock-skew.",
+    "auth.py google_session returns session_token but also sets it in an HTTP-only cookie. That is fine, but future test agents should know that the mobile Google flow cannot be reproduced without an Emergent session_id, so only the response shape is validated here."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% of exercised flows (login, 3 tabs, check-in, incident, offline queue)"},
+  "test_credentials": "owner@safetradie.demo / Demo@1234 ; worker@safetradie.demo / Demo@1234 (both used and left intact).",
+  "seed_data_creation": "Created TEST_iter84_* worker check-ins and one 'TEST_iter84 incident' via backend tests; created one 'TEST_UI incident 84' and TEST_UI_offline_* queued/sent via UI test. All test rows are user-scoped and marked TEST_.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 1: backend tests at /app/backend/tests/test_mobile_iter84.py cover worker/checkin idempotency, captured_at in-range/future/>7d, incident idempotency and google-session shape. Phase 2 (UI): the Expo web preview is served at https://whs-evidence-hub--60ojzmiv.expo.preview.emergentagent.com (mobile viewport 390x844). On that preview, WebScreen uses an iframe whose src includes '#sb_app_token=<token>' and /app/frontend/src/index.js reads the hash into localStorage.st_token and strips it — verified working. Playwright context.set_offline(True/False) correctly triggers the mobile outbox, 'Saved on this phone' toast, offline-banner and outbox-list, and 'Send now' (outbox-send-now / offline-send-now) flushes with no duplicates (client_event_id idempotency verified).",
+  "rca of the issue": ""
+}

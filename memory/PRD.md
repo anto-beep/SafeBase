@@ -1107,3 +1107,12 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Open: consultation sources show 0 attendees for toolbox talks; no delete for assets/consultation records; native selects for defect severity and pack type; inspections table lacks fail-count column.
 - Iter83 (Dec 2026): Food Safety Evidence Map + food inspector pack (hospitality), Aged Care Standards Map by registration category + aged_standards pack (healthcare), shared EvidenceMapView (HVA refactored), asset service reminders (14 days) + overdue service Do Not Operate via daily cron and /api/assets/service-check, Regulatory Change Watch flags on documents/risks with per-record review + banners, CAPA edit/delete (soft) , SWMS rows clickable, score /100. Tested iteration_83 (12/12 backend, UI pass).
 - Open: evidence-map APIs not industry-gated server-side; CAPA edit blocked by required due date/label on older items without toast; native selects/confirm (pack type, SWMS archive); aged standard titles casing; category select truncation; law flag grammar.
+
+## Mobile app (Expo, /app/mobile) — added 27/12/2026
+- Approach (user approved): native core + full web screens inside for 100% parity.
+- Native: login (same email+password JWT and Emergent Google; google-session now returns session_token for Bearer use), My SafeBase worker home (port of MobileWorker.jsx, check-in modal), Log incident (same fields, camera/gallery photos as data URLs, permission flow with Open Settings).
+- Offline: outbox in AsyncStorage (src/outbox.ts) for incidents + check-ins; auto-send on reconnect, "Send now"; backend idempotency via client_event_id (check-in now idempotent + captured_at).
+- Dashboard tab: real web /dashboard in WebView (device) / iframe (Expo web preview); token handed over via injected localStorage (device) or #sb_app_token hash read in frontend/src/index.js.
+- Same tokens/fonts as web: Bricolage Grotesque, Atkinson Hyperlegible Next, IBM Plex Mono; brand #4338ca.
+- Tested: iteration_84.json (all pass).
+- Backlog: native ports of more screens (SWMS sign, toolbox talks, asset pre-start/DNO, CAPA), offline cache for web screens, plus earlier P1s (PDF cover page, voice-note consultations, psychosocial comparison, automation version history, read-only AI API).

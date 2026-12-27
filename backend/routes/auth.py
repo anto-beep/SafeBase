@@ -216,6 +216,8 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             path="/",
         )
         return {
+            # The phone app has no cookies; it sends this back as a Bearer token.
+            "session_token": session_token,
             "user": {
                 "user_id": user_id,
                 "email": email,

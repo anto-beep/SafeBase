@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "SafeBase",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "safebase",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.whsevidencehub.ysjtij"
@@ -14,7 +14,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#ffffff"
       },
       "package": "com.emergent.whsevidencehub.ysjtij"
     },
@@ -31,14 +31,21 @@
           "image": "./assets/images/splash-image.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#ffffff"
         }
       ],
       "expo-font",
       "expo-image",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SafeBase opens your photos so you can attach pictures of a hazard or incident to your report.",
+          "cameraPermission": "SafeBase uses the camera to photograph a hazard or incident for your report."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -36,53 +36,53 @@ import { Appearance, StyleSheet, useColorScheme } from "react-native";
 export type ColorScheme = "light" | "dark";
 
 const light = {
-  // ---------------------------------------------------------------------------
-  // Surfaces: backgrounds, from the screen down to small fills.
-  // Each `on` key is the text and icon color for that background.
-  // ---------------------------------------------------------------------------
-  surface: "#FFFFFF", // primary canvas, most of every screen
-  onSurface: "#111827", // text and icons on the canvas
-  surfaceSecondary: "#F9FAFB", // cards, sheets, list rows
-  onSurfaceSecondary: "#374151", // text and icons on cards, sheets, rows
-  surfaceTertiary: "#F3F4F6", // input backgrounds, chips, deepest nesting
-  onSurfaceTertiary: "#4B5563", // text on inputs and chips; also muted text
-  surfaceInverse: "#1F2937", // tooltips, snackbars, anything popping against the theme
-  onSurfaceInverse: "#FFFFFF", // text and icons on the inverse surface
-  muted: "#6B7280", // subdued text on surface: captions, timestamps, placeholders
+  // SafeBase tokens, copied from /app/frontend/src/index.css (:root)
+  surface: "#FFFFFF",
+  onSurface: "#16202B",
+  surfaceSecondary: "#FFFFFF",
+  onSurfaceSecondary: "#2C3748",
+  surfaceTertiary: "#F4F6FD",
+  onSurfaceTertiary: "#3D4A5D",
+  surfaceInverse: "#16202B",
+  onSurfaceInverse: "#FFFFFF",
+  muted: "#3D4A5D",
 
-  // ---------------------------------------------------------------------------
-  // Brand: the identity color and the fills built from it.
-  // Neutral by default; replace with the design guidelines values.
-  // ---------------------------------------------------------------------------
-  brand: "#111827", // base hue, anchor only; Primary, Secondary, Tertiary are weights of it
-  onBrand: "#FFFFFF", // text and icons placed directly on brand
-  brandPrimary: "#111827", // primary CTA, active tab indicator, selected states
-  onBrandPrimary: "#FFFFFF", // text and icons on brandPrimary
-  brandSecondary: "#E5E7EB", // secondary CTA, less prominent accents
-  onBrandSecondary: "#111827", // text and icons on brandSecondary
-  brandTertiary: "#F3F4F6", // chips, tags, badges, subtle brand moments
-  onBrandTertiary: "#111827", // text and icons on brandTertiary
+  brand: "#4338CA",
+  onBrand: "#FFFFFF",
+  brandPrimary: "#4338CA",
+  onBrandPrimary: "#FFFFFF",
+  brandSecondary: "#EEF2FF",
+  onBrandSecondary: "#3730A3",
+  brandTertiary: "#DBE4FF",
+  onBrandTertiary: "#1E1B4B",
+  brandHover: "#3730A3",
+  brand200: "#C7D2FE",
+  brand700: "#4338CA",
+  brand800: "#3730A3",
 
-  // ---------------------------------------------------------------------------
-  // Status: semantic only, never decorative. Fill for badges, banners and
-  // toasts; the `on` key is text on that fill. The plain key is also safe as
-  // text on `surface`.
-  // ---------------------------------------------------------------------------
-  success: "#15803D",
+  highlight: "#FBBF24",
+  highlightTint: "#FEF7E0",
+
+  success: "#047857",
   onSuccess: "#FFFFFF",
-  warning: "#B45309",
+  successTint: "#E7F8F0",
+  warning: "#8A3A06",
   onWarning: "#FFFFFF",
-  error: "#B91C1C",
+  warningTint: "#FEF4E6",
+  error: "#CF2222",
   onError: "#FFFFFF",
-  info: "#1D4ED8",
+  errorTint: "#FDEEEE",
+  info: "#0369A1",
   onInfo: "#FFFFFF",
+  infoTint: "#E8F4FD",
 
-  // ---------------------------------------------------------------------------
-  // Lines
-  // ---------------------------------------------------------------------------
-  border: "#E5E7EB", // hairline outline, 0.5pt or 1pt max: inputs, cards
-  borderStrong: "#D1D5DB", // focus rings, selected outlines, 1.5pt max
-  divider: "#E5E7EB", // subtle list separators
+  reqTagBg: "#FEE2E2",
+  reqTagInk: "#B91C1C",
+  reqTagBorder: "#FCA5A5",
+
+  border: "#E8EEF4",
+  borderStrong: "#7D8EA3",
+  divider: "#E8EEF4",
 };
 
 export type ThemeColors = typeof light;
