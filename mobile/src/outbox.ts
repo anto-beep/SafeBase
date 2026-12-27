@@ -7,12 +7,11 @@ import NetInfo from "@react-native-community/netinfo";
 import { api, ApiError, NetworkError } from "@/src/api";
 import { storage } from "@/src/utils/storage";
 
-export type OutboxKind = "incident" | "checkin";
-export type OutboxItem = { id: string; kind: OutboxKind; title: string; payload: any; created_at: string; error?: string };
+export type OutboxKind = "incident" | "checkin" | "swms_sign" | "prestart" | "defect" | "toolbox" | "inspection" | "capa_update" | "capa_close";
+export type OutboxItem = { id: string; kind: OutboxKind; title: string; path: string; method: string; payload: any; created_at: string; error?: string };
 
 const INDEX_KEY = "sb_outbox_index";
 const itemKey = (id: string) => `sb_outbox_${id}`;
-const PATHS: Record<OutboxKind, string> = { incident: "/incidents", checkin: "/worker/checkin" };
 
 type Listener = (items: OutboxItem[]) => void;
 const listeners = new Set<Listener>();
@@ -39,8 +38,8 @@ async function notify() {
   listeners.forEach((l) => l(items));
 }
 
-export async function enqueue(kind: OutboxKind, title: string, payload: any) {
-  const item: OutboxItem = { id: payload.client_event_id, kind, title, payload, created_at: new Date().toISOString() };
+export async function enqueue(kind: OutboxKind, title: string, path: string, payload: any, method = "POST") {
+  const item: OutboxItem = { id: payload.client_event_id || newEventId(), kind, title, path, method, payload, created_at: new Date().toISOString() };
   await storage.setItem(itemKey(item.id), JSON.stringify(item));
   await storage.setItem(INDEX_KEY, JSON.stringify([...(await readIndex()), item.id]));
   await notify();
@@ -53,14 +52,14 @@ export async function removeItem(id: string) {
 }
 
 // Send now if possible; keep it on the phone if there is no signal.
-export async function sendOrQueue(kind: OutboxKind, title: string, payload: any): Promise<"sent" | "queued"> {
+export async function sendOrQueue(kind: OutboxKind, title: string, path: string, payload: any, method = "POST"): Promise<"sent" | "queued"> {
   const net = await NetInfo.fetch();
-  if (net.isConnected === false) { await enqueue(kind, title, payload); return "queued"; }
+  if (net.isConnected === false) { await enqueue(kind, title, path, payload, method); return "queued"; }
   try {
-    await api(PATHS[kind], { method: "POST", body: payload });
+    await api(path, { method, body: payload });
     return "sent";
   } catch (e) {
-    if (e instanceof NetworkError) { await enqueue(kind, title, payload); return "queued"; }
+    if (e instanceof NetworkError) { await enqueue(kind, title, path, payload, method); return "queued"; }
     throw e;
   }
 }
@@ -71,7 +70,7 @@ export async function flushOutbox() {
   try {
     for (const item of await listOutbox()) {
       try {
-        await api(PATHS[item.kind], { method: "POST", body: item.payload });
+        await api(item.path, { method: item.method || "POST", body: item.payload });
         await removeItem(item.id);
       } catch (e) {
         if (e instanceof NetworkError) break;

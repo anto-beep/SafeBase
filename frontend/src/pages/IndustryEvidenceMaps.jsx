@@ -14,8 +14,8 @@ function Category({ d, load }) {
       <div className="flex-1 min-w-[240px]"><p className="font-semibold text-[16px]">Your registration category</p>
         <p className="text-[13px] text-ink-secondary">The standards you are audited against depend on the categories you are registered for.{d.not_applicable?.length ? ` Not audited for this category: ${d.not_applicable.join(", ")}.` : ""}</p></div>
       <Select value={d.category} onValueChange={set}>
-        <SelectTrigger className="w-[420px] max-w-full h-11" data-testid="aged-category-select"><SelectValue /></SelectTrigger>
-        <SelectContent>{d.categories.map((c) => <SelectItem key={c.value} value={c.value} data-testid={`aged-category-${c.value}`}>{c.label}{c.standards ? ` (${c.standards} standards)` : " (no standards audit)"}</SelectItem>)}</SelectContent>
+        <SelectTrigger className="w-full sm:w-[560px] max-w-full min-h-11 h-auto py-2 text-left whitespace-normal [&>span]:line-clamp-none" data-testid="aged-category-select"><SelectValue /></SelectTrigger>
+        <SelectContent className="max-w-[min(92vw,640px)]">{d.categories.map((c) => <SelectItem key={c.value} value={c.value} className="whitespace-normal py-2.5" data-testid={`aged-category-${c.value}`}>{c.label}{c.standards ? ` (${c.standards} standards)` : " (no standards audit)"}</SelectItem>)}</SelectContent>
       </Select>
     </section>
   );

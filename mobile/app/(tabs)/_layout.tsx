@@ -1,11 +1,13 @@
 import { Tabs } from "expo-router";
-import { HardHat, SquaresFour, Warning } from "phosphor-react-native";
+import { HardHat, SquaresFour, UserCircle, Warning } from "phosphor-react-native";
 
 import { fonts } from "@/src/fonts";
 import { useTheme } from "@/src/theme";
 
+// One clean bar: Dashboard (every web screen), My work (native field tools), Report, Me.
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const icon = (Icon: any) => ({ color, focused }: { color: any; focused: boolean }) => <Icon size={24} color={color as string} weight={focused ? "fill" : "regular"} />;
   return (
     <Tabs
       screenOptions={{
@@ -16,9 +18,10 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: fonts.sansSemi, fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Dashboard", tabBarButtonTestID: "tab-dashboard", tabBarIcon: ({ color, focused }) => <SquaresFour size={24} color={color as string} weight={focused ? "fill" : "regular"} /> }} />
-      <Tabs.Screen name="worker" options={{ title: "My SafeBase", tabBarButtonTestID: "tab-worker", tabBarIcon: ({ color, focused }) => <HardHat size={24} color={color as string} weight={focused ? "fill" : "regular"} /> }} />
-      <Tabs.Screen name="report" options={{ title: "Log incident", tabBarButtonTestID: "tab-report", tabBarIcon: ({ color, focused }) => <Warning size={24} color={color as string} weight={focused ? "fill" : "regular"} /> }} />
+      <Tabs.Screen name="index" options={{ title: "Dashboard", tabBarButtonTestID: "tab-dashboard", tabBarIcon: icon(SquaresFour) }} />
+      <Tabs.Screen name="work" options={{ title: "My work", tabBarButtonTestID: "tab-work", tabBarIcon: icon(HardHat) }} />
+      <Tabs.Screen name="report" options={{ title: "Report", tabBarButtonTestID: "tab-report", tabBarIcon: icon(Warning) }} />
+      <Tabs.Screen name="me" options={{ title: "Me", tabBarButtonTestID: "tab-me", tabBarIcon: icon(UserCircle) }} />
     </Tabs>
   );
 }

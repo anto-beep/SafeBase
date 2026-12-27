@@ -263,7 +263,8 @@ function CreateCapaModal({ open, item, onClose, onCreated, busy, setBusy }) {
   }, [open, item]);
 
   const submit = async () => {
-    if (!form.description.trim()) { toast.error("Description is required"); return; }
+    const missing = [!form.description.trim() && "Description", !form.due_date && "Due date", !form.linked_entity_label.trim() && "Linked entity label"].filter(Boolean);
+    if (missing.length) { toast.error(`Complete the required fields: ${missing.join(", ")}`, { id: "required-fields" }); return; }
     setBusy(true);
     try {
       if (item) await api.patch(`/capa/${item.capa_id}`, form); else await api.post("/capa", form);
@@ -350,6 +351,7 @@ function CreateCapaModal({ open, item, onClose, onCreated, busy, setBusy }) {
                   <SelectItem value="incident">Incident</SelectItem>
                   <SelectItem value="inspection">Inspection</SelectItem>
                   <SelectItem value="review">Risk review</SelectItem>
+                  <SelectItem value="evidence_map">Evidence map gap</SelectItem>
                 </SelectContent>
               </Select>
             </div>

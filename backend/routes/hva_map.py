@@ -45,6 +45,9 @@ async def evaluate(db, user, outcomes, prefix=""):
     now = datetime.now(timezone.utc)
     d90, d365, today = (now - timedelta(days=90)).isoformat(), (now - timedelta(days=365)).isoformat(), now.date().isoformat()
     marks = {m["element"]: m for m in await db.hva_assessments.find({"account_id": acct}, {"_id": 0}).to_list(500)}
+    actions = {c["linked_entity_id"]: c for c in await db.capa_items.find(
+        {"$and": [sc, {"linked_entity_type": "evidence_map", "status": {"$nin": CLOSED}, "archived_at": {"$exists": False}}]},
+        {"_id": 0, "capa_id": 1, "linked_entity_id": 1, "status": 1, "due_date": 1}).to_list(500)}
     outs, gaps = [], []
     for okey, olabel, els in outcomes:
         rows = []
@@ -71,7 +74,7 @@ async def evaluate(db, user, outcomes, prefix=""):
             why = [] if all(psoe.values()) else [x for x, ok in (("No records yet", psoe["present"]), ("Not yet confirmed as suitable for your operation", psoe["suitable"]),
                                                                    ("No records in the last 90 days", psoe["operating"]), (f"{overdue} {opt.get('overdue_label', 'overdue or expired')}" if overdue else "Fewer than three records in the last year", psoe["effective"])) if not ok]
             rows.append({"key": key, "label": elabel, "path": path, "records": total, "last_90_days": recent, "last_year": year, "overdue": overdue,
-                         "psoe": psoe, "gaps": why, "note": mk.get("note"), "confirmed_by": mk.get("by"), "confirmed_at": mk.get("at")})
+                         "psoe": psoe, "gaps": why, "note": mk.get("note"), "confirmed_by": mk.get("by"), "confirmed_at": mk.get("at"), "action": actions.get(key)})
             if why:
                 gaps.append({"outcome": olabel, "element": elabel, "gaps": why, "path": path})
         score = sum(sum(r["psoe"].values()) for r in rows)
@@ -91,14 +94,23 @@ async def mark_element(db, user, element, body, valid):
     return doc
 
 
+def industry_only(user, industry: str, label: str):
+    """Evidence maps belong to one industry: other businesses cannot open or mark them, even by calling the server directly."""
+    if (getattr(user, "industry", None) or "trades").lower() != industry:
+        from fastapi import HTTPException as _H
+        raise _H(403, f"The {label} is only available to {industry} businesses.")
+
+
 def register_hva_routes(api_router, *, db, get_current_user_dep):
     async def build(user):
         return {"standard": "Safety Management System Standard 2026", "pack": "hva", **await evaluate(db, user, OUTCOMES)}
 
     @api_router.get("/hva/evidence-map")
     async def hva_map(current_user=Depends(get_current_user_dep)):
+        industry_only(current_user, "transport", "HVA Evidence Map")
         return await build(current_user)
 
     @api_router.post("/hva/evidence-map/{element}")
     async def hva_mark(element: str, body: dict, current_user=Depends(get_current_user_dep)):
+        industry_only(current_user, "transport", "HVA Evidence Map")
         return await mark_element(db, current_user, element, body, {f"{o}.{e[0]}" for o, _l, els in OUTCOMES for e in els})

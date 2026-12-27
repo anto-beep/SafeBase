@@ -429,3 +429,8 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 .sb-draft-banner button { height: 2rem; padding: 0 .75rem; border-radius: .375rem; font-weight: 600; border: 1px solid #3730a3; }
 .sb-draft-banner button:first-of-type { background: #3730a3; color: #fff; }
 .sb-draft-banner button:last-of-type { background: #fff; color: #3730a3; }
+
+/* Inside the SafeBase phone app: the app's own bottom menu replaces the web one, and floating buttons are removed for a clean screen. */
+.sb-app [data-testid="mobile-tab-bar"], .sb-app [data-testid="chat-toggle"], .sb-app [data-testid="a11y-toggle"], .sb-app .sb-app-hide { display: none !important; }
+@media (max-width: 639px) { .sb-app .sb-app-hide-sm { display: none !important; } }
+.sb-app #main > div { padding-bottom: 2rem; }

@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Platform } from "react-native";
-import { ChatCircleText, Check, FileText, GraduationCap, HardHat, IdentificationBadge, MapPin, SignOut } from "phosphor-react-native";
+import { useRouter } from "expo-router";
+import { ChatCircleText, Check, ClipboardText, FileText, GraduationCap, HardHat, IdentificationBadge, ListChecks, MapPin, SignOut, SquaresFour, Wrench } from "phosphor-react-native";
 
 import { api, NetworkError } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { Screen } from "@/src/components/screen";
 import { toast } from "@/src/components/toast";
 import { Button, Eyebrow, Field } from "@/src/components/ui";
-import { WebScreen } from "@/src/components/web-screen";
+import { useNavKeys } from "@/src/cache";
 import { fonts } from "@/src/fonts";
 import { newEventId, sendOrQueue } from "@/src/outbox";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -34,6 +35,42 @@ function Row({ icon, title, sub, tone, testID }: { icon: ReactNode; title: strin
   );
 }
 
+// Native field tools, shown only when this person's industry, role and plan include them (same rules as the web menu).
+const TOOLS = [
+  { key: "swms", label: "SWMS", sub: "Read and sign", path: "/work/swms", Icon: FileText },
+  { key: "assets", label: "Pre-start", sub: "Assets and Do Not Operate", path: "/work/assets", Icon: Wrench },
+  { key: "toolbox", label: "Toolbox talks", sub: "Record attendance", path: "/work/toolbox", Icon: ChatCircleText },
+  { key: "inspections", feature: "inspection_checklists", label: "Inspection", sub: "Fill in on site", path: "/work/inspections/new", Icon: ClipboardText },
+  { key: "actions", label: "Actions", sub: "Update and close", path: "/work/actions", Icon: ListChecks },
+];
+
+function Tools() {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { caps, keys } = useNavKeys();
+  const feats = new Set<string>(caps?.enabled_features || []);
+  const shown = TOOLS.filter((t) => keys.has(t.key) || (t.feature && feats.has(t.feature)));
+  return (
+    <Section title="My work">
+      <View style={s.tiles}>
+        {shown.map(({ key, label, sub, path, Icon }) => (
+          <Pressable key={key} style={({ pressed }) => [s.tile, pressed && s.pressed]} onPress={() => router.push(path as any)} testID={`work-tile-${key}`}>
+            <Icon size={24} weight="duotone" color={colors.brand} />
+            <Text style={s.tileTitle}>{label}</Text>
+            <Text style={s.tileSub}>{sub}</Text>
+          </Pressable>
+        ))}
+        <Pressable style={({ pressed }) => [s.tile, s.tileAll, pressed && s.pressed]} onPress={() => router.push("/work/modules")} testID="work-tile-all">
+          <SquaresFour size={24} weight="duotone" color={colors.brand} />
+          <Text style={s.tileTitle}>All modules</Text>
+          <Text style={s.tileSub}>Every category, as on web</Text>
+        </Pressable>
+      </View>
+    </Section>
+  );
+}
+
 export default function MobileWorker() {
   const s = useStyles();
   const { colors } = useTheme();
@@ -44,7 +81,7 @@ export default function MobileWorker() {
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [site, setSite] = useState("");
   const [saving, setSaving] = useState(false);
-  const [academy, setAcademy] = useState(false);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     try {
@@ -65,7 +102,7 @@ export default function MobileWorker() {
     setSaving(true);
     try {
       const payload = { site: site.trim(), client_event_id: newEventId(), captured_at: new Date().toISOString() };
-      const r = await sendOrQueue("checkin", `Check-in at ${payload.site}`, payload);
+      const r = await sendOrQueue("checkin", `Check-in at ${payload.site}`, "/worker/checkin", payload);
       toast.success(r === "sent" ? `Checked in at ${payload.site}` : `Saved on this phone. Check-in at ${payload.site} sends when signal returns.`);
       setCheckinOpen(false); setSite("");
       load();
@@ -73,15 +110,6 @@ export default function MobileWorker() {
       toast.error(e instanceof Error ? e.message : "Check-in failed");
     } finally { setSaving(false); }
   };
-
-  if (academy) {
-    return (
-      <Screen testID="academy-screen">
-        <Pressable style={s.back} onPress={() => setAcademy(false)} testID="academy-back"><Text style={s.backText}>← My SafeBase</Text></Pressable>
-        <WebScreen path="/dashboard/academy" testID="academy-web" />
-      </Screen>
-    );
-  }
 
   if (!data) return <Screen><View style={s.center}><ActivityIndicator color={colors.brand} /><Text style={s.rowSub}>Loading…</Text></View></Screen>;
   if (data.error) {
@@ -116,6 +144,8 @@ export default function MobileWorker() {
           <Text style={s.checkinSub}>Tap to log arrival on site</Text>
         </Pressable>
 
+        <Tools />
+
         <Section title="My licences">
           {data.licences_total === 0 ? (
             <View style={s.empty}><Text style={s.rowSub}>No licences on file. Ask your supervisor to add them.</Text></View>
@@ -143,7 +173,7 @@ export default function MobileWorker() {
 
         <Section title="My training">
           {data.my_courses.length === 0 ? (
-            <Pressable onPress={() => setAcademy(true)} style={s.academy} testID="browse-academy-link"><Text style={s.academyText}>Browse academy →</Text></Pressable>
+            <Pressable onPress={() => router.push({ pathname: "/work/web", params: { path: "/dashboard/academy", title: "Academy" } })} style={s.academy} testID="browse-academy-link"><Text style={s.academyText}>Browse academy →</Text></Pressable>
           ) : data.my_courses.map((c: any) => (
             <Row key={c.enrolment_id} icon={<GraduationCap weight="duotone" size={16} color={colors.onSurface} />} title={c.course_title} sub={`${c.progress_pct}% · ${c.status}`} />
           ))}
@@ -202,8 +232,11 @@ const useStyles = makeStyles((c) => ({
   strong: { fontFamily: fonts.sansBold, color: c.onSurface },
   academy: { borderWidth: 1, borderColor: "rgba(138,58,6,0.5)", padding: 12, alignItems: "center" },
   academyText: { fontFamily: fonts.sansSemi, fontSize: 14, color: c.warning },
-  back: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderBottomWidth: 1, borderColor: c.border },
-  backText: { fontFamily: fonts.sansSemi, fontSize: 15, color: c.brand700 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tile: { width: "48.5%", minHeight: 104, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 14, gap: 4, backgroundColor: c.surface },
+  tileAll: { backgroundColor: c.brandSecondary, borderColor: c.brand200 },
+  tileTitle: { fontFamily: fonts.sansBold, fontSize: 15, color: c.onSurface, marginTop: 4 },
+  tileSub: { fontFamily: fonts.sans, fontSize: 13, color: c.onSurfaceSecondary },
   overlay: { flex: 1, backgroundColor: "rgba(22,32,43,0.45)", justifyContent: "center", padding: 24 },
   modal: { backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.borderStrong, padding: 24, gap: 12 },
   modalTitle: { fontFamily: fonts.display, fontSize: 24, color: c.onSurface },

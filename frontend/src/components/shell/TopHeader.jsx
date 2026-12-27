@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import NotificationsPanel from "./NotificationsPanel";
 import ProfileMenu from "./ProfileMenu";
+import MobileNavDrawer from "./MobileNavDrawer";
 import IndustryChangeDialog from "./IndustryChangeDialog";
 
 function PlanState({ account }) {
@@ -35,7 +36,8 @@ export default function TopHeader({ onSearch }) {
 
   return (
     <header className="fixed top-0 inset-x-0 z-40 h-14 bg-surface border-b border-border-subtle flex items-center gap-3 px-3 lg:px-4" data-testid="desktop-top-bar">
-      <BrandMark />
+      <MobileNavDrawer />
+      <span className="sb-app-hide-sm contents"><BrandMark /></span>
       <button
         type="button"
         onClick={() => setChangeOpen(true)}
@@ -59,9 +61,9 @@ export default function TopHeader({ onSearch }) {
       <div className="flex items-center gap-2.5 shrink-0">
         <span className="hidden md:inline-flex"><PlanState account={caps?.account} /></span>
         <SuperViewSwitcher />
-        <InboxButton />
-        <TrainingToggle />
-        <SupportButton />
+        <span className="sb-app-hide contents"><InboxButton /></span>
+        <span className="sb-app-hide contents"><TrainingToggle /></span>
+        <span className="sb-app-hide contents"><SupportButton /></span>
         <NotificationsPanel />
         <ProfileMenu onSwitchBusiness={() => setChangeOpen(true)} />
       </div>

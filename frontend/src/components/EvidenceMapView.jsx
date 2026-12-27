@@ -21,6 +21,20 @@ function Mark({ el, markBase, onSaved }) {
   );
 }
 
+function GapAction({ el, title, onSaved }) {
+  const [busy, setBusy] = useState(false);
+  if (el.action) return <Link to="/dashboard/capa" className="h-8 px-3 inline-flex items-center rounded-md border border-border-strong text-[13px] font-semibold" data-testid={`map-action-open-${el.key}`}>Action Open</Link>;
+  const create = () => {
+    setBusy(true);
+    const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    api.post("/capa", { description: `${el.label}: ${el.gaps.join(". ")}.`, action_type: "corrective", priority: "medium", due_date: due, linked_entity_type: "evidence_map", linked_entity_id: el.key, linked_entity_label: `${title}, ${el.label}`, source: "evidence_map" }, { silent: true })
+      .then(() => { toast.success("Corrective action created, due in 14 days"); onSaved(); })
+      .catch((e) => toast.error(e?.response?.data?.detail || "Action not created"))
+      .finally(() => setBusy(false));
+  };
+  return <button type="button" onClick={create} disabled={busy} data-skip-required className="h-8 px-3 rounded-md bg-danger text-white text-[13px] font-semibold disabled:opacity-60" data-testid={`map-create-action-${el.key}`}>{busy ? "Creating" : "Create Action"}</button>;
+}
+
 export function EvidenceMapView({ endpoint, markBase, eyebrow, title, packLabel, testid = "evidence-map", header }) {
   const [d, setD] = useState(null);
   const load = () => api.get(endpoint).then((r) => setD(r.data)).catch(() => setD({ outcomes: [], gaps: [] }));
@@ -47,6 +61,7 @@ export function EvidenceMapView({ endpoint, markBase, eyebrow, title, packLabel,
                 <p className="text-[13px] text-ink-secondary">{el.records} records, {el.last_90_days} in the last 90 days{el.overdue ? `, ${el.overdue} need attention` : ""}{el.confirmed_by ? `. Suitable confirmed by ${el.confirmed_by}: ${el.note}` : ""}</p>
                 {el.gaps.length > 0 && <p className="text-[13px] text-danger font-semibold mt-0.5" data-testid={`map-gaps-${el.key}`}>{el.gaps.join(". ")}.</p>}</div>
               <div className="flex gap-1.5">{P.map(([k, l]) => <span key={k} className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-[12px] font-semibold border ${el.psoe[k] ? "border-success text-success" : "border-danger text-danger"}`} data-testid={`map-${el.key}-${k}`}>{el.psoe[k] ? <CheckCircle size={14} weight="fill" /> : <XCircle size={14} weight="fill" />}{l}</span>)}</div>
+              {el.gaps.length > 0 && <GapAction el={el} title={title} onSaved={load} />}
               <Mark el={el} markBase={markBase} onSaved={load} />
             </li>))}</ul>
         </section>

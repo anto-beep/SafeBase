@@ -7,6 +7,7 @@ import { Printer, SealCheck, WarningCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { notify, fmtDate } from "@/lib/notify";
 import { Field, errText, inputCls } from "@/lib/usePolicy";
 import { DateInput } from "@/components/DateInput";
@@ -162,7 +163,7 @@ function EvidencePacks() {
     <div className="space-y-6">
       <Card title="Generate a pack" testid="pack-new">
         <div className="grid md:grid-cols-2 gap-3">
-          <Field label="Pack" required><select className={inputCls} value={f.pack} onChange={(e) => setF({ ...f, pack: e.target.value })} data-testid="pack-type"><option value="">Choose</option>{(defs || []).map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select></Field>
+          <Field label="Pack" required><Select value={f.pack || undefined} onValueChange={(v) => setF({ ...f, pack: v })}><SelectTrigger className="h-11 rounded-md border-border-strong" data-testid="pack-type"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{(defs || []).map((d) => <SelectItem key={d.key} value={d.key} data-testid={`pack-type-${d.key}`}>{d.label}</SelectItem>)}</SelectContent></Select></Field>
           <Field label="Who it is for" required><input className={inputCls} value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value })} data-testid="pack-audience" /></Field>
           <Field label="From date" required><DateInput value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} data-testid="pack-from" /></Field>
           <Field label="To date" required><DateInput value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} data-testid="pack-to" /></Field>
@@ -232,7 +233,7 @@ function LawFlag({ c, x, onDone }) {
 function LawFlags({ c, onDone }) {
   return (
     <div className="mt-4 rounded-lg border-2 border-amber-300 bg-amber-50/60 p-4" data-testid={`law-flags-${c.change_id}`}>
-      <p className="font-semibold text-[15px]">{c.flagged.length} of your records were last updated before this change and may need review</p>
+      <p className="font-semibold text-[15px]">{c.flagged.length} of your records {c.flagged.length === 1 ? "was" : "were"} last updated before this change and may need review</p>
       <ul className="mt-1 divide-y divide-amber-200">{c.flagged.map((x) => <LawFlag key={`${x.kind}-${x.record_id}`} c={c} x={x} onDone={onDone} />)}</ul>
     </div>
   );

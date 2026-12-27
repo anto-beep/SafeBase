@@ -33,6 +33,8 @@ STRIPE_API_KEY = os.environ['STRIPE_API_KEY']
 JWT_ALGO = "HS256"
 
 app = FastAPI(title="SafeTradie API")
+import security as _security  # noqa: E402
+_security.add_security_headers(app)
 api_router = APIRouter(prefix="/api")
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -91,6 +93,8 @@ async def get_current_user(
 
 
 def _active_user(user_doc):
+    if user_doc.get("suspended"):
+        raise HTTPException(status_code=403, detail="This account has been suspended. Please contact support.")
     exp = user_doc.get("access_expires_at")
     if exp and str(exp)[:10] < datetime.now(timezone.utc).date().isoformat():
         raise HTTPException(status_code=403, detail="Your access ended on " + str(exp)[:10] + ". Ask the business to extend it.")
@@ -1131,6 +1135,12 @@ async def create_safety_item(module: str, body: dict, current_user: User = Depen
     if miss:
         raise HTTPException(400, f"Complete the required fields: {', '.join(miss)}")
     body = {k: v for k, v in body.items() if k not in ("_id", "item_id", "user_id", "account_id", "module", "created_at", "updated_at", "deleted_at", "is_deleted")}
+    # Idempotency for offline replay from the phone app
+    from idempotency import idempotency_check, idempotency_store
+    cached = await idempotency_check(db, current_user, body, endpoint=f"safety.{module}.create", record_collection=f"safety_{module}", id_field="item_id")
+    if cached is not None:
+        return cached
+    event = {"client_event_id": body.pop("client_event_id", None)}
     item_id = f"{_ID_PREFIX[module]}_{uuid.uuid4().hex[:10]}"
     doc = {
         **body,
@@ -1141,6 +1151,8 @@ async def create_safety_item(module: str, body: dict, current_user: User = Depen
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     await db[f"safety_{module}"].insert_one({**doc})
+    doc.pop("_id", None)
+    await idempotency_store(db, current_user, event, doc, endpoint=f"safety.{module}.create", id_field="item_id")
     return _enrich(module, doc)
 
 
@@ -2818,6 +2830,12 @@ async def _seed_internal_admin():
         await seed_super_admin(db)
     except Exception as exc:
         logger.warning("seed_super_admin failed: %s", exc)
+
+
+@app.on_event("startup")
+async def _ensure_security_indexes():
+    import security
+    await security.ensure_indexes(db)
 
 
 @app.on_event("startup")

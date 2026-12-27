@@ -77,7 +77,7 @@ export default function LogIncident() {
     setSaving(true);
     try {
       const payload = { ...form, site_id: form.site_id || undefined, occurred_at: occurred, photos, client_event_id: newEventId() };
-      const r = await sendOrQueue("incident", form.title.trim(), payload);
+      const r = await sendOrQueue("incident", form.title.trim(), "/incidents", payload);
       toast.success(r === "sent" ? "Incident logged" : "Saved on this phone. It sends when signal returns.");
       setForm(blank()); setPhotos([]);
     } catch (e) {

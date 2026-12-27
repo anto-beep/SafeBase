@@ -19,10 +19,13 @@ export function titleCase(text) {
   if (typeof text !== "string") return text;
   const known = INDUSTRY_NAMES[text.trim().toLowerCase()];
   if (known) return known;
-  return text.split(/(\s+)/).map((w, i) => {
+  const parts = text.split(/(\s+)/);
+  return parts.map((w, i) => {
     if (/^\s+$/.test(w) || !w) return w;
     if (/[A-Z].*[A-Z]|\d/.test(w) || w.includes("@")) return w;
-    if (i > 0 && SMALL.has(w.toLowerCase())) return w.toLowerCase();
+    // A small word straight after a colon or dash starts a new phrase: "Standard 1: The Person".
+    const afterBreak = i >= 2 && /[:\u2013\u2014-]$/.test(parts[i - 2]);
+    if (i > 0 && !afterBreak && SMALL.has(w.toLowerCase())) return w.toLowerCase();
     return w.replace(/^([("'“]?)([a-z])/, (_, p, c) => p + c.toUpperCase()).replace(/-([a-z])/g, (_, c) => `-${c.toUpperCase()}`);
   }).join("");
 }

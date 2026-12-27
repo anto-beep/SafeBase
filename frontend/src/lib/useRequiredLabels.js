@@ -109,7 +109,20 @@ function onClick(e) {
   missing.forEach((el) => el.setAttribute("aria-invalid", "true"));
   missing[0].focus();
   const names = [...new Set(missing.map((el) => (labelFor(el)?.textContent || el.placeholder || el.name || "a field").replace(/Required/g, "").trim()))];
-  import("sonner").then(({ toast }) => toast.error(`Complete the required fields: ${names.slice(0, 6).join(", ")}`));
+  const msg = `Complete the required fields: ${names.slice(0, 6).join(", ")}`;
+  // Show the reason inside the form too, right above the buttons, so it is never missed behind a dialog.
+  let box = scope.querySelector("[data-req-summary]");
+  if (!box) {
+    box = document.createElement("div");
+    box.dataset.reqSummary = "1";
+    box.setAttribute("role", "alert");
+    box.setAttribute("data-testid", "required-fields-summary");
+    box.className = "rounded-md border border-danger bg-danger-tint px-3 py-2 text-[14px] font-semibold text-danger";
+    const row = btn.parentElement;
+    row.parentElement ? row.parentElement.insertBefore(box, row) : scope.appendChild(box);
+  }
+  box.textContent = msg;
+  import("sonner").then(({ toast }) => toast.error(msg, { id: "required-fields" }));
 }
 
 // Every required input gets a visible "Required" tag on its label, wherever the screen forgot one.
@@ -121,7 +134,12 @@ export default function useRequiredLabels(rootSelector = "#main") {
     const obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => tag(root), 120); });
     obs.observe(root, { childList: true, subtree: true });
     document.addEventListener("click", onClick, true);
-    const clear = (e) => { if (e.target.matches?.("[aria-invalid='true']") && !blank(e.target)) e.target.removeAttribute("aria-invalid"); };
+    const clear = (e) => {
+      if (e.target.matches?.("[aria-invalid='true']") && !blank(e.target)) e.target.removeAttribute("aria-invalid");
+      const scope = e.target.closest?.("[role='dialog'], form, [data-form-scope]");
+      const box = scope?.querySelector("[data-req-summary]");
+      if (box && !scope.querySelector("[aria-invalid='true']")) box.remove();
+    };
     document.addEventListener("input", clear, true);
     return () => { obs.disconnect(); clearTimeout(t); document.removeEventListener("click", onClick, true); document.removeEventListener("input", clear, true); };
   }, [rootSelector]);

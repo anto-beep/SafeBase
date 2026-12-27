@@ -207,6 +207,7 @@ def register_capa_routes(api_router: APIRouter, *, db, get_current_user_dep,
         if not existing:
             raise HTTPException(404, "CAPA not found")
         body.pop("_id", None)
+        body.pop("client_event_id", None)
         body.pop("capa_id", None)
         body.pop("account_id", None)
         if "assigned_to" in body:

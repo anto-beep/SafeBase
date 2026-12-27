@@ -17,6 +17,7 @@ import { makeStyles, useTheme } from "@/src/theme";
 const bootScript = (token: string) => `
 (function(){
   try {
+    localStorage.setItem('sb_embedded', '1');
     if (!sessionStorage.getItem('sb_app_init')) {
       localStorage.setItem('st_token', ${JSON.stringify(token)});
       localStorage.removeItem('sb_act_as');

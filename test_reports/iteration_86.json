@@ -1,0 +1,32 @@
+{
+  "summary": "Iter 86 drove the deep native field flows end-to-end for the Expo mobile app against the shared backend. 14/14 pytest passed covering SWMS in-person sign-off persistence, Asset pre-start (all-pass vs failed -> DNO lock) + clear with next-service-date + major defect re-lock, Toolbox talk create + idempotent offline replay (same client_event_id -> same id), Safety inspection save-and-fetch, CAPA PATCH (strips client_event_id from body/response), CAPA close (second close -> 400), CAPA delete (archived, excluded from active list), and backend account lockout (throwaway user -> 6 bad sign-ins trip 429 with 'locked'/'too many' message; correct password while locked also 429). Mobile Expo preview exercised through the web login wrapper: 4 tabs OK, all 6 work tiles present, every requested testid renders on SWMS detail, Asset detail, Inspections form, Toolbox list (conduct-<item_id>), Actions list (capa-row-*), and Me tab (me-logout present; me-outbox hidden with empty outbox as expected).",
+  "platforms_tested": ["backend", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter86_native_flows.py",
+    "/app/test_reports/pytest/iter86.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "assets.py pre-start endpoint accepts a pass-only prestart on a DNO asset without a 400/409; mobile relies on the client guard in /mobile/app/(tabs)/work/assets/[id].tsx:41 to show the message. Consider mirroring that rule on the server so a tampered client or a replay cannot silently clear a DNO tag by submitting items={all pass}.",
+  "Backend rejected my first throwaway registration shape (full_name/industry fields) with 422 — the public RegisterIn in server.py takes {email, password, name, company_name?, role?}. The mobile sign-up screen must send 'name', not 'full_name'. Confirm mobile uses the right field name when implementing in-app sign-up.",
+    "safety module slug in POSTs is 'toolbox_talks' (underscore), not 'toolbox-talks' (hyphen). The mobile toolbox screen already posts via the right path, but any future refactor that normalises slugs to hyphens will 404."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter86_native_flows.py"],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "All requested testids present and reachable on mobile preview"},
+  "test_credentials": "owner@safetradie.demo / Demo@1234 (as per /app/memory/test_credentials.md). Throwaway TEST_iter86_*@fastmail.com users are created and deleted inside the lockout test.",
+  "seed_data_creation": "Per-run TEST_Asset_*, TEST_Toolbox_*, TEST_Idem_*, TEST_Insp_*, TEST_CAPA_* and TEST_iter86_* users. All cleaned up at module teardown: created ids are DELETE'd via the API, TEST_iter86_ users and rate_events (login_fail_ip + login_fail_email) are wiped directly in Mongo so subsequent agents are not rate-limited. SWMS detail now carries two persisted TEST_Worker_* sign-off records on the demo tenant's first SWMS from iterations ran during this test — safe to leave as evidence that sign-off works.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Regression file: /app/backend/tests/test_iter86_native_flows.py. It reads REACT_APP_BACKEND_URL from /app/frontend/.env, logs in as owner, and cleans up both API-created rows and Mongo rate_events on teardown. Note the sanity mobile sweep goes through the WEB login page first (the Expo preview URL serves the SafeBase web wrapper until login, then hands off to the Expo app) — use the plain input[type=email]/input[type=password] + 'Sign In' text, not [data-testid=login-*]. After that, every requested testid in the review brief is present and interactive on the preview. The persistent Expo 'Welcome Back' wrapper and the chat/tab-bar remain correctly hidden from iteration 85.",
+  "rca of the issue": ""
+}

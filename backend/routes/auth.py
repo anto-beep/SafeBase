@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 import httpx
+import security
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr
 from typing import Literal
@@ -43,6 +44,7 @@ class RegisterIn(BaseModel):
     industry: Optional[Literal["trades", "hospitality", "transport", "healthcare", "retail"]] = "trades"
     role_title: Optional[str] = None  # e.g. "head_chef": drives dashboard variant
     role_variant: Optional[Literal["owner", "safety_lead", "supervisor", "worker"]] = "owner"
+    website: Optional[str] = None  # hidden bot trap: people never see or fill it
 
 
 class LoginIn(BaseModel):
@@ -80,10 +82,12 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
     """Mount /auth/* routes onto the given api_router."""
 
     @api_router.post("/auth/register")
-    async def register(body: RegisterIn):
+    async def register(body: RegisterIn, request: Request):
+        await security.check_signup(db, request, body.email.lower(), body.website)
         pw_errors = validate_password(body.password)
         if pw_errors:
             raise HTTPException(400, "Password needs " + ", ".join(pw_errors))
+        await security.check_new_password(body.password)
         existing = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
         if existing:
             raise HTTPException(400, "Email already registered")
@@ -104,8 +108,10 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             "trial_started_at": now.isoformat(),
             "trial_ends_at": (now + timedelta(days=trial_length_days)).isoformat(),
             "subscription_status": "trial",
+            "signup_ip": security.client_ip(request),
         }
         await db.users.insert_one(doc)
+        await security.sign_in_event(db, request, "signup", doc["email"], user_id)
         token = make_jwt(user_id)
         return {
             "token": token,
@@ -123,12 +129,15 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         }
 
     @api_router.post("/auth/login")
-    async def login(body: LoginIn):
-        user_doc = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
-        if not user_doc or not user_doc.get("password_hash"):
-            raise HTTPException(401, "Invalid credentials")
-        if not verify_password(body.password, user_doc["password_hash"]):
-            raise HTTPException(401, "Invalid credentials")
+    async def login(body: LoginIn, request: Request):
+        email = body.email.lower()
+        user_doc = await db.users.find_one({"email": email}, {"_id": 0})
+        await security.check_login_allowed(db, request, email, user_doc)
+        # Same message for an unknown email and a wrong password, so it cannot reveal who has an account.
+        if not user_doc or not user_doc.get("password_hash") or not verify_password(body.password, user_doc["password_hash"]):
+            await security.login_failed(db, request, email, user_doc)
+            raise HTTPException(401, "Invalid email or password")
+        await security.login_succeeded(db, request, user_doc)
         token = make_jwt(user_doc["user_id"])
         # Build a lightweight User-shaped object so we can compute feature flags
         from permissions import compute_user_features  # local import
@@ -486,7 +495,9 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         return {"valid": True, "email_hint": _mask_email(rec["email"])}
 
     @api_router.post("/auth/reset-password")
-    async def reset_password(body: ResetIn):
+    async def reset_password(body: ResetIn, request: Request):
+        await security.limit(db, "reset_ip", security.client_ip(request), 5, 3600)
+        await security.record(db, "reset_ip", security.client_ip(request))
         if not body.token:
             raise HTTPException(400, "Token required")
         token_hash = _hash_token(body.token)
@@ -501,6 +512,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         errors = _validate_password(body.new_password)
         if errors:
             raise HTTPException(400, "Password needs " + ", ".join(errors))
+        await security.check_new_password(body.new_password)
 
         user_doc = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0})
         if not user_doc:
@@ -518,7 +530,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         new_hash = hash_password(body.new_password)
         await db.users.update_one(
             {"user_id": user_doc["user_id"]},
-            {"$set": {"password_hash": new_hash,
+            {"$set": {"password_hash": new_hash, "failed_logins": 0, "locked_until": None,
                        "password_changed_at": now.isoformat()}},
         )
         # Mark this token used + invalidate any other active tokens for the user

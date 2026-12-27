@@ -9,6 +9,7 @@ import DraftGuard from "@/components/DraftGuard";
 import "@/App.css";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
+import { ConfirmHost } from "@/components/ConfirmDialog";
 import SiteHome from "@/pages/site/Home";
 import Signup from "@/pages/site/Signup";
 import SitePricing from "@/pages/site/Pricing";
@@ -375,6 +376,7 @@ export default function App() {
           } />
         </Routes>
         <Toaster position="bottom-center" offset={56} visibleToasts={3} closeButton />
+        <ConfirmHost />
       </BrowserRouter>
     </div>
   );

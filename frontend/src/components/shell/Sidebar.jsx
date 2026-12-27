@@ -2,7 +2,6 @@ import { useState } from "react";
 import { titleCase } from "@/lib/titleCase";
 import { Link, useLocation } from "react-router-dom";
 import { CaretDown, CaretDoubleLeft, CaretDoubleRight, LockSimple } from "@phosphor-icons/react";
-import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import { NavIcon, slug } from "./shellUtils";
 
@@ -58,13 +57,40 @@ function NavItem({ item, rail, active, color }) {
   );
 }
 
-export default function Sidebar({ rail, onToggleRail }) {
-  const { user } = useAuth();
+export function NavGroups({ rail = false, onNavigate }) {
   const { caps } = useCapabilities();
   const loc = useLocation();
   const [openKey, toggle] = useAccordion();
-  void user;
+  return (
+    <>
+      {!caps && Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-9 rounded-md bg-surface-sunken animate-pulse" />)}
+      {caps?.nav.map((g) => (
+        <div key={g.key} data-testid={`nav-group-${g.key}`}>
+          {!rail && (
+            <button
+              type="button"
+              onClick={() => toggle(g.key)}
+              aria-expanded={openKey === g.key}
+              className={`w-full flex items-center gap-2.5 px-2 h-11 rounded-md text-[13.5px] font-bold tracking-[0.02em] uppercase transition-colors duration-150 ${openKey === g.key || g.items.some((it) => isActive(loc, it.path)) ? "text-brand-800 bg-brand-50" : "text-ink hover:bg-surface-hover"}`}
+              data-testid={`nav-group-toggle-${g.key}`}
+            >
+              <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${gs(g.key)[0]}, ${gs(g.key)[0]}cc)` }}><NavIcon name={gs(g.key)[1]} size={17} weight="fill" /></span>
+              <span className="flex-1 text-left">{titleCase(g.label)}</span>
+              <CaretDown size={14} weight="bold" className={`transition-transform duration-[140ms] ${openKey === g.key ? "" : "-rotate-90"}`} aria-hidden="true" />
+            </button>
+          )}
+          {(openKey === g.key || rail) && (
+            <div className="space-y-0.5 mt-1 mb-2" onClick={onNavigate}>
+              {g.items.map((it) => <NavItem key={it.key} item={it} rail={rail} color={gs(g.key)[0]} active={isActive(loc, it.path)} />)}
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
 
+export default function Sidebar({ rail, onToggleRail }) {
   return (
     <aside
       className={`fixed left-0 top-14 bottom-10 hidden lg:flex flex-col bg-surface border-r border-border-subtle transition-[width] duration-200 ${rail ? "w-16" : "w-60"}`}
@@ -72,29 +98,7 @@ export default function Sidebar({ rail, onToggleRail }) {
       aria-label="Main navigation"
     >
       <nav className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2" data-testid="dashboard-sidebar-nav">
-        {!caps && Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-9 rounded-md bg-surface-sunken animate-pulse" />)}
-        {caps?.nav.map((g) => (
-          <div key={g.key} data-testid={`nav-group-${g.key}`}>
-            {!rail && (
-              <button
-                type="button"
-                onClick={() => toggle(g.key)}
-                aria-expanded={openKey === g.key}
-                className={`w-full flex items-center gap-2.5 px-2 h-11 rounded-md text-[13.5px] font-bold tracking-[0.02em] uppercase transition-colors duration-150 ${openKey === g.key || g.items.some((it) => isActive(loc, it.path)) ? "text-brand-800 bg-brand-50" : "text-ink hover:bg-surface-hover"}`}
-                data-testid={`nav-group-toggle-${g.key}`}
-              >
-                <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${gs(g.key)[0]}, ${gs(g.key)[0]}cc)` }}><NavIcon name={gs(g.key)[1]} size={17} weight="fill" /></span>
-                <span className="flex-1 text-left">{titleCase(g.label)}</span>
-                <CaretDown size={14} weight="bold" className={`transition-transform duration-[140ms] ${openKey === g.key ? "" : "-rotate-90"}`} aria-hidden="true" />
-              </button>
-            )}
-            {(openKey === g.key || rail) && (
-              <div className="space-y-0.5 mt-1 mb-2">
-                {g.items.map((it) => <NavItem key={it.key} item={it} rail={rail} color={gs(g.key)[0]} active={isActive(loc, it.path)} />)}
-              </div>
-            )}
-          </div>
-        ))}
+        <NavGroups rail={rail} />
       </nav>
       <button type="button" onClick={onToggleRail} className="h-12 m-2 flex items-center justify-center gap-2 rounded-md border border-brand-200 bg-brand-50 text-brand-800 font-semibold hover:bg-brand-100 text-[14px]" data-testid="sidebar-rail-toggle" aria-label={rail ? "Expand navigation" : "Collapse navigation"}>
         {rail ? <CaretDoubleRight size={16} /> : <><CaretDoubleLeft size={16} /> Collapse</>}

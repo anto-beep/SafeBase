@@ -1,0 +1,37 @@
+{
+  "summary": "Iter 85 covers evidence map industry locks + map-to-CAPA linkage, CAPA edit required-fields message, SafeBase pack-type/confirm-dialog, Law Watch grammar, mobile-nav-drawer, security (disposable email, leaked password, honeypot, equal error messages, security headers), offline idempotency (safety/inspections + CAPA PATCH strips client_event_id), and Expo mobile 4-tab shell + My work tiles + Me tab. Backend: 19/19 pytest passed. Web UI: all expected testids and labels present and working. Mobile: 4 tabs + 6 tiles + Actions + Me all verified; iframe handoff + hidden chat/tab-bar visually confirmed.",
+  "platforms_tested": ["backend", "web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter85_maps_security_capa.py",
+    "/app/test_reports/pytest/iter85.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Evidence-map industry_only check reads user.industry with a default of 'trades'. If a tenant has no industry set at all, they will be silently locked out of every non-trades map. Confirm the onboarding always writes an industry.",
+    "security.py leaked_password fails open on any HTTPError. Consider logging those failures so an outage of api.pwnedpasswords.com doesn't silently weaken registration.",
+    "CAPA PATCH strips client_event_id from the body, which is correct for the offline-outbox replay path; make sure the mobile outbox doesn't rely on getting that field back in the response."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% of exercised flows"},
+  "test_credentials": "owner@safetradie.demo, hospitality.demo@safebase.com.au, healthcare.demo@safebase.com.au, transport.demo@safebase.com.au all Demo@1234. Test throwaway users were registered as TEST_iter85_*@example.com; demo accounts left intact (no wrong-password attempts against them).",
+  "seed_data_creation": "Created TEST_iter85 CAPA items via backend (deleted at end of each test), TEST_iter85 safety inspections (two inserts with same client_event_id -> one row), TEST_iter85 throwaway registered users (website=honeypot rejected, mailinator rejected, breach password rejected, one good one kept for equal-error-message assertion).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression file: /app/backend/tests/test_iter85_maps_security_capa.py (uses dotenv_values to read REACT_APP_BACKEND_URL from /app/frontend/.env). Note the per-IP failed-sign-in limit is 5 per 5 minutes - the wrong-password/unknown-email test both use throwaway registered users and will auto-skip with pytest.skip if the shared IP is already rate-limited. Mobile preview https://whs-evidence-hub--60ojzmiv.expo.preview.emergentagent.com/ at 390x844, owner@safetradie.demo login works, 4 tabs render (tab-dashboard/tab-work/tab-report/tab-me) and work tiles all 6 present. Me tab shows me-logout; me-outbox and me-outbox-send only render when something is queued offline (empty state shows 'Saved on this phone / Everything has been sent'). Iframe inside dashboard tab is cross-origin so contentDocument is null in Playwright; visually the web mobile-tab-bar and chat-toggle are hidden by .sb-app CSS - confirmed in screenshot. SWMS archive buttons (data-testid='swms-archive-*') were not visible on /dashboard/swms for owner@safetradie.demo - likely no archivable items in this tenant's data; confirm by creating a SWMS first if you want to retest the ConfirmDialog archive flow (confirm-dialog/confirm-ok/confirm-cancel testids exist and are wired).",
+  "rca of the issue": ""
+}

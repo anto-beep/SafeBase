@@ -121,6 +121,7 @@ export default function Register() {
     setLoading(true);
     try {
       await registerEmail({
+        website: document.getElementById("sb-website")?.value || "",
         name: form.name,
         email: form.email,
         password: form.password,
@@ -302,6 +303,7 @@ export default function Register() {
           <div className="flex items-center gap-3 my-6"><div className="flex-1 h-px bg-border" /><span className="label-eyebrow">or</span><div className="flex-1 h-px bg-border" /></div>
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="register-form">
+            <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}><label htmlFor="sb-website">Website</label><input id="sb-website" name="website" type="text" tabIndex={-1} autoComplete="off" data-optional data-testid="register-trap" /></div>
             <div className="md:col-span-1">
               <Label className="label-eyebrow">First name <span className="req-tag">Required</span></Label>
               <Input data-testid="reg-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-2 h-12 rounded-md border-border-strong" />

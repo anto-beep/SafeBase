@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
+import { confirmAction } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -79,7 +80,7 @@ export default function SwmsLibraryPage() {
   };
 
   const archive = async (id) => {
-    if (!window.confirm("Archive this SWMS? It will be retained for the legal retention period.")) return;
+    if (!(await confirmAction({ title: "Archive this SWMS?", description: "It will be retained for the legal retention period.", confirmLabel: "Archive", danger: true }))) return;
     try {
       await api.delete(`/swms/${id}`);
       toast.success("Archived");

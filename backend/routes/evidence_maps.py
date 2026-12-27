@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
 
 from data_isolation import account_id_for
-from routes.hva_map import evaluate, mark_element
+from routes.hva_map import evaluate, industry_only, mark_element
 
 FS = "/dashboard/food-safety"
 FOOD = [
@@ -92,10 +92,12 @@ def _keys(outcomes, prefix):
 def register_evidence_map_routes(api_router, *, db, get_current_user_dep):
     @api_router.get("/evidence-maps/food")
     async def food_map(current_user=Depends(get_current_user_dep)):
+        industry_only(current_user, "hospitality", "Food Safety Evidence Map")
         return {"standard": "Food Standards Code Standards 3.2.2, 3.2.2A and 3.2.3", "pack": "food", **await evaluate(db, current_user, FOOD, "food.")}
 
     @api_router.get("/evidence-maps/aged-care")
     async def aged_map(current_user=Depends(get_current_user_dep)):
+        industry_only(current_user, "healthcare", "Aged Care Standards Map")
         cfg = await db.evidence_map_settings.find_one({"account_id": account_id_for(current_user)}, {"_id": 0}) or {}
         cat = cfg.get("aged_care_category") or "6"
         applies = CATEGORIES[cat][1]
@@ -106,6 +108,7 @@ def register_evidence_map_routes(api_router, *, db, get_current_user_dep):
 
     @api_router.put("/evidence-maps/aged-care/category")
     async def aged_cat(body: dict, current_user=Depends(get_current_user_dep)):
+        industry_only(current_user, "healthcare", "Aged Care Standards Map")
         cat = str(body.get("category") or "")
         if cat not in CATEGORIES:
             raise HTTPException(400, "Registration category: choose one of categories 1 to 6")
@@ -115,5 +118,7 @@ def register_evidence_map_routes(api_router, *, db, get_current_user_dep):
 
     @api_router.post("/evidence-maps/{framework}/{element}")
     async def mark(framework: str, element: str, body: dict, current_user=Depends(get_current_user_dep)):
+        if framework in ("food", "aged-care"):
+            industry_only(current_user, "hospitality" if framework == "food" else "healthcare", "Food Safety Evidence Map" if framework == "food" else "Aged Care Standards Map")
         valid = _keys(FOOD, "food.") if framework == "food" else _keys(AGED, "aged.") if framework == "aged-care" else set()
         return await mark_element(db, current_user, element, body, valid)
