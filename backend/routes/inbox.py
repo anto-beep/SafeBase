@@ -153,6 +153,15 @@ def register_inbox_routes(api_router: APIRouter, *, db, get_current_user_dep,
                             "open_url": f"/dashboard/incidents/{inc.get('incident_id')}",
                         })
 
+        # --- Incidents I am named to investigate, until closed ---
+        async for w in db.incident_workflow.find({"investigator.user_id": user_id, "stage": {"$ne": "closed"}, "deleted_at": None}, {"_id": 0, "incident_id": 1, "reference": 1, "title": 1, "stage": 1, "investigator": 1, "created_at": 1}):
+            if status and status != "open":
+                continue
+            items.append({"kind": "incident_investigation", "id": w["incident_id"], "title": f"Investigate: {w.get('title') or w.get('reference')}", "status": "open",
+                          "priority": "high", "due_date": None, "linked_entity_type": "incident", "linked_entity_label": w.get("reference") or "",
+                          "assigned_to": w.get("investigator"), "created_at": (w.get("investigator") or {}).get("assigned_at") or w.get("created_at"),
+                          "open_url": f"/dashboard/incidents/{w['incident_id']}"})
+
         # Newest first
         items.sort(key=lambda it: it.get("created_at") or "", reverse=True)
         return items[:limit]

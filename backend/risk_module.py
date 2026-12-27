@@ -90,6 +90,27 @@ def review_perms(user, r: dict) -> dict:
     return {"can_edit": draft and (admin or mine), "can_delete": admin or (mine and draft)}
 
 
+async def run_review_approval_reminders(db, days: int = 3) -> int:
+    """Gentle inbox nudge to approvers whose risk review has waited `days` without a decision."""
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).isoformat()
+    sent = 0
+    async for r in db.risk_reviews.find({"status": "pending_approval", "deleted_at": None, "submitted_at": {"$lte": cutoff},
+                                         "$or": [{"approval_reminded_at": None}, {"approval_reminded_at": {"$lte": cutoff}}]}, {"_id": 0}):
+        ap = (r.get("approver") or {}).get("user_id")
+        if not ap:
+            continue
+        waited = (now - datetime.fromisoformat(r["submitted_at"])).days
+        await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": ap, "tone": "task", "tag": "Risk review", "type": "risk_review_approval_reminder",
+                                           "title": f"A gentle reminder: {r.get('title')} is waiting for your approval",
+                                           "body": f"Submitted by {r.get('submitted_by_name') or 'a team member'} {waited} days ago. Open it to approve, request changes or reject.",
+                                           "link": f"/dashboard/risk-register/reviews/{r['review_id']}", "read": False, "created_at": now.isoformat()})
+        await db.risk_reviews.update_one({"review_id": r["review_id"]}, {"$set": {"approval_reminded_at": now.isoformat()}})
+        sent += 1
+    return sent
+
+
 def _approver_ok(user_doc: dict) -> bool:
     from types import SimpleNamespace
     from policy import group_of
@@ -1264,6 +1285,40 @@ def register_library_routes(app_db, get_current_user):
         rows = await app_db.risk_reviews.find({**_review_scope(current_user), "deleted_at": None}, {"_id": 0}).sort("updated_at", -1).to_list(2000)
         return [{**r, **review_perms(current_user, r)} for r in rows]
 
+    @risk_router.post("/risk-reviews/run-approval-reminders")
+    async def approval_reminders_now(current_user=Depends(get_current_user)):
+        from policy import group_of
+        if group_of(current_user) != "owner":
+            raise HTTPException(403, "Only an Owner can send reminders now")
+        return {"sent": await run_review_approval_reminders(app_db)}
+
+    @risk_router.get("/risk-reviews/{review_id}/comparison")
+    async def review_comparison(review_id: str, current_user=Depends(get_current_user)):
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, "deleted_at": None, **_review_scope(current_user)}, {"_id": 0})
+        if not r:
+            raise HTTPException(404, "not found")
+
+        def pack(l, c, source, label, when=None):
+            l, c = int(l or 0), int(c or 0)
+            sc = l * c
+            return {"likelihood": l or None, "consequence": c or None, "score": sc or None, "level": _risk_level(sc) if sc else None, "source": source, "label": label, "date": when}
+
+        prev = await app_db.risk_reviews.find_one({"risk_id": r["risk_id"], "status": "approved", "deleted_at": None, "review_id": {"$ne": review_id},
+                                                   "approved_at": {"$lt": r.get("approved_at") or "9999"}, **_review_scope(current_user)},
+                                                  {"_id": 0}, sort=[("approved_at", -1)])
+        if prev:
+            before = pack(prev.get("updated_likelihood"), prev.get("updated_consequence"), "review", f"Last approved review {prev['review_id']}", prev.get("approved_at"))
+        else:
+            b = r.get("baseline") or {}
+            if not b.get("likelihood"):
+                risk = await app_db.risks.find_one({"risk_id": r["risk_id"], **_review_scope(current_user)}, {"_id": 0}) or {}
+                b = {"likelihood": risk.get("residual_likelihood") or risk.get("inherent_likelihood"), "consequence": risk.get("residual_consequence") or risk.get("inherent_consequence")}
+            before = pack(b.get("likelihood"), b.get("consequence"), "risk", "Risk rating before this review", r.get("created_at"))
+        after = pack(r.get("updated_likelihood"), r.get("updated_consequence"), "this", "This review", r.get("approved_at") or r.get("updated_at"))
+        delta = (after["score"] - before["score"]) if after["score"] and before["score"] else None
+        return {"before": before, "after": after, "change": delta,
+                "direction": None if delta is None else "up" if delta > 0 else "down" if delta < 0 else "same"}
+
     @risk_router.delete("/risk-reviews/{review_id}")
     async def delete_review(review_id: str, current_user=Depends(get_current_user)):
         r = await app_db.risk_reviews.find_one({"review_id": review_id, "deleted_at": None, **_review_scope(current_user)}, {"_id": 0})
@@ -1302,6 +1357,8 @@ def register_library_routes(app_db, get_current_user):
             "account_id": account_id_for(current_user),
             "created_by_name": current_user.name,
             "approver": body.get("approver"),
+            "baseline": {"likelihood": risk.get("residual_likelihood") or risk.get("inherent_likelihood"), "consequence": risk.get("residual_consequence") or risk.get("inherent_consequence"),
+                         "score": risk.get("residual_score") or risk.get("inherent_score"), "level": risk.get("residual_level") or risk.get("inherent_level")},
             "review_id": f"RR-{uuid.uuid4().hex[:8].upper()}",
             "risk_id": body["risk_id"],
             "risk_title": risk.get("title"),

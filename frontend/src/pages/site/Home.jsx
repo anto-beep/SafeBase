@@ -193,14 +193,14 @@ function Proof() {
           <p className="text-[14px] font-semibold text-brand-200">Why teams switch</p>
           <h2 className="mt-2 font-display font-semibold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.02em] !text-white">Four promises you can check before you sign up.</h2>
         </div>
-        <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ul className="mt-10 grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {PROOF.map((p, k) => {
             const Icon = PROOF_ICON[p.icon];
             return (
               <li key={p.title} className="group flex flex-col rounded-2xl bg-white/[0.06] border border-white/10 p-6 backdrop-blur-sm transition-[transform,background-color,border-color] duration-300 hover:-translate-y-1 hover:bg-white/[0.1] hover:border-white/25" data-testid={`home-proof-${k + 1}`}>
                 <span className="w-11 h-11 rounded-xl inline-flex items-center justify-center" style={{ background: `${p.tone}26`, color: p.tone }}><Icon size={24} weight="fill" aria-hidden="true" /></span>
                 <p className="mt-5 flex items-baseline gap-2"><span className="font-mono text-[34px] lg:text-[30px] xl:text-[36px] leading-none whitespace-nowrap tracking-[-0.04em]" style={{ color: p.tone }}>{p.big}</span><span className="text-[14px] font-semibold text-brand-200 whitespace-nowrap">{p.unit}</span></p>
-                <h3 className="mt-3 text-[18px] font-bold !text-white">{p.title}</h3>
+                <h3 className="mt-3 text-[18px] xl:text-[15px] 2xl:text-[17px] font-bold !text-white whitespace-nowrap tracking-[-0.01em]">{p.title}</h3>
                 <p className="mt-2 text-[15px] leading-[24px] text-brand-100 flex-1">{p.label}</p>
                 <Link to={p.to} className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-white group-hover:underline" data-testid={`home-proof-link-${k + 1}`}>{p.cta}<ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" /></Link>
               </li>

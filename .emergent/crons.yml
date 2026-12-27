@@ -1,6 +1,6 @@
 crons:
   - name: psy-survey-reminders
-    description: "Daily: survey reminders, compliance alerts, asset service reminders and overdue-service Do Not Operate tags"
+    description: "Daily: survey, draft and risk-review approval reminders, compliance alerts, asset service reminders and overdue-service Do Not Operate tags"
     cron: "0 22 * * *"
     endpoint: "{{BASE_URL}}/api/cron/psy-reminders"
     method: POST

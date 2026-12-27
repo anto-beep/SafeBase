@@ -163,6 +163,9 @@ class IncidentIn(BaseModel):
     photos: List[str] = []
     workers_involved: List[str] = []
     corrective_actions: Optional[str] = None
+    state: Optional[str] = None
+    mechanism: Optional[str] = None
+    body_location: Optional[str] = None
     client_event_id: Optional[str] = None  # mobile offline replay idempotency key
 
 

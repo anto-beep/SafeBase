@@ -46,6 +46,33 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         current = next((s for s in order if s not in done), None)
         return order, done, current
 
+    def is_responder(user, doc):
+        return role_tier(user) >= 2 or user.user_id in (doc.get("restricted_to") or []) or user.user_id == doc.get("user_id") or user.user_id == (doc.get("investigator") or {}).get("user_id")
+
+    async def notify_investigator(doc, actor, title, body):
+        inv = (doc.get("investigator") or {}).get("user_id")
+        if inv and inv != actor.user_id:
+            await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": inv, "tone": "task", "tag": "Incident", "type": "incident_investigation",
+                                               "title": title, "body": body, "link": f"/dashboard/incidents/{doc['incident_id']}", "read": False, "created_at": now()})
+
+    @api_router.put("/incident-workflow/{incident_id}/investigator")
+    async def set_investigator(incident_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        doc = await load(incident_id, current_user)
+        if role_tier(current_user) < 2:
+            raise HTTPException(403, "Only a manager, supervisor, Admin or Owner can name the investigator")
+        inv = body.get("investigator") or {}
+        if not inv.get("user_id"):
+            raise HTTPException(400, "Choose a person in your business as the investigator")
+        u = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0, "user_id": 1, "name": 1, "email": 1, "account_id": 1})
+        if not u or (u.get("account_id") or u["user_id"]) != account_id_for(current_user):
+            raise HTTPException(400, "The investigator must be a user in your business")
+        val = {"user_id": u["user_id"], "display_name": u.get("name") or u.get("email"), "assigned_by": current_user.name, "assigned_at": now()}
+        await db.incident_workflow.update_one({"incident_id": incident_id}, {"$set": {"investigator": val, "updated_at": now()},
+                                                                             "$push": {"audit_log": {"at": now(), "user_id": current_user.user_id, "user_name": current_user.name, "field": "investigator", "value": val["display_name"]}}})
+        await notify_investigator({**doc, "investigator": val}, current_user, f"You are investigating {doc.get('reference') or ''} {doc.get('title') or 'an incident'}".strip(),
+                                  f"{current_user.name} named you as the investigator. The next steps are in the incident record.")
+        return {"investigator": val}
+
     async def checks_state(doc):
         iid = doc["incident_id"]
         conf = await db.notifiable_determinations.find_one({"incident_id": iid, "confirmed_at": {"$ne": None}}, {"_id": 0, "confirmed_at": 1, "confirmed_by": 1, "outcome": 1})
@@ -60,7 +87,7 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
     @api_router.post("/incident-workflow/{incident_id}/controls-reviewed")
     async def controls_reviewed(incident_id: str, current_user=Depends(get_current_user_dep)):
         doc = await load(incident_id, current_user)
-        if role_tier(current_user) < 2 and current_user.user_id not in (doc.get("restricted_to") or []) and current_user.user_id != doc.get("user_id"):
+        if not is_responder(current_user, doc):
             raise HTTPException(403, "Only the responder for this incident can confirm the controls check")
         await db.incident_workflow.update_one({"incident_id": incident_id}, {"$set": {"controls_reviewed_at": now(), "controls_reviewed_by": current_user.name},
                                                                              "$push": {"audit_log": {"at": now(), "user_id": current_user.user_id, "user_name": current_user.name, "field": "controls_reviewed_none_failed"}}})
@@ -80,10 +107,10 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
             doc["created_by_name"] = "Anonymous"
             doc.pop("reporter_id", None)
         is_reporter = current_user.user_id == doc.get("reporter_id") or (current_user.user_id == doc.get("created_by") and not doc.get("restricted_to"))
-        responder = role_tier(current_user) >= 2 or current_user.user_id in (doc.get("restricted_to") or []) or current_user.user_id == doc.get("user_id")
+        responder = is_responder(current_user, doc)
         return {"incident": doc, "stages": [{"key": s, "label": STAGE_LABEL[s], "done": s in done, "current": s == current} for s in order],
                 "current": current, "forms": {s: await form(s, account_id_for(current_user)) for s in order if s != "lodgement"},
-                "can_edit_lodgement": is_reporter and "triage" not in done, "can_respond": responder, "checks": await checks_state(doc)}
+                "can_edit_lodgement": is_reporter and "triage" not in done, "can_respond": responder, "can_assign": role_tier(current_user) >= 2, "checks": await checks_state(doc)}
 
     @api_router.put("/incident-workflow/{incident_id}/stage/{stage}")
     async def save_stage(incident_id: str, stage: str, body: dict, current_user=Depends(get_current_user_dep)):
@@ -100,7 +127,7 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
             raise HTTPException(400, "Unknown stage")
         if stage not in done and stage != current:
             raise HTTPException(409, f"Complete {STAGE_LABEL.get(current, current)} first. Stages are completed in order.")
-        if role_tier(current_user) < 2 and current_user.user_id not in (doc.get("restricted_to") or []) and current_user.user_id != doc.get("user_id"):
+        if not is_responder(current_user, doc):
             raise HTTPException(403, "Only the responder for this incident can complete this stage")
         upd = {f"stages_v2.{stage}.data": data, f"stages_v2.{stage}.saved_at": now(), f"stages_v2.{stage}.saved_by": current_user.name, "updated_at": now()}
         if body.get("complete"):
@@ -129,6 +156,9 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
             upd[f"stage_timestamps.{stage}"] = now()
         await db.incident_workflow.update_one({"incident_id": incident_id}, {"$set": upd, "$push": {"audit_log": {"at": now(), "user_id": current_user.user_id, "user_name": current_user.name,
                                                                                                                   "field": f"{stage}_{'completed' if body.get('complete') else 'saved'}"}}})
+        if body.get("complete") and nxt:
+            await notify_investigator(doc, current_user, f"Next step ready: {STAGE_LABEL.get(nxt, nxt)} for {doc.get('reference') or doc.get('title')}",
+                                      f"{current_user.name} submitted {STAGE_LABEL.get(stage, stage)}.")
         return {"ok": True, "completed": bool(body.get("complete"))}
 
     @api_router.get("/incident-workflow-mine")

@@ -10,6 +10,8 @@ import { WebScreen } from "@/src/components/web-screen";
 import { Screen } from "@/src/components/screen";
 import { toast } from "@/src/components/toast";
 import { Button, Chip, Eyebrow, Field, Label } from "@/src/components/ui";
+import { SelectField } from "@/src/components/select-field";
+import { BODY_LOCATIONS, MECHANISMS, STATES } from "@/src/field-options";
 import { fonts } from "@/src/fonts";
 import { newEventId, sendOrQueue, useOutbox } from "@/src/outbox";
 import { ensurePhotoPermission } from "@/src/permissions";
@@ -36,7 +38,7 @@ const toIso = (v: string) => {
   return `${y}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}`;
 };
 
-const blank = () => ({ title: "", description: "", severity: "near_miss", incident_type: "near_miss", location: "", site: "", site_id: "", occurred_at: nowAu(), corrective_actions: "" });
+const blank = () => ({ title: "", description: "", severity: "near_miss", incident_type: "near_miss", location: "", site: "", site_id: "", occurred_at: nowAu(), corrective_actions: "", state: "", mechanism: "", body_location: "" });
 
 // Report opens the same new-incident form as Incidents on the web. With no signal, the phone form saves it until signal returns.
 export default function ReportTab() {
@@ -86,6 +88,8 @@ function OfflineIncident() {
   const submit = async () => {
     if (!form.title.trim()) { toast.error("Title is required"); return; }
     if (!form.description.trim()) { toast.error("Description is required"); return; }
+    if (!form.state) { toast.error("Choose the state or territory"); return; }
+    if (form.incident_type === "injury" && (!form.mechanism || !form.body_location)) { toast.error("Choose the mechanism of injury and body location"); return; }
     const occurred = toIso(form.occurred_at);
     if (!occurred) { toast.error("When occurred must be a date and time like 14/12/2026 09:30"); return; }
     setSaving(true);
@@ -141,6 +145,11 @@ function OfflineIncident() {
           </View>
           {fill.fields?.site_id && <Text style={s.src} testID="autofill-src-site_id">Filled {fill.fields.site_id.source}. You can change it.</Text>}
         </View>
+        <SelectField label="State or territory" required value={form.state} options={STATES} onChange={(v) => set("state", v)} testID="inc-state" />
+        {form.incident_type === "injury" && <>
+          <SelectField label="Mechanism of injury" required value={form.mechanism} options={MECHANISMS} onChange={(v) => set("mechanism", v)} testID="inc-mechanism" />
+          <SelectField label="Body location" required value={form.body_location} options={BODY_LOCATIONS} onChange={(v) => set("body_location", v)} testID="inc-body-location" />
+        </>}
         <Field label="Location" value={form.location} onChangeText={(v) => set("location", v)} testID="inc-loc" />
         <Field label="When occurred" required value={form.occurred_at} onChangeText={(v) => set("occurred_at", v)} placeholder="DD/MM/YYYY HH:mm" testID="inc-date" keyboardType="numbers-and-punctuation" />
 

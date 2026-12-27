@@ -1,0 +1,42 @@
+{
+  "summary": "Iter92 e2e review of the new batch. BACKEND pytest /app/backend/tests/test_iter92_review.py 9/9 GREEN in ~6s — covers: (B) PUT /api/incident-workflow/{id}/investigator — worker 403/404, missing user_id 400, user outside business 400, owner success returns investigator{user_id,display_name,assigned_by,assigned_at}, worker inbox then contains an 'incident_investigation' kind entry; (C) POST /api/risk-reviews/run-approval-reminders — owner 200 with {sent:int}, worker 403; (D) GET /api/risk-reviews/{id}/comparison — shape {before,after,change,direction} where before/after each have likelihood,consequence,score,level,source,label; after.score computed correctly (2*3=6), direction in (None|up|down|same); (E) DELETE /api/risk-reviews/{id} — owner soft-deletes a self-created review, follow-up GET returns 404; worker cannot delete (403). WEB (owner@safetradie.demo, desktop 1920x1080): (F1) footer-help is ABSENT on /dashboard ✅. (F2) Home 'Why teams switch' — 4 card titles ('No Expired Tickets on Site', 'Every Feature, No Card', 'Your Price, Before Any Call', 'Your Data Stays in Australia') each render on exactly 1 line at 1920/1280/1024/390 widths ✅. (F3) Contractor Manager — the 'Add' button for Other organisation type (ctr-type-add) exists; 0 adjacent auto-save-draft buttons and 0 auto-save-draft anywhere on the page at that moment ✅ (code in /app/frontend/src/components/DraftGuard.jsx:187 excludes testids ending in -add from the SAVE_TXT heuristic). (E-UI) Risk Reviews tab at /dashboard/risk-register?tab=reviews — 18 review-open-*, 18 review-history-*, 18 review-delete-* on the table ✅. review-history-dialog opens on click ✅. (D-UI) ReviewForm on RR-15EA02AF (Waiting for Approval) shows review-comparison card with cmp-before, cmp-after, cmp-change ('Down 4 points') ✅. (B-UI) /dashboard/incidents/inc_* renders incident-investigator row with picker-investigator and an 'Add Myself' chip ✅. MOBILE (Expo web preview @ 390x844): Login works. tab-report testid present. ⚠️ Could NOT force the OfflineIncident branch via Playwright context.set_offline(True): Expo's web bundle needs a live network connection — after setting offline, the ReportTab stays blank (the tab layout is still mounted but useNetInfo doesn't swap to the offline branch within the same session, and a reload while offline fails with ERR_INTERNET_DISCONNECTED). Verified by code review that inc-state, inc-mechanism, inc-body-location SelectFields are mounted in /app/mobile/app/(tabs)/report.tsx:148-152 inside OfflineIncident, the mechanism/body_location are gated on form.incident_type === 'injury' (line 149), and that /app/mobile/src/components/select-field.tsx emits <testID>-opt-<slug> (line 30) and <testID>-close (line 27). Mobile offline UI not verifiable from the web preview via Playwright — main agent or reviewer should test on a real device or via NetInfo mocking.",
+  "platforms_tested": ["web", "mobile", "backend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [
+        {"flow": "Offline incident form on Expo web preview", "issue": "Cannot be exercised through Playwright context.set_offline — the Expo bundle cannot reload offline so the OfflineIncident branch never surfaces during automation. The offline testIDs (inc-state, inc-mechanism, inc-body-location + <id>-opt-<slug>, <id>-close) are confirmed by code review but runtime behaviour on a physical device was NOT verified. Main agent should either (a) manually toggle a device to airplane mode in Expo Go, or (b) mock @react-native-community/netinfo in a dedicated test harness.", "affected_testIDs": ["tab-report", "log-incident-screen", "inc-state", "inc-mechanism", "inc-body-location"]}
+      ],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": ["/app/backend/tests/test_iter92_review.py", "/app/test_reports/pytest/iter92.xml"],
+  "action_items": [
+    "(Optional) Make the mobile offline branch testable from automation: either accept an EXPO_PUBLIC_FORCE_OFFLINE flag that short-circuits useNetInfo() to offline in dev, or expose a hidden testid-only 'simulate offline' toggle in DEV. Current code uses useNetInfo() from @react-native-community/netinfo which on web ties to navigator.onLine — Playwright's context.set_offline does set navigator.onLine but doesn't trigger a re-render of a component that's already mounted inside the tab layout, and reloading offline fails because the Metro bundle isn't cached.",
+    "(Minor) Some Recharts warnings and a 'Select is changing from uncontrolled to controlled' warning leak into the browser console on the ReviewForm — not blocking but noisy; consider initialising approver select with '' default."
+  ],
+  "critical_code_review_comments": [
+    "Investigator route /app/backend/routes/incident_v2.py:58-74 — tier check (403 for worker), payload check (400 if no user_id), cross-business check (400 if u.account_id != caller.account_id), idempotent $set with audit_log push, and notify_investigator skips self-assignment. Clean.",
+    "/api/me/inbox merges notifications collection via inbox.py — verified that the investigator assignee receives an entry with type='incident_investigation'.",
+    "Review approval reminders endpoint /app/backend/risk_module.py:1288-1293 correctly gates to owner-only via policy.group_of. The {sent:int} contract is stable.",
+    "Review comparison /app/backend/risk_module.py:1295-1320 — falls back cleanly to risk baseline when no prior approved review exists; direction computed from signed delta; after.date prefers approved_at over updated_at. Looks correct.",
+    "Review DELETE /app/backend/risk_module.py:1322-1332 — soft delete via deleted_at; review_perms gate enforces Owner/Admin or draft-creator-while-Draft; history entry recorded ('delete'). GET then returns 404 since the scope filter excludes deleted_at != null. Clean.",
+    "DraftGuard.jsx:187 — excludes field-level add buttons from the auto-save-draft injection using /-(me|add-myself|now|clear|trigger|add)$/ regex against data-testid — this is what keeps auto-save-draft away from ctr-type-add. Verified live on /dashboard/contractors new record page."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter92_review.py", "/app/test_reports/iteration_92.json", "/app/test_reports/pytest/iter92.xml"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "Web: 6/6 visible features verified. Mobile offline dropdowns: code review only — runtime path blocked by Expo bundle requiring network."},
+  "test_credentials": "owner@safetradie.demo / Demo@1234 (owner), worker@safetradie.demo / Demo@1234 (worker user_id user_demoworker01). Matches /app/memory/test_credentials.md.",
+  "seed_data_creation": "Created 2–3 TEST_iter92_* draft risk reviews via POST /api/risk-reviews. The soft-delete test deletes its own review. The cleanup fixture best-effort DELETEs any that remained. On the incident workspace, the owner reassigned one incident's investigator to Demo Worker (user_demoworker01) — main agent noted this is acceptable. No collections dropped, no drafts purged, no users touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression pytest /app/backend/tests/test_iter92_review.py is 9/9 green and the web assertions in the browser_automation script of iter92 cover: footer-help absence, Why-teams-switch titles 1-line at 4 breakpoints, ctr-type-add without adjacent auto-save-draft, 18x review-open/history/delete on Reviews tab + history dialog open, review-comparison with cmp-before/cmp-after/cmp-change on ReviewForm, incident-investigator row + picker-investigator. The only UNVERIFIED runtime surface is the mobile offline form — forcing context.set_offline on Expo web preview leaves ReportTab blank because the bundle cannot reload offline. Code review confirms inc-state, inc-mechanism, inc-body-location SelectFields and <testID>-opt-<slug>/<testID>-close children are wired correctly.",
+  "rca of the issue": "Not applicable — no defects found in this iteration. The one unverifiable surface (mobile offline branch) is an environment limitation of Expo web preview + Playwright, not a product bug."
+}

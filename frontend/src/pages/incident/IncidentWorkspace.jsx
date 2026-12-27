@@ -1,3 +1,4 @@
+import { PeoplePicker } from "@/components/PeoplePicker";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle, Circle, WarningCircle, LockSimple, FloppyDisk, ArrowLeft, Clock } from "@phosphor-icons/react";
@@ -96,6 +97,22 @@ function Lifecycle({ inc }) {
   );
 }
 
+function Investigator({ ws, incidentId, onSaved }) {
+  const inv = ws.incident?.investigator;
+  const save = (v) => v?.user_id && api.put(`/incident-workflow/${incidentId}/investigator`, { investigator: v })
+    .then(() => { toast.success(`${v.display_name} is now the investigator and has been told in their inbox`); onSaved(); })
+    .catch((e) => toast.error(e?.response?.data?.detail || "Investigator not saved"));
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-5 py-3 border-b border-border-subtle bg-amber-50/60" data-testid="incident-investigator">
+      <span className="text-[14.5px] font-semibold">Investigator</span>
+      {ws.can_assign ? (
+        <div className="min-w-[260px] max-w-sm flex-1"><PeoplePicker value={inv ? { user_id: inv.user_id, display_name: inv.display_name, source_type: "user" } : null} onChange={save} includeMe placeholder="Name who investigates this incident…" testId="picker-investigator" /></div>
+      ) : <span className="text-[14.5px]" data-testid="investigator-name">{inv?.display_name || "Not named yet"}</span>}
+      <span className="text-[13px] text-ink-secondary">{inv ? `Named by ${inv.assigned_by}. Every step after Lodgement lands in their inbox.` : "Name a person so the steps after Lodgement land in their inbox."}</span>
+    </div>
+  );
+}
+
 function CheckStep({ step, ws, incidentId, onDone, next }) {
   const c = ws.checks?.[step.key] || {};
   if (!step.open) return <p className="m-6 rounded-lg bg-surface-sunken p-4" data-testid="stage-locked">{step.label} opens once {step.after} is submitted.</p>;
@@ -155,6 +172,7 @@ export default function IncidentWorkspace() {
           </div>
         </header>
         <Stepper steps={steps} sel={sel} onPick={setSel} />
+        <Investigator ws={ws} incidentId={incident_id} onSaved={load} />
         <div className="flex flex-wrap gap-2 px-5 py-2.5 border-b border-border-subtle">{tags.map(([l, I]) => <span key={l} className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border-strong text-[12.5px] font-semibold">{I && <I size={13} aria-hidden="true" />}{l}</span>)}
         </div>
         {tab === "files" && <div className="p-6"><Attachments recordType="incident" recordId={incident_id} label="All photos and files on this incident" testid="incident-ws-files" /></div>}

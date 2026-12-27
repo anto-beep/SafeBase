@@ -406,6 +406,8 @@ export default function ReviewForm() {
   const [active, setActive] = useState(0);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cmp, setCmp] = useState(null);
+  useEffect(() => { if (review_id) api.get(`/risk-reviews/${review_id}/comparison`).then((r) => setCmp(r.data)).catch(() => {}); }, [review_id, form.status]);
 
   const load = async () => {
     const [rs, ws] = await Promise.all([api.get("/risks"), api.get("/workers")]);
@@ -540,7 +542,7 @@ export default function ReviewForm() {
   const ul = form.updated_likelihood;
   const uc = form.updated_consequence;
   const updatedScore = ul && uc ? ul * uc : 0;
-  const previousScore = risk?.residual_score || 0;
+  const previousScore = cmp?.before?.score || risk?.residual_score || 0;
   const updatedLevel = riskLevel(updatedScore);
   const changed = previousScore && updatedScore ? updatedScore - previousScore : 0;
   const isFinal = form.status === "approved" || form.status === "rejected";
@@ -743,6 +745,18 @@ export default function ReviewForm() {
               <div className={`inline-block mt-2 ${updatedLevel.color} px-3 py-1 text-[10px] font-bold`}>{updatedLevel.label}</div>
               <div className="font-display text-4xl font-semibold mt-2" data-testid="updated-score">{updatedScore || "—"}</div>
               <div className="text-xs text-muted-foreground">Previous {previousScore || "—"}</div>
+            </div>
+            <div className="mt-3 rounded-lg border-2 border-border-strong p-3 text-left" data-testid="review-comparison">
+              <p className="text-[13px] font-semibold text-ink-secondary">Score change since {cmp?.before?.source === "review" ? "the last approved review" : "before this review"}</p>
+              <div className="mt-2 flex items-center gap-2 text-[15px]">
+                <span data-testid="cmp-before"><strong>{previousScore || "—"}</strong>{cmp?.before?.likelihood ? <span className="text-ink-secondary text-[13px]"> (L{cmp.before.likelihood} × C{cmp.before.consequence})</span> : null}</span>
+                <span aria-hidden="true">→</span>
+                <span data-testid="cmp-after"><strong>{updatedScore || "—"}</strong>{ul && uc ? <span className="text-ink-secondary text-[13px]"> (L{ul} × C{uc})</span> : null}</span>
+              </div>
+              <p className={`mt-1 text-[14px] font-semibold ${changed > 0 ? "text-red-700" : changed < 0 ? "text-emerald-700" : "text-ink-secondary"}`} data-testid="cmp-change">
+                {!updatedScore || !previousScore ? "Choose the updated likelihood and consequence to compare" : changed > 0 ? `Up ${changed} points` : changed < 0 ? `Down ${-changed} points` : "No change"}
+              </p>
+              {cmp?.before?.label && <p className="mt-1 text-[12px] text-ink-secondary">Compared with: {cmp.before.label}{cmp.before.date ? `, ${new Date(cmp.before.date).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}</p>}
             </div>
             {changed > 0 && (
               <div className="mt-2 bg-red-100 border-2 border-red-700 p-3 text-xs" data-testid="risk-increased-banner">

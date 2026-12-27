@@ -8,7 +8,7 @@ import { DRAFTS_CHANGED } from "@/components/drafts/DraftsList";
 const SKIP_TYPES = ["password", "file", "hidden", "submit", "button", "search", "reset", "image"];
 const SAVE_TXT = /(save|submit|create|add|finish|complete|log |lodge|record|send|update|confirm|start|apply|upload|sign|approve|publish|generate)/i;
 // Buttons that belong to a single field, never a place for Save Draft.
-const FIELD_BTN = /(myself|^now$|select all|^clear$|new action|add action|create risk|add row|add person|add witness|add photo|upload|attach)/i;
+const FIELD_BTN = /(^add$|^add type$|^add other$|myself|^now$|select all|^clear$|new action|add action|create risk|add row|add person|add witness|add photo|upload|attach)/i;
 const DRAFT_TXT = /(save( as)? draft|save progress)/i;
 
 const CARD = "section, .surface-card, [data-testid$='-form'], [data-testid$='-card']";
@@ -184,7 +184,7 @@ export default function DraftGuard() {
         c.dataset.sbDraft = "1";
         const btns = [...c.querySelectorAll("button")];
         if (!btns.some((b) => DRAFT_TXT.test(b.textContent))) {
-          const formBtn = (b) => SAVE_TXT.test(b.textContent) && !FIELD_BTN.test(b.textContent.trim()) && !/-(me|add-myself|now|clear|trigger)$/.test(b.dataset.testid || "") && !b.closest("[data-testid*='picker'], [data-testid$='-chips'], label");
+          const formBtn = (b) => SAVE_TXT.test(b.textContent) && !FIELD_BTN.test(b.textContent.trim()) && !/-(me|add-myself|now|clear|trigger|add)$/.test(b.dataset.testid || "") && !b.closest("[data-testid*='picker'], [data-testid$='-chips'], label");
           const submit = c.querySelector("button[type='submit']") || btns.reverse().find(formBtn);
           if (submit) {
             const b = document.createElement("button");
