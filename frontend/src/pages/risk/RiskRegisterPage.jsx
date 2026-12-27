@@ -379,16 +379,15 @@ export default function RiskRegisterPage() {
   return (
     <div className="space-y-6" data-testid="risk-register-page">
       <div className="border-b border-border pb-6">
-        <div className="label-eyebrow">Safety</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">Risk Register</h1>
+        <h1 className="font-display text-4xl font-semibold">Risk Register</h1>
         <p className="text-muted-foreground mt-2 max-w-2xl">Every identified risk across your business, linked to inspections, incidents, SWMS, and controls. With AI-assisted suggestions and scheduled reviews.</p>
       </div>
       <LawWatchBanner kind="risk" />
       <RiskMatrixSettings />
       <Tabs value={tab} onValueChange={onTabChange} className="space-y-4">
-        <TabsList className="bg-muted rounded-md border border-border p-1 h-auto flex flex-wrap gap-1">
-          <TabsTrigger value="register" className="rounded-md" data-testid="tab-register"><ShieldWarning className="mr-2" />Risk register</TabsTrigger>
-          <TabsTrigger value="reviews" className="rounded-md" data-testid="tab-reviews"><Clock className="mr-2" />Risk reviews</TabsTrigger>
+        <TabsList className="bg-transparent p-0 h-auto flex flex-wrap justify-start gap-3">
+          <TabsTrigger value="register" className="h-11 px-5 rounded-md border-2 border-border-strong bg-surface text-[15px] font-semibold shadow-sm transition-colors duration-150 hover:border-brand hover:bg-brand-50 data-[state=active]:bg-brand data-[state=active]:border-brand data-[state=active]:text-white data-[state=active]:shadow-md" data-testid="tab-register"><ShieldWarning className="mr-2" />Risk Register</TabsTrigger>
+          <TabsTrigger value="reviews" className="h-11 px-5 rounded-md border-2 border-border-strong bg-surface text-[15px] font-semibold shadow-sm transition-colors duration-150 hover:border-brand hover:bg-brand-50 data-[state=active]:bg-brand data-[state=active]:border-brand data-[state=active]:text-white data-[state=active]:shadow-md" data-testid="tab-reviews"><Clock className="mr-2" />Risk Reviews</TabsTrigger>
         </TabsList>
         <TabsContent value="register"><RegisterTab /></TabsContent>
         <TabsContent value="reviews"><ReviewsTab /></TabsContent>

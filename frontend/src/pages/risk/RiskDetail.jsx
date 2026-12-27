@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { PencilSimple, Archive, ArrowRight, FileText, Sparkle, ShieldWarning, ClockCounterClockwise, Link as LinkIcon, ListChecks, DownloadSimple } from "@phosphor-icons/react";
+import { PencilSimple, Archive, ArrowRight, FileText, Sparkle, ShieldWarning, ClockCounterClockwise, Link as LinkIcon, ListChecks, DownloadSimple, CaretLeft } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { riskLevel, HIERARCHY_MAP } from "./constants";
 import { personLabel } from "@/components/PeoplePicker";
@@ -72,36 +72,44 @@ export default function RiskDetail() {
 
   return (
     <div className="space-y-6" data-testid="risk-detail-page">
-      {/* Header */}
-      <div className="border-b-2 border-border-strong pb-4">
-        <div className="label-eyebrow">
-          <Link to="/dashboard/risk-register" className="underline">Risk register</Link> · {risk.process_name || "—"} → {risk.activity_name || "—"}
+      {/* Header: what the risk is, how serious it is now, who owns it, what to do next */}
+      <div className="border-b-2 border-border-strong pb-6 space-y-5" data-testid="risk-header">
+        <Link to="/dashboard/risk-register" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline" data-testid="risk-back-link"><CaretLeft weight="bold" />Back to Risk Register</Link>
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold">{risk.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Risk ID <span className="font-mono">{risk.risk_id}</span></p>
         </div>
-        <div className="flex items-end justify-between flex-wrap gap-3 mt-2">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-sm font-bold">{risk.risk_id}</span>
-              <span className={`${rl.color} px-2 py-0.5 text-[10px] font-bold`}>{rl.label}</span>
-              <span className="text-xs text-muted-foreground">{risk.status}</span>
-            </div>
-            <h1 className="font-display text-3xl font-semibold mt-1">{risk.title}</h1>
-            <div className="text-sm text-muted-foreground mt-1">Owner {personLabel(risk.risk_owner)} · Next review {risk.next_review_date ? new Date(risk.next_review_date).toLocaleDateString("en-AU") : "—"}</div>
+        <dl className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="risk-facts">
+          <div className="rounded-lg border border-border p-3">
+            <dt className="text-xs font-semibold text-muted-foreground">Risk Level Now</dt>
+            <dd className="mt-1"><span className={`${rl.color} inline-block px-2 py-0.5 text-xs font-bold`}>{rl.label}</span></dd>
+            <dd className="mt-1 text-xs text-muted-foreground">After controls</dd>
           </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={downloadAuditPack}
-              disabled={generatingPdf}
-              variant="outline"
-              className="btn-sharp border-border-strong h-11"
-              data-testid="download-audit-pack-btn"
-            >
-              <DownloadSimple className="mr-2" weight="bold" />
-              {generatingPdf ? "Generating…" : "Audit pack PDF"}
-            </Button>
-            <Link to={`/dashboard/risk-register/${risk_id}/edit`}><Button variant="outline" className="btn-sharp border-border-strong h-11" data-testid="edit-risk-btn"><PencilSimple className="mr-2" />Edit</Button></Link>
-            <Button onClick={startReview} className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="initiate-review-btn">Initiate review <ArrowRight className="ml-2" /></Button>
-            <Button variant="outline" className="btn-sharp border-border-strong h-11 text-destructive" onClick={archive}><Archive className="mr-2" />Archive</Button>
+          <div className="rounded-lg border border-border p-3">
+            <dt className="text-xs font-semibold text-muted-foreground">Status</dt>
+            <dd className="mt-1 font-semibold capitalize">{(risk.status || "—").replace(/_/g, " ")}</dd>
           </div>
+          <div className="rounded-lg border border-border p-3">
+            <dt className="text-xs font-semibold text-muted-foreground">Owner</dt>
+            <dd className="mt-1 font-semibold">{[undefined, null, "", "—"].includes(personLabel(risk.risk_owner)) ? "Not assigned" : personLabel(risk.risk_owner)}</dd>
+          </div>
+          <div className="rounded-lg border border-border p-3">
+            <dt className="text-xs font-semibold text-muted-foreground">Next Review</dt>
+            <dd className="mt-1 font-semibold">{risk.next_review_date ? new Date(risk.next_review_date).toLocaleDateString("en-AU") : "Not set"}</dd>
+          </div>
+          <div className="rounded-lg border border-border p-3 col-span-2 lg:col-span-1">
+            <dt className="text-xs font-semibold text-muted-foreground">Where It Happens</dt>
+            <dd className="mt-1 font-semibold">{risk.process_name || "Process not recorded"}</dd>
+            <dd className="text-sm text-muted-foreground">{risk.activity_name || "Activity not recorded"}</dd>
+          </div>
+        </dl>
+        <div className="flex flex-wrap gap-2" data-testid="risk-header-actions">
+          <Button onClick={startReview} className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="initiate-review-btn">Start a Review <ArrowRight className="ml-2" /></Button>
+          <Link to={`/dashboard/risk-register/${risk_id}/edit`}><Button variant="outline" className="btn-sharp border-border-strong h-11" data-testid="edit-risk-btn"><PencilSimple className="mr-2" />Edit</Button></Link>
+          <Button onClick={downloadAuditPack} disabled={generatingPdf} variant="outline" className="btn-sharp border-border-strong h-11" data-testid="download-audit-pack-btn">
+            <DownloadSimple className="mr-2" weight="bold" />{generatingPdf ? "Generating…" : "Download Audit Pack"}
+          </Button>
+          <Button variant="outline" className="btn-sharp border-border-strong h-11 text-destructive" onClick={archive} data-testid="archive-risk-btn"><Archive className="mr-2" />Archive</Button>
         </div>
       </div>
 
