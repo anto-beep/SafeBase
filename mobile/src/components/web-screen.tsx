@@ -1,6 +1,6 @@
 // Shows the real SafeBase web screens inside the phone app, signed in as the same user,
 // so every screen, colour, font and permission matches the web app exactly.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
@@ -10,7 +10,7 @@ import { WifiSlash } from "phosphor-react-native";
 
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
-import { useTabTop } from "@/src/tab-top";
+import { makeLeaveAsker, useLeaveGuard, useTabTop } from "@/src/tab-top";
 import { Button } from "@/src/components/ui";
 import { fonts } from "@/src/fonts";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -30,7 +30,7 @@ const bootScript = (token: string) => `
   } catch (e) {}
 })(); true;`;
 
-export function WebScreen({ path, testID, tab, home }: { path: string; testID: string; tab?: string; home?: boolean }) {
+export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string; testID: string; tab?: string; home?: boolean; leaveTab?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
   const { token, logout } = useAuth();
@@ -40,6 +40,12 @@ export function WebScreen({ path, testID, tab, home }: { path: string; testID: s
   const toTop = useCallback(() => ref.current?.injectJavaScript(
     `${home ? `if (location.pathname !== ${JSON.stringify(path)}) { location.assign(${JSON.stringify(path)}); } else ` : ""}window.scrollTo({top:0,behavior:'instant'});true;`), [home, path]);
   useTabTop(tab, toTop);
+  const leave = useMemo(() => makeLeaveAsker((id) => ref.current?.injectJavaScript(`window.postMessage({type:'sb_leave',id:${JSON.stringify(id)}},'*');true;`)), []);
+  useLeaveGuard(leaveTab ?? tab, leave.ask);
+  const onMsg = (data: string) => {
+    if (data === "sb_logout") return logout();
+    if (leave.reply(data) === "ok" && home) ref.current?.injectJavaScript(`if (location.pathname !== ${JSON.stringify(path)}) location.assign(${JSON.stringify(path)});true;`);
+  };
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -68,7 +74,7 @@ export function WebScreen({ path, testID, tab, home }: { path: string; testID: s
       testID={testID}
       source={{ uri: `${BACKEND_URL}${path}` }}
       injectedJavaScriptBeforeContentLoaded={bootScript(token)}
-      onMessage={(e: { nativeEvent: { data: string } }) => { if (e.nativeEvent.data === "sb_logout") logout(); }}
+      onMessage={(e: { nativeEvent: { data: string } }) => onMsg(e.nativeEvent.data)}
       onNavigationStateChange={(n: { canGoBack: boolean }) => setCanBack(n.canGoBack)}
       onError={() => setFailed(true)}
       sharedCookiesEnabled

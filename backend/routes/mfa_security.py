@@ -17,7 +17,7 @@ import security
 from data_isolation import account_id_for
 from policy import group_of
 
-MFA_GROUPS = ("owner", "safety_manager")
+MFA_GROUPS = ("owner", "administrator", "safety_manager", "billing_manager")
 # Paths an owner or admin can still use before two-step sign-in is set up.
 MFA_OPEN_PATHS = ("/api/auth/", "/api/capabilities", "/api/policy/me", "/api/branding", "/api/features/me")
 ISSUER = "SafeBase"
@@ -45,7 +45,7 @@ def enforce_mfa(user, request: Request):
     if any(path.startswith(p) for p in MFA_OPEN_PATHS):
         return
     if mfa_required_for(user) and not getattr(user, "mfa_enabled", False) and not getattr(user, "mfa_exempt", False):
-        raise HTTPException(403, {"error": "mfa_setup_required", "message": "Owners and admins must turn on two-step sign-in before continuing."})
+        raise HTTPException(403, {"error": "mfa_setup_required", "message": "Owners, administrators, safety managers and billing managers must turn on two-step sign-in before continuing."})
 
 
 def check_code(user_doc: dict, code: str) -> bool:

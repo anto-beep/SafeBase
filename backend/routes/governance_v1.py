@@ -291,6 +291,8 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
             asyncio.create_task(api_router.run_draft_reminders())
         from risk_module import run_review_approval_reminders
         asyncio.create_task(run_review_approval_reminders(db))
+        from routes.trial_routes import run_trial_notices
+        asyncio.create_task(run_trial_notices(db))
         return {"ok": True}
 
     @api_router.post("/gov/psy/surveys/{sid}/remind")

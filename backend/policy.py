@@ -10,6 +10,10 @@ GROUPS = {
               "caps": ["view_all", "manage_records", "verify", "approve", "override", "submit_regulator", "billing", "manage_people", "view_personal", "review_confidential"]},
     "safety_manager": {"label": "Safety or quality manager", "tier": 4, "all_sites": True, "summary": "Whole business compliance, approvals, verification, override and reporting. Not billing.",
                        "caps": ["view_all", "manage_records", "verify", "approve", "override", "submit_regulator", "manage_people", "view_personal", "review_confidential"]},
+    "administrator": {"label": "Administrator", "tier": 4, "all_sites": True, "summary": "Scoped people and operations. Spend only by explicit delegation.",
+                      "caps": ["view_all", "manage_records", "verify", "approve", "manage_people", "view_personal"]},
+    "billing_manager": {"label": "Billing manager", "tier": 1, "all_sites": False, "summary": "Financial records and aggregate quantities only. No staff, incidents or documents.",
+                        "caps": ["billing"]},
     "site_manager": {"label": "Site, venue, fleet or store manager", "tier": 3, "all_sites": False, "summary": "Assigned locations only. Manage workers and records there, approve inductions, verify credentials.",
                      "caps": ["manage_records", "verify", "approve", "manage_people", "view_personal"]},
     "supervisor": {"label": "Supervisor or team lead", "tier": 2, "all_sites": False, "summary": "Their team within a location. Inspections, incidents, inductions. Cannot verify or approve their own closures.",
@@ -21,8 +25,9 @@ GROUPS = {
 }
 ROLE_TO_GROUP = {"owner": "owner", "admin": "safety_manager", "manager": "safety_manager", "safety_manager": "safety_manager",
                  "safety_lead": "safety_manager", "safety": "safety_manager", "food_safety_supervisor": "safety_manager",
-                 "site_manager": "site_manager", "supervisor": "supervisor", "worker": "worker", "external": "external"}
-GROUP_TO_ROLE = {"owner": "owner", "safety_manager": "safety_lead", "site_manager": "supervisor", "supervisor": "supervisor", "worker": "worker", "external": "worker"}
+                 "site_manager": "site_manager", "supervisor": "supervisor", "worker": "worker", "external": "external",
+                 "administrator": "administrator", "billing_manager": "billing_manager"}
+GROUP_TO_ROLE = {"administrator": "admin", "billing_manager": "billing_manager", "owner": "owner", "safety_manager": "safety_lead", "site_manager": "supervisor", "supervisor": "supervisor", "worker": "worker", "external": "worker"}
 PERSONAL_FIELDS = ["date_of_birth", "white_card_number", "licence_number", "medical_certificate", "screening_result", "participant_record"]
 CAP_LABEL = {"view_all": "See every location", "manage_records": "Add and edit records", "verify": "Verify credentials", "approve": "Approve closures and inductions",
              "override": "Override a clearance block", "submit_regulator": "Submit to a regulator", "billing": "Billing and plan",

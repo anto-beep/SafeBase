@@ -8,7 +8,9 @@ import { GoogleLogo, CaretDown, CaretUp } from "phosphor-react-native";
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { toast } from "@/src/components/toast";
-import { Button, Field, Logo } from "@/src/components/ui";
+import { Button, Field } from "@/src/components/ui";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import { LoginHero, SigningIn } from "@/src/components/login-hero";
 import { fonts } from "@/src/fonts";
 import { makeStyles, useTheme } from "@/src/theme";
 
@@ -28,13 +30,14 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(true);
+  const [done, setDone] = useState(false);
 
   const submit = async () => {
     if (!email.trim() || !password) { toast.error("Email and password are required"); return; }
     setLoading(true);
     try {
       await loginEmail(email, password);
-      toast.success("Logged in");
+      setDone(true);
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : "Login failed");
     } finally {
@@ -55,11 +58,13 @@ export default function Login() {
   };
 
   return (
-    <SafeAreaView style={s.root} testID="login-screen">
-      <KeyboardAwareScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" bottomOffset={24}>
-        <View style={s.logo}><Logo /></View>
-        <Text style={s.h2}>Welcome Back</Text>
-        <Text style={s.lead}>Log in to your SafeBase account.</Text>
+    <SafeAreaView style={s.root} edges={["bottom", "left", "right"]} testID="login-screen">
+      <KeyboardAwareScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" bottomOffset={24}>
+        <LoginHero />
+        <View style={s.content}>
+        <Animated.Text entering={FadeInDown.delay(500).duration(450)} style={s.h2}>Welcome Back</Animated.Text>
+        <Animated.Text entering={FadeInDown.delay(580).duration(450)} style={s.lead}>Log in to your SafeBase account.</Animated.Text>
+        <Animated.View entering={FadeInDown.delay(660).duration(500)}>
 
         {pendingMfa ? (
           <View style={s.form} testID="mfa-form">
@@ -98,16 +103,19 @@ export default function Login() {
           <Button title={loading ? "Signing in" : "Sign In"} onPress={submit} loading={loading} testID="login-submit-btn" />
         </View>
         </>}
-        <Text style={s.foot}>Australian data. AWS Sydney. Privacy Act compliant.</Text>
+        </Animated.View>
+        <Animated.Text entering={FadeIn.delay(900).duration(500)} style={s.foot}>Australian data. AWS Sydney. Privacy Act compliant.</Animated.Text>
+        </View>
       </KeyboardAwareScrollView>
+      {(loading || done) && <SigningIn done={done} />}
     </SafeAreaView>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, backgroundColor: c.surface },
-  content: { padding: 32, paddingTop: 40, flexGrow: 1 },
-  logo: { marginBottom: 32 },
+  scroll: { flexGrow: 1 },
+  content: { padding: 32, paddingTop: 28, flexGrow: 1 },
   h2: { fontFamily: fonts.displayBold, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: c.onSurface, marginBottom: 8 },
   lead: { fontFamily: fonts.sans, fontSize: 16, color: c.onSurfaceSecondary, marginBottom: 32 },
   orRow: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 24 },

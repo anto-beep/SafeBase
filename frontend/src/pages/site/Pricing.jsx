@@ -68,19 +68,19 @@ function TierCard({ seg, segKey, tier, qty, sites, annual, badged }) {
       ))}
       <p className="mt-4 text-[13px] text-ink-secondary" data-testid={`pricing-limit-${tier.key}`}>{c.limit}</p>
       <div className="mt-auto pt-6">
-        <Link to={`/register?segment=${segKey}&plan=${tier.key}&qty=${qty}&sites=${sites}`} className="flex items-center justify-center h-11 rounded-md text-[15px] font-semibold bg-brand-800 text-ink-inverse hover:bg-brand-900" data-testid={`pricing-start-${tier.key}`}>Start 14 Day Free Trial</Link>
+        <Link to={`/register?segment=${segKey}&plan=${tier.key}&qty=${qty}${segKey === "trades" ? `&sites=${sites}` : ""}&interval=${annual ? "annual" : "monthly"}`} className="flex items-center justify-center h-11 rounded-md text-[15px] font-semibold bg-brand-800 text-ink-inverse hover:bg-brand-900" data-testid={`pricing-start-${tier.key}`}>Start 14 Day Free Trial</Link>
         <p className="text-center text-[12px] text-ink-secondary mt-1.5">No credit card</p>
       </div>
     </article>
   );
 }
 
-function NetworkPanel({ seg }) {
+function LargePanel({ seg }) {
   return (
     <div className="lg:col-span-9 rounded-[20px] border-[3px] border-brand-800 bg-surface p-8" data-testid="pricing-network-panel">
       <h3 className="font-display font-semibold text-[24px]">Above {seg.cap.toLocaleString("en-AU")} {seg.units}</h3>
-      <p className="mt-3 text-[16px] leading-[26px] max-w-[60ch]">At that size we quote rather than publish. Network starts at A$2,999 a month and covers franchisors, associations and consultancies running SafeBase across client businesses.</p>
-      <Link to="/partners" className="mt-5 inline-flex h-11 items-center px-5 rounded-md bg-brand-800 text-ink-inverse font-semibold hover:bg-brand-900" data-testid="pricing-network-link">Talk to Us About Network</Link>
+      <p className="mt-3 text-[16px] leading-[26px] max-w-[60ch]">At that size Enterprise applies at its published per unit rate. Talk to us and we will confirm the figure with you before anything is charged.</p>
+      <Link to="/contact" className="mt-5 inline-flex h-11 items-center px-5 rounded-md bg-brand-800 text-ink-inverse font-semibold hover:bg-brand-900" data-testid="pricing-large-link">Contact Us</Link>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export default function PricingPage() {
       </section>
       <Band testid="pricing-cards">
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {overCap ? <NetworkPanel seg={seg} /> : (
+          {overCap ? <LargePanel seg={seg} /> : (
             <div className="lg:col-span-9" data-no-reveal>
               <div className="grid md:grid-cols-3 gap-5">
                 {seg.tiers.map((t) => <TierCard key={t.key} seg={seg} segKey={segKey} tier={t} qty={qty} sites={sites} annual={annual} badged={t.key === badge} />)}
@@ -149,7 +149,7 @@ export default function PricingPage() {
           <p className="sr-only" aria-live="polite" data-testid="pricing-badge-live">{announce}</p>
           <div id="quote" className="lg:col-span-3"><QuotePanel segment={segKey} /></div>
         </div>
-        <p className="mt-8 text-[14px] text-ink-secondary" id="compare">Network, for a franchisor, association or consultancy running SafeBase across client businesses, is quoted from A$2,999 a month. <Link to="/partners" className="text-brand hover:underline">Talk to Us About Network</Link>.</p>
+        <span id="compare" />
       </Band>
       <Band wash testid="pricing-not-paying">
         <div className="grid lg:grid-cols-12 gap-8">

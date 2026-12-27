@@ -6,7 +6,7 @@ import { WebScreen } from "@/src/components/web-screen";
 export default function Dashboard() {
   return (
     <Screen testID="dashboard-screen">
-      <WebScreen path="/dashboard" testID="dashboard-web" tab="index" />
+      <WebScreen path="/dashboard" testID="dashboard-web" tab="index" home />
     </Screen>
   );
 }

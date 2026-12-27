@@ -55,7 +55,7 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
             out.append({"key": k, **g, "caps": caps, "default_caps": g["caps"], "customised": k in ov and k != "owner",
                         "permissions": [CAP_LABEL[c] for c in caps],
                         "not_allowed": [CAP_LABEL[c] for c in CAP_LABEL if c not in caps], "audience": members})
-        return {"groups": out, "all_caps": CAP_LABEL, "can_edit": group_of(current_user) in ("owner", "safety_manager"), "separation_of_duties": [
+        return {"groups": out, "all_caps": CAP_LABEL, "can_edit": group_of(current_user) in ("owner", "safety_manager", "administrator"), "separation_of_duties": [
             "The person who completes a corrective action cannot approve it.",
             "The person who closes an incident cannot approve the closure.",
             "The scheduler who allocates a run cannot clear a fatigue breach.",
@@ -64,7 +64,7 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
 
     @api_router.put("/policy/groups/{key}")
     async def set_group_caps(key: str, body: dict, request: Request, current_user=Depends(get_current_user_dep)):
-        if group_of(current_user) not in ("owner", "safety_manager"):
+        if group_of(current_user) not in ("owner", "safety_manager", "administrator"):
             raise HTTPException(403, "Only the owner or an admin can change policy group permissions.")
         if key not in GROUPS or key == "owner":
             raise HTTPException(400, "The owner group always keeps every permission.")

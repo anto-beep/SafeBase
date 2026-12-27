@@ -45,6 +45,8 @@ class RegisterIn(BaseModel):
     role_title: Optional[str] = None  # e.g. "head_chef": drives dashboard variant
     role_variant: Optional[Literal["owner", "safety_lead", "supervisor", "worker"]] = "owner"
     website: Optional[str] = None  # hidden bot trap: people never see or fill it
+    quote_id: Optional[str] = None  # server-signed plan selection from the pricing page
+    tier: Optional[str] = None  # direct plan choice when no quote link was used
 
 
 class LoginIn(BaseModel):
@@ -95,6 +97,17 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         if pw_errors:
             raise HTTPException(400, "Password needs " + ", ".join(pw_errors))
         await security.check_new_password(body.password)
+        import catalogue as cat
+        try:
+            if body.quote_id:
+                q = cat.read_quote(body.quote_id)
+            else:
+                seg = cat.INDUSTRY_SEGMENTS.get(body.industry or "trades", ["trades"])[0]
+                q = cat.quote(seg, body.tier or "essential", 1, 1, "monthly")
+        except cat.QuoteError as e:
+            raise HTTPException(422, {"error": e.code, "message": str(e)})
+        if q["segment"] not in cat.INDUSTRY_SEGMENTS.get(body.industry or "trades", []):
+            raise HTTPException(422, {"error": "QUOTE_INVALID", "message": "This plan is for a different industry. Choose your plan again."})
         existing = await db.users.find_one({"email": body.email.lower()}, {"_id": 0})
         if existing:
             raise HTTPException(400, "Email already registered")
@@ -113,8 +126,12 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             "password_hash": hash_password(body.password),
             "created_at": now.isoformat(),
             "trial_started_at": now.isoformat(),
-            "trial_ends_at": (now + timedelta(days=trial_length_days)).isoformat(),
+            "trial_ends_at": (now + timedelta(hours=336)).isoformat(),
             "subscription_status": "trial",
+            "account_state": "trial",
+            "segment": q["segment"], "tier": q["tier"], "plan": q["tier"], "billing_interval": q["interval"],
+            "original_tier_version": q["catalogue_version"], "signup_quote": {k: q[k] for k in ("segment", "tier", "interval", "qty", "sites", "monthly_cents", "total_cents")},
+            "access_revision": 1,
             "signup_ip": security.client_ip(request),
         }
         await db.users.insert_one(doc)

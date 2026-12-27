@@ -55,7 +55,7 @@ export default function QuotePanel({ segment }) {
         <div className="flex items-start gap-2"><h3 className="font-display font-semibold text-[20px] flex-1">Here is what SafeBase would cost you, and what you would get.</h3>
           <button type="button" onClick={() => restart()} className="h-9 px-3 rounded-md border border-border-strong text-[13px] font-semibold shrink-0" data-testid="quote-restart">Start Again</button></div>
         <p className="text-[12.5px] text-ink-muted mt-1">These numbers come from what you told us, so change an answer and the quote changes with it.</p>
-        <p className="mt-4 text-[14px]">Recommended: <span className="font-semibold">{seg.tiers.find((t) => t.key === tier)?.name || "Network"}</span></p>
+        <p className="mt-4 text-[14px]">Recommended: <span className="font-semibold">{seg.tiers.find((t) => t.key === tier)?.name || "Enterprise"}</span></p>
         {p && <p className="font-mono text-[26px] mt-1" data-testid="quote-monthly">{money(p.monthly)}<span className="font-sans text-[13px] text-ink-muted"> a month</span></p>}
         {p && <p className="text-[12.5px] text-ink-muted">{p.arithmetic}. Annual {money(p.annual)}.</p>}
         <p className="mt-3 text-[13.5px] text-ink-secondary">Scope: {(a.modules.length ? a.modules : ["documents", "credentials", "incidents"]).join(", ")} for {a.qty} {seg.units} across {a.sites} {a.sites === 1 ? "site" : "sites"}{a.states.length ? ` in ${a.states.join(", ")}` : ""}.</p>

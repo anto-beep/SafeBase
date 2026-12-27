@@ -27,6 +27,6 @@ export const TIER_COPY = {
       ["Control", ["Unlimited sites", "Priority support", "Audit log export"]],
     ],
     newKeys: ["Board packs", "Single sign on", "Custom dashboards and measures"],
-    limit: "One business, not a portfolio. Networks of client businesses are quoted separately.",
+    limit: "One business, with every location on one plan.",
   },
 };

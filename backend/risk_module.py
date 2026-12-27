@@ -52,7 +52,7 @@ def _review_scope(current_user) -> dict:
     return {"$or": [{"account_id": account_id_for(current_user)}, {"user_id": current_user.user_id}]}
 
 
-APPROVER_GROUPS = ("owner", "safety_manager", "site_manager")
+APPROVER_GROUPS = ("owner", "safety_manager", "administrator", "site_manager")
 REVIEW_REQUIRED = [("risk_id", "Risk to review"), ("reasons", "Reasons for review"), ("target_completion_date", "Target completion date"),
                    ("assigned_to", "Assigned to"), ("approver", "Approver"), ("risk_nature_changed", "Nature of risk changed"), ("work_changed", "Work changed"),
                    ("updated_likelihood", "Updated likelihood"), ("updated_consequence", "Updated consequence"), ("summary", "Summary of findings"), ("conclusion", "Conclusion")]
@@ -84,7 +84,7 @@ async def review_history(db, user, rid, before: dict, after: dict, action="edit"
 
 def review_perms(user, r: dict) -> dict:
     from policy import group_of
-    admin = group_of(user) in ("owner", "safety_manager")
+    admin = group_of(user) in ("owner", "safety_manager", "administrator")
     mine = r.get("user_id") == user.user_id
     draft = r.get("status") == "in_progress"
     return {"can_edit": draft and (admin or mine), "can_delete": admin or (mine and draft)}

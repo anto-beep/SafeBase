@@ -1154,3 +1154,14 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - ClamAV daemon + freshclam run under supervisor in PREVIEW (/etc/supervisor/conf.d/clamav.conf); safe_upload uses local socket or CLAMD_HOST, fails closed when installed but down. Production image does not include ClamAV yet (falls back to built-in checks) — needs platform support.
 - 28/12/2026: Risk Reviews table actions (Edit/Open, History dialog, Delete soft-delete with confirm); backend DELETE /api/risk-reviews/{id}, can_edit/can_delete flags (Owner/Admin, or creator while Draft), record_history entries for create/edit/submit/decide/delete (record_type risk_review); review form shows Review History. Desktop app footer bar removed.
 - 28/12/2026 (iter 92): Mobile offline incident form dropdowns (state, mechanism, body location; src/components/select-field.tsx, src/field-options.ts; /incidents accepts state/mechanism/body_location). Incident investigator assignment (PUT /incident-workflow/{id}/investigator, managers only; inbox item kind incident_investigation; next-step notifications). Risk review approval reminders (3 days, daily cron + POST /risk-reviews/run-approval-reminders). Review score comparison (GET /risk-reviews/{id}/comparison + card on Re-evaluation stage). Home proof titles one line; Contractor 'Add' type button no longer gets Save Draft beside it.
+
+## Iter93 (28 Dec 2026) — v6 brief checks + Phases 1–2, nav/draft prompt, login, role accounts
+- catalogue.py (server catalogue + quotes, HARD_LIMIT/UNKNOWN_TIER/QUOTE_INVALID), /api/catalogue, /api/quotes; signup requires a valid server quote; pricing page reads catalogue at boot; Network tier removed.
+- entitlements.py: account_state, write_allowed, dimensions, trial windows; /api/entitlements + capabilities.entitlement; trial expiry = read only (403 TRIAL_EXPIRED) with reads/exports open.
+- routes/trial_routes.py: handover list, owner extend-access, fallback reporting route, ZIP export, trial notices (cron + on capabilities).
+- Web TrialPanel in Settings > Billing (countdown, cutoff note, handover, export, fallback route).
+- Unsaved-form prompt across web nav + mobile tabs/category menu bridge; Dashboard tab no longer sticks on incident form.
+- Mobile animated login hero; mobile outbox keeps plan/trial-rejected items.
+- 42 role test accounts (6 roles × 7 segments) + Word doc /downloads/safebase-test-accounts-dfc1937f93e7.docx.
+- Tests: /app/test_reports/iteration_93.json — backend 26/26, web + mobile preview green. Native WebView tab-press prompt needs a manual Expo Go check.
+- Next: v6 brief Phase 3+ (Stripe billing changes etc.), PDF cover config, voice-note consultations, survey comparison.

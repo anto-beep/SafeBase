@@ -258,6 +258,21 @@ export default function DraftGuard() {
     };
   }, [active, pathname, clearDraft]);
 
+  // The phone app asks before switching bottom tabs; answer with the same prompt.
+  useEffect(() => {
+    const send = (msg) => (window.ReactNativeWebView ? window.ReactNativeWebView.postMessage(msg) : window.parent !== window && window.parent.postMessage(msg, "*"));
+    const on = (e) => {
+      const d = e.data;
+      if (!d || d.type !== "sb_leave") return;
+      const open = [...dirty.current].filter((c) => c.isConnected);
+      if (!open.length) { send(`sb_leave_ok:${d.id}`); return; }
+      send(`sb_leave_wait:${d.id}`);
+      setPrompt({ containers: open, go: () => send(`sb_leave_ok:${d.id}`), stay: () => send(`sb_leave_stay:${d.id}`) });
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
+
   // Prompt before leaving with unsaved changes: links, closing dialogs, the browser.
   useEffect(() => {
     if (!active) return undefined;
@@ -324,7 +339,7 @@ export default function DraftGuard() {
         <h2 id="sb-guard-title" className="font-display text-[22px] font-semibold">You Have Unsaved Changes</h2>
         <p className="mt-2 text-[15px] text-ink-secondary">Save your progress as a draft before you leave? Drafts can be saved with required fields still blank.</p>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => setPrompt(null)} className="h-10 px-4 rounded-md border border-border-strong text-[15px] font-semibold" data-testid="unsaved-stay">Keep Editing</button>
+          <button type="button" onClick={() => { prompt.stay?.(); setPrompt(null); }} className="h-10 px-4 rounded-md border border-border-strong text-[15px] font-semibold" data-testid="unsaved-stay">Keep Editing</button>
           <button type="button" onClick={leave} className="h-10 px-4 rounded-md border border-danger text-danger text-[15px] font-semibold" data-testid="unsaved-leave">Leave Without Saving</button>
           <button type="button" onClick={saveAndLeave} className="h-10 px-4 rounded-md bg-brand text-white text-[15px] font-semibold" data-testid="unsaved-save-draft">Save Draft and Leave</button>
         </div>

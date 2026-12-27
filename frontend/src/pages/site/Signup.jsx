@@ -71,7 +71,9 @@ export default function Signup() {
     setBusy(true); setErr(null);
     try {
       const role = ROLES.find((r) => r[0] === acct.role);
-      await registerEmail({ name: acct.name, email: acct.email, password: acct.password, company_name: biz.company_name, role: "owner", industry, role_title: role[0], role_variant: role[2] });
+      const q = (await api.post("/quotes", { segment: segKey, tier: plan, qty, sites: size.sites || 1, interval: annual ? "annual" : "monthly" })).data;
+      if (!q.eligible) { setErr(`${q.reason} Choose Professional or Enterprise.`); setStep(2); return; }
+      await registerEmail({ name: acct.name, email: acct.email, password: acct.password, company_name: biz.company_name, role: "owner", industry, role_title: role[0], role_variant: role[2], quote_id: q.quote_id });
       await api.put("/account/signup-profile", { size, plan, segment: segKey, billing_cycle: annual ? "annual" : "monthly", state: biz.state, role_label: role[1] }, { silent: true });
       if (logo) {
         const fd = new FormData();

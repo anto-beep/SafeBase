@@ -9,11 +9,11 @@ const seg = (label, unit, units, article, rows, extra = {}) => {
 
 export const SEGMENTS = {
   trades: seg("Trades and Construction", "worker", "workers", "a", [[199, 10, 12], [549, 40, 9], [1199, 120, 7]], { secondary: { unit: "site", units: "sites" } }),
-  retail: seg("Retail", "store", "stores", "a", [[169, 1, 149], [389, 2, 259], [1290, 6, 199]]),
-  hospitality: seg("Hospitality", "venue", "venues", "a", [[229, 1, 199], [479, 2, 369], [1590, 6, 329]]),
+  retail: seg("Retail", "store", "stores", "a", [[169, 1, 299], [389, 2, 259], [1290, 6, 199]]),
+  hospitality: seg("Hospitality", "venue", "venues", "a", [[229, 1, 449], [479, 2, 369], [1590, 6, 329]]),
   transport: seg("Transport and Logistics", "active driver", "active drivers", "an", [[279, 5, 39], [549, 12, 36], [1299, 30, 32]]),
-  aged_care: seg("Residential Aged Care", "in-service bed", "in-service beds", "an", [[549, 40, 12], [899, 50, 18], [2190, 100, 24]], { minTier: "professional" }),
-  ndis: seg("NDIS and Home Care", "active participant", "active participants", "an", [[329, 15, 16], [749, 50, 12], [1799, 150, 9.5]], { minTier: "professional" }),
+  aged_care: seg("Residential Aged Care", "in-service bed", "in-service beds", "an", [[549, 40, 39], [899, 50, 29], [2190, 100, 24]]),
+  ndis: seg("NDIS and Home Care", "active participant", "active participants", "an", [[329, 15, 16], [749, 50, 12], [1799, 150, 9.5]]),
   allied: seg("Allied Health", "clinician", "clinicians", "a", [[259, 10, 19], [579, 40, 15], [1299, 100, 11]]),
 };
 // Trades sites: Essential one site only, Professional five then A$59 each, Enterprise unlimited.
@@ -22,6 +22,21 @@ Object.assign(SEGMENTS.trades.tiers[1], { inclSites: 5, siteRate: 59 });
 Object.assign(SEGMENTS.trades.tiers[2], { inclSites: Infinity, siteRate: 0 });
 
 export const TIER_ORDER = ["essential", "professional", "enterprise"];
+
+// The live catalogue (GET /api/catalogue) overwrites the figures above, so a rate change never needs a code change.
+export async function loadCatalogue(baseUrl) {
+  try {
+    const r = await fetch(`${baseUrl}/api/catalogue`);
+    const c = await r.json();
+    Object.entries(c.segments || {}).forEach(([k, v]) => {
+      const s = SEGMENTS[k];
+      if (!s) return;
+      s.tiers.forEach((t) => { const x = v.tiers[t.key]; if (x) Object.assign(t, { base: x.base_cents / 100, incl: x.included, rate: x.rate_cents / 100 }); });
+      s.catalogueVersion = c.version;
+      s.crossovers = v.crossovers;
+    });
+  } catch (e) { /* keep the bundled figures, which match the current catalogue version */ }
+}
 export const INDUSTRY_SEGMENT = { trades: "trades", hospitality: "hospitality", transport: "transport", healthcare: "aged_care", retail: "retail" };
 export const SCAN_CEILING = 10000;
 

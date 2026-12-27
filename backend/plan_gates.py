@@ -58,23 +58,26 @@ def norm(plan):
 
 async def plan_of(db, user) -> str:
     acct = account_id_for(user)
-    owner = await db.users.find_one({"user_id": acct}, {"_id": 0, "plan": 1})
-    return norm((owner or {}).get("plan"))
+    owner = await db.users.find_one({"user_id": acct}, {"_id": 0, "plan": 1, "tier": 1})
+    return norm((owner or {}).get("tier") or (owner or {}).get("plan"))
 
 
 def has(plan: str, feature: str) -> bool:
     return RANK[norm(plan)] >= RANK[FEATURES[feature][0]]
 
 
+CAP_ID = {"saved_dashboards": "saved_report_widgets", "multi_site": "multi_site_rollups"}
+
+
 def gate_error(feature):
     need, label = FEATURES[feature]
-    return {"error": "plan_required", "feature": feature, "plan": need,
+    return {"error": "FEATURE_EXCLUDED", "capability": CAP_ID.get(feature, feature), "granted_by": need, "feature": feature, "plan": need,
             "message": f"{label} is part of the {PLAN_LABEL[need]} plan. Change plan in Settings, Billing to use it."}
 
 
 async def require(db, user, feature):
     if not has(await plan_of(db, user), feature):
-        raise HTTPException(402, gate_error(feature))
+        raise HTTPException(403, gate_error(feature))
 
 
 def site_limit(plan, industry):
@@ -112,9 +115,9 @@ def register_plan_gates(app, api_router, *, db, get_current_user_dep, jwt_secret
                         uid = None
             if uid:
                 u = await db.users.find_one({"user_id": uid}, {"_id": 0, "account_id": 1, "user_id": 1})
-                owner = await db.users.find_one({"user_id": (u or {}).get("account_id") or uid}, {"_id": 0, "plan": 1})
-                if not has((owner or {}).get("plan"), hit):
-                    return JSONResponse({"detail": gate_error(hit)}, status_code=402)
+                owner = await db.users.find_one({"user_id": (u or {}).get("account_id") or uid}, {"_id": 0, "plan": 1, "tier": 1})
+                if not has((owner or {}).get("tier") or (owner or {}).get("plan"), hit):
+                    return JSONResponse({"detail": gate_error(hit)}, status_code=403)
         return await call_next(request)
 
     @api_router.get("/plan")

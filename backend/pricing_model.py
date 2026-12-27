@@ -12,14 +12,16 @@ def _seg(label, unit, rows, min_tier="essential", sites=None):
     return {"label": label, "unit": unit, "tiers": tiers, "min_tier": min_tier}
 
 
+import catalogue as _cat
+
+# Built from the versioned catalogue (catalogue.py) so every older caller quotes the same figures.
 SEGMENTS = {
-    "trades": _seg("Trades and Construction", "worker", [(199, 10, 12), (549, 40, 9), (1199, 120, 7)], sites=[(1, None), (5, 59), (math.inf, 0)]),
-    "retail": _seg("Retail", "store", [(169, 1, 149), (389, 2, 259), (1290, 6, 199)]),
-    "hospitality": _seg("Hospitality", "venue", [(229, 1, 199), (479, 2, 369), (1590, 6, 329)]),
-    "transport": _seg("Transport and Logistics", "active driver", [(279, 5, 39), (549, 12, 36), (1299, 30, 32)]),
-    "aged_care": _seg("Residential Aged Care", "in-service bed", [(549, 40, 12), (899, 50, 18), (2190, 100, 24)], "professional"),
-    "ndis": _seg("NDIS and Home Care", "active participant", [(329, 15, 16), (749, 50, 12), (1799, 150, 9.5)], "professional"),
-    "allied": _seg("Allied Health", "clinician", [(259, 10, 19), (579, 40, 15), (1299, 100, 11)]),
+    k: {"label": v["label"], "unit": v["unit"], "min_tier": "essential",
+        "tiers": {p: {"base": t["base_cents"] / 100, "incl": t["included"], "rate": t["rate_cents"] / 100,
+                      **({"incl_sites": _cat.SITES[p]["included"] if _cat.SITES[p]["included"] is not None else math.inf,
+                          "site_rate": (_cat.SITES[p]["rate_cents"] or 0) / 100 if _cat.SITES[p]["rate_cents"] is not None else None} if k == "trades" else {})}
+                  for p, t in v["tiers"].items()}}
+    for k, v in _cat.SEGMENTS.items()
 }
 INDUSTRY_SEGMENTS = {"trades": ["trades"], "retail": ["retail"], "hospitality": ["hospitality"], "transport": ["transport"],
                      "healthcare": ["aged_care", "ndis", "allied"]}

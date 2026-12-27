@@ -53,10 +53,10 @@ api.interceptors.response.use(
     if (err?.response?.status === 403 && det?.error === "mfa_setup_required" && !window.location.pathname.startsWith("/mfa-setup")) {
       window.location.href = "/mfa-setup";
     }
-    if (err?.response?.status === 402 && det?.error === "plan_required" && !err.config?.silent) {
+    if ([402, 403].includes(err?.response?.status) && ["plan_required", "FEATURE_EXCLUDED"].includes(det?.error) && !err.config?.silent) {
       toast.warning(det.message, { id: `plan-${det.feature}`, duration: 7000, action: { label: "See plans", onClick: () => { window.location.href = "/dashboard/settings?tab=billing"; } } });
     }
-    if (err?.response?.status === 402 && err.response.data?.trial_expired) {
+    if ([402, 403].includes(err?.response?.status) && err.response.data?.trial_expired) {
       // Lazy-import to avoid circular deps
       import("sonner").then(({ toast }) => {
         toast.warning(VIEW_ONLY_MESSAGE, { id: "view-only", duration: 6000 });

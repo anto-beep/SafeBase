@@ -1,17 +1,27 @@
 // Web preview: native WebView is not available in a browser, so the same web screens
 // load in a frame. The sign-in token is handed over in the URL hash (never sent to a server).
-import { createElement, useCallback, useRef } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
-import { useTabTop } from "@/src/tab-top";
+import { makeLeaveAsker, useLeaveGuard, useTabTop } from "@/src/tab-top";
 
-export function WebScreen({ path, testID, tab, home }: { path: string; testID: string; tab?: string; home?: boolean }) {
+export function WebScreen({ path, testID, tab, home, leaveTab }: { path: string; testID: string; tab?: string; home?: boolean; leaveTab?: string }) {
   const { token } = useAuth();
   const frame = useRef<any>(null);
   const toTop = useCallback(() => frame.current?.contentWindow?.postMessage(home ? { type: "sb_home", path } : "sb_scroll_top", "*"), [home, path]);
   useTabTop(tab, toTop);
+  const leave = useMemo(() => makeLeaveAsker((id) => frame.current?.contentWindow?.postMessage({ type: "sb_leave", id }, "*")), []);
+  useLeaveGuard(leaveTab ?? tab, leave.ask);
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      if (leave.reply(e.data) === "ok" && home) frame.current?.contentWindow?.postMessage({ type: "sb_home", path }, "*");
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, [leave, home, path]);
   if (!token) return null;
   return (
     <View style={{ flex: 1 }} testID={testID}>

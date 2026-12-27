@@ -1,5 +1,5 @@
 import { router, Tabs } from "expo-router";
-import { emitTabTop } from "@/src/tab-top";
+import { askLeave, emitTabTop, hasGuards } from "@/src/tab-top";
 import { HardHat, SquaresFour, UserCircle, Warning } from "phosphor-react-native";
 
 import { fonts } from "@/src/fonts";
@@ -13,7 +13,20 @@ export default function TabsLayout() {
     <Tabs
       screenListeners={({ navigation, route }) => ({
         tabPress: (e) => {
-          const nested: any = navigation.getState().routes.find((r: any) => r.key === route.key)?.state;
+          const st = navigation.getState();
+          const current = st.routes[st.index]?.name;
+          const go = () => {
+            const nested: any = navigation.getState().routes.find((r: any) => r.key === route.key)?.state;
+            if (nested?.index > 0) router.dismissTo(`/${route.name}` as any);
+            else if (current !== route.name) navigation.navigate(route.name);
+            emitTabTop(route.name);
+          };
+          if (current && hasGuards(current)) {
+            e.preventDefault();
+            askLeave(current).then((ok) => ok && go());
+            return;
+          }
+          const nested: any = st.routes.find((r: any) => r.key === route.key)?.state;
           if (nested?.index > 0) { e.preventDefault(); router.dismissTo(`/${route.name}` as any); }
           emitTabTop(route.name);
         },

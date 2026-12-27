@@ -10,7 +10,7 @@ export default function WebModule() {
   return (
     <Screen testID="web-module-screen">
       <StackHeader title={title || "SafeBase"} />
-      <WebScreen path={path || "/dashboard"} testID="web-module" />
+      <WebScreen path={path || "/dashboard"} testID="web-module" leaveTab="work" />
     </Screen>
   );
 }

@@ -96,6 +96,12 @@ async def get_current_user(
     from routes.mfa_security import enforce_mfa
     from policy import group_of as _group_of
     enforce_mfa(user, request)
+    if user.account_id and user.account_id != user.user_id:
+        from entitlements import person_allowed, resolve_state
+        owner_doc = await db.users.find_one({"user_id": user.account_id}, {"_id": 0, "subscription_status": 1, "account_state": 1, "trial_ends_at": 1, "access_ends_at": 1,
+                                                                         "retrieval_months": 1, "demo": 1, "test_account": 1, "extended_access": 1, "user_id": 1})
+        if owner_doc and not person_allowed(user, owner_doc, resolve_state(owner_doc)):
+            raise HTTPException(403, {"error": "ACCESS_ENDED", "message": "Your access to this business ended 30 days after its trial closed. Ask the owner if you still need it."})
     ov = await db.policy_overrides.find_one({"account_id": user.account_id or user.user_id}, {"_id": 0})
     caps = ((ov or {}).get("caps") or {}).get(_group_of(user))
     if caps is not None and _group_of(user) != "owner":
@@ -1141,7 +1147,7 @@ def _insp_scope(user):
 
 def _insp_can_edit(user, doc) -> bool:
     from policy import group_of
-    return group_of(user) in ("owner", "safety_manager") or user.user_id in (doc.get("editors") or [])
+    return group_of(user) in ("owner", "safety_manager", "administrator") or user.user_id in (doc.get("editors") or [])
 
 
 def _safety_scope(module, user):
@@ -1155,7 +1161,7 @@ async def get_inspection(item_id: str, current_user: User = Depends(get_current_
     if not doc:
         raise HTTPException(404, "Inspection not found")
     return {**_enrich("inspections", doc), "can_edit": _insp_can_edit(current_user, doc),
-            "can_manage_editors": group_of(current_user) in ("owner", "safety_manager")}
+            "can_manage_editors": group_of(current_user) in ("owner", "safety_manager", "administrator")}
 
 
 @api_router.get("/safety/{module}")
@@ -1223,7 +1229,7 @@ async def update_safety_item(module: str, item_id: str, body: dict, current_user
             raise HTTPException(404, "Not found")
         if not _insp_can_edit(current_user, before):
             raise HTTPException(403, "Only the owner, an admin or someone named on this inspection can change it.")
-        if "editors" in updates and group_of(current_user) not in ("owner", "safety_manager"):
+        if "editors" in updates and group_of(current_user) not in ("owner", "safety_manager", "administrator"):
             raise HTTPException(403, "Only the owner or an admin can choose who may edit this inspection.")
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db[f"safety_{module}"].update_one(scope, {"$set": updates})
@@ -2928,6 +2934,12 @@ async def list_hrcw():
 _TRIAL_WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 _TRIAL_ALLOWLIST_PREFIXES = (
     "/api/auth/",
+    "/api/quotes",
+    "/api/exports",
+    "/api/trial/",
+    "/api/mfa",
+    "/api/me/mfa",
+    "/api/people-access/suspend",
     "/api/billing/",
     "/api/webhook/stripe",
     "/api/notifications",  # mark-read etc.
@@ -2945,6 +2957,10 @@ _TRIAL_ALLOWLIST_PREFIXES = (
 
 from audit_middleware import register_audit_middleware  # noqa: E402
 register_audit_middleware(app, db=db, jwt_secret=JWT_SECRET, jwt_algo=JWT_ALGO)
+from routes.trial_routes import register_trial_routes  # noqa: E402
+register_trial_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.catalogue_routes import register_catalogue_routes  # noqa: E402
+register_catalogue_routes(api_router)
 from routes.files_store import register_file_routes  # noqa: E402
 register_file_routes(api_router, db=db, get_current_user_dep=get_current_user, jwt_secret=JWT_SECRET, jwt_algo=JWT_ALGO)
 from routes.data_tools import register_data_tool_routes  # noqa: E402
@@ -3000,26 +3016,17 @@ async def trial_gate(request, call_next):
         owner = await db.users.find_one({"user_id": user["account_id"]}, {"_id": 0})
         if owner:
             user = owner
-    has_active_sub = user.get("subscription_tier") and user.get("subscription_status") == "active"
-    if has_active_sub:
+    from entitlements import resolve_state
+    st = resolve_state(user)
+    if st["write_allowed"]:
         return await call_next(request)
-    ends = user.get("trial_ends_at")
-    if not ends:
-        return await call_next(request)
-    try:
-        end_dt = ends if isinstance(ends, datetime) else datetime.fromisoformat(str(ends).replace("Z", "+00:00"))
-        if end_dt.tzinfo is None:
-            end_dt = end_dt.replace(tzinfo=timezone.utc)
-    except Exception:
-        return await call_next(request)
-    if (end_dt - datetime.now(timezone.utc)).total_seconds() <= 0:
-        return JSONResponse(
-            status_code=402,
-            content={"detail": "Read only while your trial has ended. Choose a plan to edit.",
-                     "code": "view_only", "reason": "trial_ended", "trial_ended_at": ends,
-                     "trial_expired": True},
-        )
-    return await call_next(request)
+    return JSONResponse(
+        status_code=403,
+        content={"detail": {"error": "TRIAL_EXPIRED" if st["state"] == "read_only" else "ACCESS_ENDED",
+                            "message": "Read only. Your trial has ended, so nothing can be changed. You can still view and export your records.",
+                            "fallback_reporting_route": user.get("fallback_reporting_route")},
+                 "code": "view_only", "reason": st["reason"], "trial_ended_at": st["trial_ends_at"], "trial_expired": True},
+    )
 
 
 app.include_router(api_router)

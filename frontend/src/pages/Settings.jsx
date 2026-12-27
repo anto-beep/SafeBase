@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Trash, Warning, Database, Bell, UsersThree, Buildings, CreditCard, PlugsConnected } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import BillingPanel from "./BillingPanel";
+import { TrialPanel } from "@/components/settings/TrialPanel";
 import EnterpriseUpsellModal from "@/components/EnterpriseUpsellModal";
 import useTier from "@/hooks/useTier";
 import { ROLES_BY_INDUSTRY, findRole } from "@/data/roles.config";
@@ -360,7 +361,8 @@ export default function Settings() {
 
         {/* BILLING */}
         <TabsContent value="billing" className="space-y-4">
-          <PlanCard />
+          <TrialPanel />
+          <div id="billing-plans"><PlanCard /></div>
           <BillingPanel />
         </TabsContent>
 

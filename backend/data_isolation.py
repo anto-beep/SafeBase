@@ -58,6 +58,7 @@ ROLE_TIER = {
     "whs_supervisor": 2,
     "manager": 3,
     "admin": 3,
+    "billing_manager": 0,
     "safety_owner": 3,
     "owner": 4,
 }

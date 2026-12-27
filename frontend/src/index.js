@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "@/index.css";
 import "@/lib/tz";
+import { loadCatalogue } from "@/lib/pricing";
 import App from "@/App";
 import { toast } from "sonner";
 
@@ -27,8 +28,10 @@ if (localStorage.getItem("sb_embedded") === "1") {
 }
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
+const mount = () => root.render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,
 );
+// Public pages quote from the live catalogue; wait briefly for it, never block the app on it.
+Promise.race([loadCatalogue(process.env.REACT_APP_BACKEND_URL), new Promise((r) => setTimeout(r, 1500))]).then(mount);

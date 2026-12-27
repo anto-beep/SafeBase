@@ -169,6 +169,16 @@ async def _usage_counts(db, acct) -> dict:
 
 
 def account_state(user_doc: dict) -> dict:
+    from entitlements import resolve_state
+    st = resolve_state(user_doc)
+    if st["state"] in ("read_only", "access_ended"):
+        return {"state": "view_only", "plan": user_doc.get("tier") or user_doc.get("subscription_tier"), "days_left": 0, "trial_ended_at": st["trial_ends_at"],
+                "access_ends_at": st["access_ends_at"], "non_owner_ends_at": st["non_owner_ends_at"]}
+    if st["state"] == "trial":
+        secs = (datetime.fromisoformat(st["trial_ends_at"]) - datetime.now(timezone.utc)).total_seconds()
+        return {"state": "trial", "plan": user_doc.get("tier"), "days_left": int(secs // 86400) + 1, "hours_left": int(secs // 3600), "trial_ends_at": st["trial_ends_at"]}
+    if st["state"] == "active" and user_doc.get("tier"):
+        return {"state": "paid", "plan": user_doc.get("tier"), "days_left": None}
     if user_doc.get("subscription_tier") and user_doc.get("subscription_status") == "active":
         return {"state": "paid", "plan": user_doc.get("subscription_tier"), "days_left": None}
     ends = user_doc.get("trial_ends_at")
@@ -279,7 +289,8 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
     async def save_signup_profile(body: dict, current_user=Depends(get_current_user_dep)):
         allowed = {k: body.get(k) for k in ("size", "plan", "segment", "billing_cycle", "state", "role_label") if k in body}
         plan_set = {}
-        if (body.get("plan") or "").lower() in ("essential", "professional", "enterprise") and account_id_for(current_user) == current_user.user_id:
+        # The plan is fixed by the server-validated quote at registration; a later profile call cannot change it.
+        if False:
             plan_set = {"plan": body["plan"].lower(), "trial_plan": body["plan"].lower()}
         if body.get("state") and body["state"] not in ("NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"):
             raise HTTPException(400, "Choose an Australian state or territory")
@@ -290,7 +301,15 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
 
     @api_router.get("/capabilities")
     async def get_capabilities(current_user=Depends(get_current_user_dep)):
-        return await build(current_user)
+        from entitlements import entitlement
+        out = await build(current_user)
+        out["entitlement"] = await entitlement(db, current_user)
+        return out
+
+    @api_router.get("/entitlements")
+    async def get_entitlements(current_user=Depends(get_current_user_dep)):
+        from entitlements import entitlement
+        return await entitlement(db, current_user)
 
     @api_router.put("/capabilities/optional/{key}")
     async def toggle_optional(key: str, body: dict, current_user=Depends(get_current_user_dep)):
