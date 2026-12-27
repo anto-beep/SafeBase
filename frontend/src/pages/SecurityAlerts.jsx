@@ -28,6 +28,8 @@ function Alert({ a, onDone }) {
 export default function SecurityAlerts() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState(null);
+  const [scan, setScan] = useState(null);
+  useEffect(() => { api.get("/upload-scanner/status").then((r) => setScan(r.data)).catch(() => {}); }, []);
   const load = () => api.get("/security/alerts").then((r) => setD(r.data)).catch((e) => setErr(e?.response?.data?.detail || "Could not load"));
   useEffect(() => { load(); }, []);
   const unlock = async (u) => { await api.post(`/security/unlock/${u.user_id}`); toast.success(`${u.name || u.email} unlocked`); load(); };
@@ -39,6 +41,7 @@ export default function SecurityAlerts() {
         <h1 className="font-display text-4xl font-semibold flex items-center gap-3"><ShieldWarning size={32} className="text-danger" aria-hidden="true" />Security Alerts</h1>
         <p className="text-muted-foreground mt-2">Failed sign-in floods, locked accounts and sign-in activity for the people in your business.</p>
       </div>
+      {scan && <p className={`rounded-lg border-2 px-4 py-3 text-[15px] font-semibold ${scan.full_scanner ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`} data-testid="sec-scanner-status">Upload virus scanning: {scan.full_scanner ? `Full antivirus scan on every file (${scan.detail})` : scan.detail}</p>}
       <section className="space-y-3">
         <h2 className="font-display text-[22px] font-semibold">Alerts ({d.alerts.filter((a) => !a.resolved).length} open)</h2>
         {d.alerts.length ? <ul className="space-y-2">{d.alerts.map((a) => <Alert key={a.alert_id} a={a} onDone={load} />)}</ul> : <p className="text-[15px] text-ink-secondary" data-testid="sec-alerts-empty">No security alerts. Nothing unusual has happened.</p>}

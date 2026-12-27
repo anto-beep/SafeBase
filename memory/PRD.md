@@ -1139,3 +1139,16 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 ### Backlog
 - P1: Install/point to a real ClamAV service (CLAMD_HOST) for production scanning.
 - P2: Configurable PDF cover, voice-note consultations, psychosocial survey comparison, automation version history, read-only AI API access, Resend test-mode delivery restriction, toolbox-talk required-field mismatch.
+
+## 28/12/2026 — Iteration 91 batch
+- "None of these" answers are exclusive in multi-select fields (UI + backend 400).
+- Auto Save Draft button never placed beside Add Myself/field buttons.
+- Risk Review: mandatory fields, approver nomination (Owners/Admins/Managers via /users/picker?approvers=true), prominent 6-stage stepper, sticky Save Draft + Submit for Approval, approver decision panel, account-wide visibility, approver-only approval, inbox notice to approver. Risk Reviews tab table with Review/Risk/Assigned To/Approver/Status/Target/Updated columns.
+- Risk Library edit opens and scrolls to the form; edit buttons generally scroll to the form (useStartOfForm).
+- Sites: "Submit <Site>" label; store_manager and contact name are people pickers. Person fields (web PersonField, native src/components/person-field.tsx) offer a user list + Add Myself.
+- Incident workspace: numbered stepper including Notifiable Check (after Triage) and Failed Controls (after Manager Response), Files and History steps; backend gates Manager Response/WHS Response on those checks; "No Controls Failed" endpoint.
+- Injury case: link incident via /injury-cases/incident-options (prefills date/worker/state/mechanism/body location); TOOCS dropdowns.
+- Standard dropdown lists for common fields (lib/fieldOptions.js) in generic renderers.
+- Business logo (or SafeBase mark) on evidence/inspector pack, risk audit pack, SWMS, document and scheduled report PDFs (backend/branding.py).
+- Draft reminders default 3 days, inbox only, resume link. Draft step memory (__step) and incident report drafts reopen on their step.
+- ClamAV daemon + freshclam run under supervisor in PREVIEW (/etc/supervisor/conf.d/clamav.conf); safe_upload uses local socket or CLAMD_HOST, fails closed when installed but down. Production image does not include ClamAV yet (falls back to built-in checks) — needs platform support.

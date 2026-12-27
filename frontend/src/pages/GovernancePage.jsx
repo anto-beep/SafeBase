@@ -1,3 +1,4 @@
+import { fieldOptions } from "@/lib/fieldOptions";
 import { useEffect, useState } from "react";
 import { isRequired } from "@/lib/fieldRules";
 import PersonField, { isPersonKey } from "@/components/PersonField";
@@ -58,6 +59,7 @@ function Register({ path, fields, columns, title, testid, extra }) {
               : x.options ? <OtherSelect value={f[x.key]} onChange={(v) => setF({ ...f, [x.key]: v })} options={x.options} testId={`${testid}-${x.key}`} />
                 : /^(site_name|site|location|store)$/.test(x.key) ? <SiteInput value={f[x.key]} onChange={(v) => setF({ ...f, [x.key]: v })} testId={`${testid}-${x.key}`} className={inputCls} />
                 : isPersonKey(x.key) || x.person ? <PersonField value={f[x.key]} onChange={(v) => setF({ ...f, [x.key]: v })} testId={`${testid}-${x.key}`} />
+                : fieldOptions(x.key, x.type) ? <OtherSelect value={f[x.key]} onChange={(v) => setF({ ...f, [x.key]: v })} options={fieldOptions(x.key, x.type)} testId={`${testid}-${x.key}`} />
                   : <input className={inputCls} required={isRequired(x)} value={f[x.key]} onChange={(e) => setF({ ...f, [x.key]: e.target.value })} data-testid={`${testid}-${x.key}`} />}
           </Field>
         ))}

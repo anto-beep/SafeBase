@@ -19,10 +19,56 @@ import {
 import { PeoplePicker } from "@/components/PeoplePicker";
 import { DateInput } from "@/components/DateInput";
 
-const SECTIONS = [
-  "1. Identification", "2. Evidence", "3. Control Effectiveness",
-  "4. Re-evaluation", "5. New Actions", "6. Summary & Sign-off",
-];
+const SECTIONS = ["Identification", "Evidence", "Control Effectiveness", "Re-evaluation", "New Actions", "Summary and Sign-off"];
+export const STATUS_LABEL = { in_progress: "Draft", pending_approval: "Waiting for Approval", approved: "Approved", rejected: "Rejected" };
+const OPTIONAL_STAGES = new Set([1, 4]);
+const Req = () => <span className="req-tag ml-1">Required</span>;
+
+// Mirrors the server check so people see every missing field before submitting.
+export function reviewMissing(f) {
+  const m = [];
+  const add = (stage, label, ok) => { if (!ok) m.push({ stage, label }); };
+  add(0, "Risk to review", f.risk_id);
+  add(0, "Reasons for review", (f.reasons || []).length);
+  add(0, "Target completion date", f.target_completion_date);
+  add(0, "Assigned to", f.assigned_to);
+  add(0, "Approver", f.approver?.user_id);
+  (f.control_reviews || []).forEach((c, i) => add(2, `Evidence for control ${i + 1}`, (c.evidence_text || "").trim()));
+  add(3, "Nature of risk changed", f.risk_nature_changed);
+  if (f.risk_nature_changed === "yes") add(3, "Describe what changed", (f.risk_change_description || "").trim());
+  add(3, "Work changed", f.work_changed);
+  add(3, "Updated likelihood", f.updated_likelihood);
+  add(3, "Updated consequence", f.updated_consequence);
+  add(5, "Summary of findings", (f.summary || "").trim());
+  add(5, "Conclusion", f.conclusion);
+  return m;
+}
+
+function Stages({ missing, active, go }) {
+  return (
+    <nav aria-label="Review stages" className="sticky top-16 z-10 bg-background/95 backdrop-blur border-2 border-border-strong rounded-xl p-2 shadow-sm" data-testid="review-stages">
+      <ol className="flex gap-2 overflow-x-auto">
+        {SECTIONS.map((label, i) => {
+          const todo = missing.filter((x) => x.stage === i).length;
+          const done = !todo;
+          const on = active === i;
+          return (
+            <li key={label} className="shrink-0">
+              <button type="button" onClick={() => go(i)} aria-current={on ? "step" : undefined}
+                className={`min-h-[52px] px-3 rounded-lg border-2 flex items-center gap-2 text-left transition-colors ${on ? "border-brand-800 bg-brand-50" : "border-border hover:border-border-strong"}`} data-testid={`review-stage-${i + 1}`}>
+                <span className={`w-8 h-8 shrink-0 rounded-full grid place-items-center text-[14px] font-bold ${done ? "bg-emerald-600 text-white" : on ? "bg-brand-800 text-white" : "bg-surface-sunken text-ink"}`}>{done ? <CheckCircle size={18} weight="fill" /> : i + 1}</span>
+                <span>
+                  <span className="block text-[14px] font-semibold leading-tight">{label}</span>
+                  <span className={`block text-[12px] ${done ? "text-emerald-700" : "text-warning"}`}>{done ? (OPTIONAL_STAGES.has(i) ? "Optional" : "Complete") : `${todo} to complete`}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
 
 // ---- Reverse loop: Risk → Workers remediation prompt ----
 const _FAIL_EFF = new Set(["not", "partial"]);
@@ -345,10 +391,10 @@ export default function ReviewForm() {
   const [form, setForm] = useState({
     review_id: "", risk_id: newRiskId || "", title: "", reasons: [], reason_detail: "",
     start_date: new Date().toISOString(), target_completion_date: "",
-    assigned_to: "", review_team: [],
+    assigned_to: "", approver: null, review_team: [],
     evidence_attachments: [], control_reviews: [], observations: "",
-    risk_nature_changed: "no", risk_change_description: "",
-    work_changed: "none",
+    risk_nature_changed: "", risk_change_description: "",
+    work_changed: "",
     updated_likelihood: null, updated_consequence: null,
     immediate_action: "",
     new_actions: [], conclusion: "", summary: "",
@@ -356,6 +402,9 @@ export default function ReviewForm() {
   });
   const [aiBusy, setAiBusy] = useState(false);
   const [aiEvidence, setAiEvidence] = useState(null);
+  const [active, setActive] = useState(0);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const load = async () => {
     const [rs, ws] = await Promise.all([api.get("/risks"), api.get("/workers")]);
@@ -444,32 +493,47 @@ export default function ReviewForm() {
 
   const patchCr = (i, k, v) => { const next = [...form.control_reviews]; next[i] = { ...next[i], [k]: v }; patch("control_reviews", next); };
 
+  const go = (i) => { setActive(i); document.getElementById(`rsec${i + 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  const persist = async () => {
+    if (editing) return (await api.patch(`/risk-reviews/${review_id}`, form)).data;
+    const r = await api.post("/risk-reviews", form);
+    return r.data;
+  };
+
   const save = async () => {
+    if (!form.risk_id) { toast.error("Choose the risk to review before saving a draft"); go(0); return; }
+    setBusy(true);
     try {
-      if (editing) {
-        await api.patch(`/risk-reviews/${review_id}`, form);
-        toast.success("Saved");
-      } else {
-        const r = await api.post("/risk-reviews", form);
-        toast.success("Created");
-        nav(`/dashboard/risk-register/reviews/${r.data.review_id}`);
-      }
-    } catch (e) { toast.error(e?.response?.data?.detail || "Save failed"); }
+      const r = await persist();
+      toast.success("Draft saved. It stays a draft until you press Submit for Approval.");
+      if (!editing) nav(`/dashboard/risk-register/reviews/${r.review_id}`, { replace: true });
+    } catch (e) { toast.error(e?.response?.data?.detail || "Draft not saved"); } finally { setBusy(false); }
   };
 
   const submit = async () => {
-    if (!editing) { await save(); return; }
-    await api.patch(`/risk-reviews/${review_id}`, form);
-    await api.post(`/risk-reviews/${review_id}/submit`);
-    toast.success("Submitted for approval");
-    load();
+    const miss = reviewMissing(form);
+    if (miss.length) {
+      toast.error(`Complete the required fields: ${miss.map((x) => x.label).join(", ")}`);
+      go(miss[0].stage);
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await persist();
+      await api.post(`/risk-reviews/${r.review_id}/submit`);
+      toast.success(`Submitted to ${form.approver.display_name} for approval`);
+      if (!editing) nav(`/dashboard/risk-register/reviews/${r.review_id}`, { replace: true }); else load();
+    } catch (e) { toast.error(e?.response?.data?.detail || "Not submitted"); } finally { setBusy(false); }
   };
 
   const decide = async (decision) => {
-    const comment = window.prompt(`Comment for ${decision}:`) || "";
-    await api.post(`/risk-reviews/${review_id}/approve`, { decision, comment });
-    toast.success(`Review ${decision}`);
-    nav("/dashboard/risk-register");
+    if (decision !== "approve" && !comment.trim()) { toast.error("Add a comment explaining your decision"); return; }
+    try {
+      await api.post(`/risk-reviews/${review_id}/approve`, { decision, comment });
+      toast.success(decision === "approve" ? "Review approved" : decision === "reject" ? "Review rejected" : "Changes requested");
+      nav("/dashboard/risk-register?tab=reviews");
+    } catch (e) { toast.error(e?.response?.data?.detail || "Decision not saved"); }
   };
 
   const ul = form.updated_likelihood;
@@ -480,37 +544,44 @@ export default function ReviewForm() {
   const changed = previousScore && updatedScore ? updatedScore - previousScore : 0;
   const isFinal = form.status === "approved" || form.status === "rejected";
   const pending = form.status === "pending_approval";
+  const locked = isFinal || pending;
+  const missing = reviewMissing(form);
 
   return (
-    <div className="space-y-6" data-testid="review-form">
+    <div className="space-y-6" data-testid="review-form" data-no-draft="1">
       <div className="flex items-end justify-between flex-wrap gap-3 border-b-2 border-border-strong pb-4">
         <div>
-<h1 className="font-display text-3xl font-semibold mt-1">{form.title || "New risk review"}</h1>
-          <div className="text-xs text-muted-foreground mt-1">Status: <strong>{(form.status || "").replace("_", " ").toUpperCase()}</strong></div>
+          <h1 className="font-display text-3xl font-semibold mt-1">{form.title || "New Risk Review"}</h1>
+          <div className="text-[14px] text-ink-secondary mt-1" data-testid="review-status">Status: <strong>{STATUS_LABEL[form.status] || "Draft"}</strong>{form.approver?.display_name ? <> · Approver: <strong>{form.approver.display_name}</strong></> : null}</div>
         </div>
-        <div className="flex gap-2">
-          {!isFinal && <Button variant="outline" className="btn-sharp border-border-strong h-11" onClick={save} data-testid="review-save-btn"><FloppyDisk className="mr-2" />Save</Button>}
-          {!isFinal && !pending && <Button className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" onClick={submit} data-testid="review-submit-btn"><PaperPlaneTilt className="mr-2" weight="fill" />Submit for approval</Button>}
-          {pending && (
+      </div>
+
+      <Stages missing={missing} active={active} go={go} />
+
+      {pending && (
+        <section className="border-2 border-amber-400 bg-amber-50 rounded-xl p-5 space-y-3" data-testid="review-decision">
+          <h2 className="font-display text-xl font-semibold">Waiting for approval</h2>
+          {form.can_approve ? (
             <>
-              <Button className="btn-sharp bg-emerald-600 text-white h-11" onClick={() => decide("approve")} data-testid="review-approve-btn"><CheckCircle className="mr-2" weight="fill" />Approve</Button>
-              <Button variant="outline" className="btn-sharp border-border-strong h-11" onClick={() => decide("request_changes")}>Request changes</Button>
-              <Button variant="outline" className="btn-sharp border-destructive text-destructive h-11" onClick={() => decide("reject")}>Reject</Button>
+              <Label htmlFor="review-comment">Approver comment <span className="text-ink-secondary font-normal">(required to reject or request changes)</span></Label>
+              <Textarea id="review-comment" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} data-testid="review-comment" />
+              <div className="flex flex-wrap gap-2">
+                <Button className="h-11 bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => decide("approve")} data-testid="review-approve-btn"><CheckCircle className="mr-2" weight="fill" />Approve</Button>
+                <Button variant="outline" className="h-11 border-border-strong" onClick={() => decide("request_changes")} data-testid="review-changes-btn">Request Changes</Button>
+                <Button variant="outline" className="h-11 border-destructive text-destructive" onClick={() => decide("reject")} data-testid="review-reject-btn">Reject</Button>
+              </div>
             </>
-          )}
-        </div>
-      </div>
+          ) : <p className="text-[15px]">Only {form.approver?.display_name || "the nominated approver"} or an Owner can approve this review.</p>}
+        </section>
+      )}
 
-      <div className="flex items-center gap-1 overflow-x-auto py-2">
-        {SECTIONS.map((s, i) => <a key={i} href={`#rsec${i + 1}`} className="px-3 py-1 border border-border hover:border-border-strong text-[10px] font-bold">{s}</a>)}
-      </div>
-
+      <fieldset disabled={locked} className="space-y-6 min-w-0">
       {/* 1 */}
-      <section id="rsec1" className="bg-background border border-border p-6 space-y-4">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec1" className="scroll-mt-40 bg-background border border-border p-6 space-y-4">
         <h2 className="font-display text-2xl font-semibold">1. Review Identification</h2>
         {!risk && (
           <div>
-            <Label className="label-eyebrow">Select risk to review</Label>
+            <Label className="text-[14.5px] font-semibold">Risk to review<Req /></Label>
             <Select value={form.risk_id || "__none__"} onValueChange={(v) => v !== "__none__" && pickRisk(v)}>
               <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="pick-risk"><SelectValue placeholder="Search by ID or title" /></SelectTrigger>
               <SelectContent><SelectItem value="__none__">—</SelectItem>{risks.map((r) => <SelectItem key={r.risk_id} value={r.risk_id}>{r.risk_id}, {r.title}</SelectItem>)}</SelectContent>
@@ -524,7 +595,7 @@ export default function ReviewForm() {
           </div>
         )}
         <div>
-          <Label className="label-eyebrow">Reasons for review (select all that apply)</Label>
+          <Label className="text-[14.5px] font-semibold">Reasons for review, select all that apply<Req /></Label>
           <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-1 max-h-48 overflow-y-auto border border-border p-2">
             {REVIEW_REASONS.map((r) => (
               <label key={r} className="flex items-center gap-2 text-xs">
@@ -536,11 +607,11 @@ export default function ReviewForm() {
         <Textarea rows={2} value={form.reason_detail} onChange={(e) => patch("reason_detail", e.target.value)} placeholder="Additional context…" className="rounded-md border-border-strong" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <Label className="label-eyebrow">Target completion date</Label>
+            <Label className="text-[14.5px] font-semibold">Target completion date<Req /></Label>
             <DateInput value={(form.target_completion_date || "").slice(0, 10)} onChange={(e) => patch("target_completion_date", e.target.value)} className="mt-2 h-11 rounded-md border-border-strong" />
           </div>
           <div>
-            <Label className="label-eyebrow">Assigned to</Label>
+            <Label className="text-[14.5px] font-semibold">Assigned to<Req /></Label>
             <div className="mt-2">
               <PeoplePicker
                 value={form.assigned_to}
@@ -550,11 +621,18 @@ export default function ReviewForm() {
               />
             </div>
           </div>
+          <div>
+            <Label className="text-[14.5px] font-semibold">Approver<Req /></Label>
+            <p className="text-[13px] text-ink-secondary">An Owner, Admin or Manager who will approve this review.</p>
+            <div className="mt-2">
+              <PeoplePicker value={form.approver} onChange={(v) => patch("approver", v)} placeholder="Choose the approver…" testId="picker-review-approver" approvers />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* 2 */}
-      <section id="rsec2" className="bg-background border border-border p-6 space-y-3">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec2" className="scroll-mt-40 bg-background border border-border p-6 space-y-3">
         <h2 className="font-display text-2xl font-semibold">2. Evidence Gathering</h2>
         <p className="text-sm text-muted-foreground">Consider all linked SafeBase records before you assess.</p>
         <Button onClick={runEvidence} disabled={aiBusy || !form.risk_id} variant="outline" className="btn-sharp border-border-strong" data-testid="ai-evidence-btn"><Sparkle className="mr-2" weight="fill" />{aiBusy ? "Thinking…" : "AI evidence summary"}</Button>
@@ -567,7 +645,7 @@ export default function ReviewForm() {
       </section>
 
       {/* 3 */}
-      <section id="rsec3" className="bg-background border border-border p-6 space-y-3">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec3" className="scroll-mt-40 bg-background border border-border p-6 space-y-3">
         <h2 className="font-display text-2xl font-semibold">3. Control Effectiveness</h2>
         {form.control_reviews.length === 0 && <div className="text-sm text-muted-foreground">No controls on the risk yet.</div>}
         {form.control_reviews.map((c, i) => (
@@ -607,7 +685,8 @@ export default function ReviewForm() {
                 </Select>
               </div>
             </div>
-            <Textarea rows={2} value={c.evidence_text} onChange={(e) => patchCr(i, "evidence_text", e.target.value)} placeholder="Evidence of effectiveness" className="rounded-md border-border-strong" />
+            <Label className="text-[14px] font-semibold">Evidence of effectiveness<Req /></Label>
+            <Textarea rows={2} value={c.evidence_text} onChange={(e) => patchCr(i, "evidence_text", e.target.value)} placeholder="What you saw or checked" className="rounded-md border-border-strong" data-testid={`cr-evidence-${i}`} />
           </div>
         ))}
         <Textarea rows={3} value={form.observations} onChange={(e) => patch("observations", e.target.value)} placeholder="Observations about the overall control set…" className="rounded-md border-border-strong" />
@@ -627,20 +706,20 @@ export default function ReviewForm() {
       )}
 
       {/* 4 */}
-      <section id="rsec4" className="bg-background border border-border p-6 space-y-3">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec4" className="scroll-mt-40 bg-background border border-border p-6 space-y-3">
         <h2 className="font-display text-2xl font-semibold">4. Risk Re-evaluation</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <Label className="label-eyebrow">Nature of risk changed?</Label>
-            <Select value={form.risk_nature_changed} onValueChange={(v) => patch("risk_nature_changed", v)}>
-              <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong"><SelectValue /></SelectTrigger>
+            <Label className="text-[14.5px] font-semibold">Nature of risk changed?<Req /></Label>
+            <Select value={form.risk_nature_changed || undefined} onValueChange={(v) => patch("risk_nature_changed", v)}>
+              <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="review-nature"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent><SelectItem value="no">No, same</SelectItem><SelectItem value="yes">Yes, changed</SelectItem><SelectItem value="new_hazard">New hazard identified</SelectItem></SelectContent>
             </Select>
           </div>
           <div>
-            <Label className="label-eyebrow">Work changed?</Label>
-            <Select value={form.work_changed} onValueChange={(v) => patch("work_changed", v)}>
-              <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong"><SelectValue /></SelectTrigger>
+            <Label className="text-[14.5px] font-semibold">Work changed?<Req /></Label>
+            <Select value={form.work_changed || undefined} onValueChange={(v) => patch("work_changed", v)}>
+              <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="review-work"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent><SelectItem value="none">No change</SelectItem><SelectItem value="minor">Minor</SelectItem><SelectItem value="significant">Significant</SelectItem></SelectContent>
             </Select>
           </div>
@@ -650,11 +729,11 @@ export default function ReviewForm() {
         )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <Label className="label-eyebrow">Updated likelihood</Label>
+            <Label className="text-[14.5px] font-semibold">Updated likelihood<Req /></Label>
             <div className="mt-2 space-y-1">{LIKELIHOOD_SCALE.map((s) => <label key={s.v} className={`flex items-center gap-2 border p-2 text-xs ${form.updated_likelihood === s.v ? "border-border-strong bg-muted" : "border-border"}`}><input type="radio" checked={form.updated_likelihood === s.v} onChange={() => patch("updated_likelihood", s.v)} />{s.v} {s.label}</label>)}</div>
           </div>
           <div>
-            <Label className="label-eyebrow">Updated consequence</Label>
+            <Label className="text-[14.5px] font-semibold">Updated consequence<Req /></Label>
             <div className="mt-2 space-y-1">{CONSEQUENCE_SCALE.map((s) => <label key={s.v} className={`flex items-center gap-2 border p-2 text-xs ${form.updated_consequence === s.v ? "border-border-strong bg-muted" : "border-border"}`}><input type="radio" checked={form.updated_consequence === s.v} onChange={() => patch("updated_consequence", s.v)} />{s.v} {s.label}</label>)}</div>
           </div>
           <div>
@@ -677,7 +756,7 @@ export default function ReviewForm() {
       </section>
 
       {/* 5 */}
-      <section id="rsec5" className="bg-background border border-border p-6 space-y-3">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec5" className="scroll-mt-40 bg-background border border-border p-6 space-y-3">
         <h2 className="font-display text-2xl font-semibold">5. New Actions from This Review</h2>
         {form.new_actions.map((a, i) => (
           <div key={i} className="grid grid-cols-1 md:grid-cols-6 gap-2 border border-border p-2 items-start" data-testid={`action-${i}`}>
@@ -702,14 +781,15 @@ export default function ReviewForm() {
       </section>
 
       {/* 6 */}
-      <section id="rsec6" className="bg-background border-2 border-border-strong p-6 space-y-3">
+      <section onFocusCapture={(e) => setActive(Number(e.currentTarget.id.slice(4)) - 1)} id="rsec6" className="scroll-mt-40 bg-background border-2 border-border-strong p-6 space-y-3">
         <h2 className="font-display text-2xl font-semibold">6. Summary & Sign-off</h2>
         <Button onClick={runSummary} disabled={aiBusy} variant="outline" className="btn-sharp border-border-strong" data-testid="ai-summary-btn"><Sparkle className="mr-2" weight="fill" />Generate summary with AI</Button>
+        <Label className="text-[14.5px] font-semibold">Summary of findings<Req /></Label>
         <Textarea rows={5} value={form.summary} onChange={(e) => patch("summary", e.target.value)} placeholder="Summary of review findings, outcomes, and actions…" className="rounded-md border-border-strong" data-testid="review-summary" />
         <div>
-          <Label className="label-eyebrow">Conclusion</Label>
+          <Label className="text-[14.5px] font-semibold">Conclusion<Req /></Label>
           <Select value={form.conclusion || "__none__"} onValueChange={(v) => patch("conclusion", v === "__none__" ? "" : v)}>
-            <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong"><SelectValue placeholder="Select conclusion" /></SelectTrigger>
+            <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="review-conclusion"><SelectValue placeholder="Select conclusion" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">—</SelectItem>
               <SelectItem value="adequate">Adequately controlled, no change</SelectItem>
@@ -721,6 +801,15 @@ export default function ReviewForm() {
           </Select>
         </div>
       </section>
+      </fieldset>
+
+      {!locked && (
+        <div className="sticky bottom-0 z-10 bg-background/95 backdrop-blur border-t-2 border-border-strong py-3 flex flex-wrap items-center justify-end gap-2" data-testid="review-actions">
+          {missing.length > 0 && <p className="mr-auto text-[14px] text-warning font-semibold" data-testid="review-missing-count">{missing.length} required {missing.length === 1 ? "field" : "fields"} left</p>}
+          <Button variant="outline" className="h-11 border-border-strong" onClick={save} disabled={busy} data-testid="review-save-btn"><FloppyDisk className="mr-2" />Save Draft</Button>
+          <Button className="h-11 bg-brand text-white hover:bg-brand-hover" onClick={submit} disabled={busy} data-testid="review-submit-btn"><PaperPlaneTilt className="mr-2" weight="fill" />Submit for Approval</Button>
+        </div>
+      )}
     </div>
   );
 }

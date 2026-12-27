@@ -7,6 +7,8 @@ import { DRAFTS_CHANGED } from "@/components/drafts/DraftsList";
 // Global draft and unsaved-changes guard for every dashboard form and dialog.
 const SKIP_TYPES = ["password", "file", "hidden", "submit", "button", "search", "reset", "image"];
 const SAVE_TXT = /(save|submit|create|add|finish|complete|log |lodge|record|send|update|confirm|start|apply|upload|sign|approve|publish|generate)/i;
+// Buttons that belong to a single field, never a place for Save Draft.
+const FIELD_BTN = /(myself|^now$|select all|^clear$|new action|add action|create risk|add row|add person|add witness|add photo|upload|attach)/i;
 const DRAFT_TXT = /(save( as)? draft|save progress)/i;
 
 const CARD = "section, .surface-card, [data-testid$='-form'], [data-testid$='-card']";
@@ -91,6 +93,7 @@ export default function DraftGuard() {
       let d;
       try { d = (await api.get(`/drafts/${id}`)).data; } catch { return; }
       const full = d.data || {};
+      if (full.sub && full.step) return;
       const matches = () => [...document.querySelectorAll(`#main form, [role='dialog'], #main ${CARD.split(", ").join(", #main ")}`)]
         .filter((x) => formKey(x, pathname) === d.form_key && fieldsOf(x).length);
       let c = null;
@@ -104,6 +107,12 @@ export default function DraftGuard() {
         }
       }
       if (!c) { toast.error("This draft's form could not be opened automatically. Open the form and press Restore Draft."); return; }
+      const stepBtn = full.__step && document.querySelector(`[data-testid="${CSS.escape(full.__step)}"]`);
+      if (stepBtn && stepBtn.getAttribute("aria-current") !== "step") {
+        stepBtn.click();
+        for (let i = 0; i < 12; i += 1) { await wait(250); const again = matches().pop(); if (again && again !== c && fieldsOf(again).length) { c = again; break; } }
+        c = matches().pop() || c;
+      }
       c.dataset.sbResumed = "1";
       c.querySelector(".sb-draft-banner")?.remove();
       bypass.current = true;
@@ -128,6 +137,8 @@ export default function DraftGuard() {
     const data = {};
     if (c.dataset.sbOpener) data.__opener = c.dataset.sbOpener;
     if (c.dataset.sbFocus) data.__focus = c.dataset.sbFocus;
+    const cur = (c.closest("[data-testid$='-record'], #main") || document).querySelector("[aria-current='step'][data-testid]");
+    if (cur) data.__step = cur.dataset.testid;
     fieldsOf(c).forEach((el) => { data[fieldKey(el)] = el.type === "checkbox" || el.type === "radio" ? el.checked : el.value; });
     combosOf(c).forEach((b) => { if (!b.hasAttribute("data-placeholder") && !b.querySelector("[data-placeholder]")) data[`__combo:${comboId(c, b)}`] = b.textContent.trim(); });
     const key = formKey(c, pathname);
@@ -173,7 +184,8 @@ export default function DraftGuard() {
         c.dataset.sbDraft = "1";
         const btns = [...c.querySelectorAll("button")];
         if (!btns.some((b) => DRAFT_TXT.test(b.textContent))) {
-          const submit = c.querySelector("button[type='submit']") || btns.reverse().find((b) => SAVE_TXT.test(b.textContent));
+          const formBtn = (b) => SAVE_TXT.test(b.textContent) && !FIELD_BTN.test(b.textContent.trim()) && !/-(me|add-myself|now|clear|trigger)$/.test(b.dataset.testid || "") && !b.closest("[data-testid*='picker'], [data-testid$='-chips'], label");
+          const submit = c.querySelector("button[type='submit']") || btns.reverse().find(formBtn);
           if (submit) {
             const b = document.createElement("button");
             b.type = "button";

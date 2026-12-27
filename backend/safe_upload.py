@@ -63,13 +63,41 @@ def sniff(data: bytes) -> str | None:
     return "text/csv" if b"," in data[:2048] and b"\n" in data[:4096] else "text/plain"
 
 
-def _clamd(data: bytes) -> str | None:
-    """Scan with a ClamAV daemon when CLAMD_HOST is configured. Returns the virus name, or None when clean."""
-    host = os.environ.get("CLAMD_HOST")
-    if not host:
-        return None
+CLAMD_SOCKET = os.environ.get("CLAMD_SOCKET") or "/var/run/clamav/clamd.ctl"
+
+
+def _clamd_conn():
+    """Connect to the full ClamAV antivirus: CLAMD_HOST over the network, else the local ClamAV socket. None when no scanner is installed."""
+    if os.environ.get("CLAMD_HOST"):
+        return socket.create_connection((os.environ["CLAMD_HOST"], int(os.environ.get("CLAMD_PORT", "3310"))), timeout=30)
+    if os.path.exists(CLAMD_SOCKET):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(30)
+        s.connect(CLAMD_SOCKET)
+        return s
+    return None
+
+
+def scanner_status() -> dict:
     try:
-        with socket.create_connection((host, int(os.environ.get("CLAMD_PORT", "3310"))), timeout=30) as s:
+        s = _clamd_conn()
+        if not s:
+            return {"full_scanner": False, "detail": "Built-in checks only. The full ClamAV scanner is not installed on this server."}
+        with s:
+            s.sendall(b"zVERSION\0")
+            v = s.recv(512).decode(errors="ignore").strip("\0 \n")
+        return {"full_scanner": True, "detail": v}
+    except OSError:
+        return {"full_scanner": False, "detail": "The ClamAV scanner is installed but not responding. Uploads are refused until it is back."}
+
+
+def _clamd(data: bytes) -> str | None:
+    """Full antivirus scan with ClamAV. Returns the virus name, or None when clean. Fails closed when the scanner is down."""
+    try:
+        s = _clamd_conn()
+        if not s:
+            return None
+        with s:
             s.sendall(b"zINSTREAM\0")
             for i in range(0, len(data), 65536):
                 chunk = data[i:i + 65536]
@@ -77,6 +105,8 @@ def _clamd(data: bytes) -> str | None:
             s.sendall(b"\0\0\0\0")
             reply = s.recv(4096).decode(errors="ignore")
     except OSError:
+        raise HTTPException(503, "We could not check this file for viruses just now, so it was not saved. Please try again shortly.")
+    if "ERROR" in reply and "FOUND" not in reply:
         raise HTTPException(503, "We could not check this file for viruses just now, so it was not saved. Please try again shortly.")
     return reply.split("FOUND")[0].split(":")[-1].strip() if "FOUND" in reply else None
 

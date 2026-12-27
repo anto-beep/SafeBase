@@ -1,3 +1,4 @@
+import { PersonField } from "@/src/components/person-field";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -53,7 +54,7 @@ export default function NewInspection() {
           <View style={s.chips}>{TEMPLATES.map((t) => <Chip key={t} label={t} active={f.template_name === t} onPress={() => set("template_name", t)} testID={`insp-template-${TEMPLATES.indexOf(t)}`} />)}</View>
         </View>
         <Field label="Site" required value={f.site} onChangeText={(v) => set("site", v)} testID="insp-site" />
-        <Field label="Conducted by" required value={f.conducted_by} onChangeText={(v) => set("conducted_by", v)} testID="insp-conducted-by" addMyself={() => set("conducted_by", user?.name || "")} />
+        <PersonField label="Conducted by" required value={f.conducted_by} onChange={(v) => set("conducted_by", v)} testID="insp-conducted-by" />
         <Field label="Date" required value={f.conducted_at} onChangeText={(v) => set("conducted_at", v)} placeholder="DD/MM/YYYY" testID="insp-date" />
         <Field label="Score (%)" required value={f.score} onChangeText={(v) => set("score", v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" testID="insp-score" />
         <View style={s.gap8}><Label required>Status</Label>

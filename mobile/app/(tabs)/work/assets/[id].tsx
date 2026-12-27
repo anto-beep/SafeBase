@@ -1,3 +1,4 @@
+import { PersonField } from "@/src/components/person-field";
 import { useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { ensurePhotoPermission } from "@/src/permissions";
@@ -128,7 +129,7 @@ export default function AssetDetail() {
               </>}
               {kind === "clear" && <>
                 <Field label="What was repaired or checked" required multiline value={f.repair} onChangeText={(v) => setF({ ...f, repair: v })} testID="clear-repair" />
-                <Field label="Your full name" required value={f.name} onChangeText={(v) => setF({ ...f, name: v })} testID="clear-name" />
+                <PersonField label="Cleared by" required value={f.name} onChange={(v) => setF({ ...f, name: v })} testID="clear-name" />
                 <Field label="Next service date" required={a.lock_kind === "service"} value={f.next_service_date} onChangeText={(v) => setF({ ...f, next_service_date: v })} placeholder="DD/MM/YYYY" testID="clear-next-service" />
               </>}
               <View style={s.actions}>

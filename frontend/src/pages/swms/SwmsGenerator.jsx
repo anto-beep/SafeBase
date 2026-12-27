@@ -1,3 +1,4 @@
+import PersonField from "@/components/PersonField";
 /**
  * SWMS Generator, 7-step wizard with live preview pane
  * Spec: Phase 1 of SafeBase Document Library rebuild
@@ -727,7 +728,7 @@ function StepEquipment({ form, patch, ref }) {
           <Field label="Emergency contact"><Input value={form.emergency_contact} onChange={(e) => patch("emergency_contact", e.target.value)} className="h-10 rounded-md border-border-strong" /></Field>
           <Field label="Nearest hospital"><Input value={form.nearest_hospital} onChange={(e) => patch("nearest_hospital", e.target.value)} className="h-10 rounded-md border-border-strong" /></Field>
           <Field label="Assembly point"><Input value={form.assembly_point} onChange={(e) => patch("assembly_point", e.target.value)} className="h-10 rounded-md border-border-strong" /></Field>
-          <Field label="First aider on site"><Input value={form.first_aider} onChange={(e) => patch("first_aider", e.target.value)} className="h-10 rounded-md border-border-strong" /></Field>
+          <Field label="First aider on site"><PersonField value={form.first_aider} onChange={(v) => patch("first_aider", v)} testId="swms-first-aider" required={false} /></Field>
         </div>
         <div className="text-xs bg-surface border border-border-subtle rounded-lg text-ink p-2 mt-2 font-bold">
           {form.site_state}, State Regulator: {regulator.name}, <a href={`tel:${regulator.phone}`} className="text-warning underline">{regulator.phone}</a> · Emergency services: 000

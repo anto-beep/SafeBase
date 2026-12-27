@@ -1,3 +1,6 @@
+import OtherSelect from "@/components/OtherSelect";
+import { fieldOptions } from "@/lib/fieldOptions";
+import PersonField, { isPersonKey } from "@/components/PersonField";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import SitesMap from "@/components/SitesMap";
@@ -136,7 +139,7 @@ export default function Sites() {
                 }} />
             </Field>
             <Field label="State or territory" required><select className={inputCls} value={editing.state || ""} onChange={(e) => patch("state", e.target.value)} data-testid="site-state"><option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
-            <Field label="Contact name" required><Input value={editing.site_contact_name} onChange={(e) => patch("site_contact_name", e.target.value)} className="h-11" data-testid="site-contact-name" /></Field>
+            <Field label="Contact name" required><PersonField value={editing.site_contact_name} onChange={(v) => patch("site_contact_name", v)} testId="site-contact-name" /></Field>
             <Field label="Contact phone" required><Input type="tel" value={editing.site_contact_phone} onChange={(e) => patch("site_contact_phone", e.target.value)} className="h-11" data-testid="site-contact-phone" /></Field>
             <Field label="Contact email" required className="md:col-span-2"><Input type="email" value={editing.site_contact_email} onChange={(e) => patch("site_contact_email", e.target.value)} className="h-11" data-testid="site-contact-email" /></Field>
           </div>
@@ -147,6 +150,8 @@ export default function Sites() {
                 <Field key={f.key} label={f.label} required={f.required}>
                   {f.type === "date" ? <DateInput value={editing.details?.[f.key] || ""} onChange={(e) => patchD(f.key, e.target.value)} data-testid={`site-d-${f.key}`} />
                     : f.type === "select" ? <select className={inputCls} value={editing.details?.[f.key] || ""} onChange={(e) => patchD(f.key, e.target.value)} data-testid={`site-d-${f.key}`}><option value="">Choose</option>{f.options.map((o) => <option key={o}>{o}</option>)}</select>
+                      : fieldOptions(f.key, f.type) ? <OtherSelect value={editing.details?.[f.key] || ""} onChange={(v) => patchD(f.key, v)} options={fieldOptions(f.key, f.type)} testId={`site-d-${f.key}`} />
+                      : isPersonKey(f.key) ? <PersonField value={editing.details?.[f.key] || ""} onChange={(v) => patchD(f.key, v)} testId={`site-d-${f.key}`} required={f.required} />
                       : <Input value={editing.details?.[f.key] || ""} onChange={(e) => patchD(f.key, e.target.value)} className="h-11" data-testid={`site-d-${f.key}`} />}
                 </Field>
               ))}
@@ -155,7 +160,7 @@ export default function Sites() {
           <Field label="Notes"><Textarea rows={3} value={editing.notes} onChange={(e) => patch("notes", e.target.value)} placeholder="Access instructions, parking, gate codes" data-testid="site-notes" /></Field>
           <div className="flex justify-end gap-2">
             <Button variant="outline" className="h-11" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button className="h-11" onClick={save} disabled={saving} data-testid="save-site-btn">{saving ? "Saving" : `Save ${S}`}</Button>
+            <Button className="h-11" onClick={save} disabled={saving} data-testid="save-site-btn">{saving ? "Submitting" : editing.site_id ? `Save ${S} Changes` : `Submit ${S}`}</Button>
           </div>
           {editing.site_id && <RecordHistoryLog id={editing.site_id} />}
         </div>

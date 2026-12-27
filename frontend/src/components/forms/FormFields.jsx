@@ -1,3 +1,4 @@
+import { fieldOptions } from "@/lib/fieldOptions";
 import { useEffect, useState } from "react";
 import { Plus, Trash, UserPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -23,10 +24,18 @@ export function Gauge({ value }) {
   );
 }
 
+// "None of these" style answers cannot be combined with any other answer.
+const isNone = (o) => /^(none|none of these|no, none of these apply|not applicable|n\/a)$/i.test(String(o).trim());
+
 function Choice({ f, v, set, multi }) {
   const vals = multi ? v || [] : v;
   const on = (o) => (multi ? vals.includes(o) : vals === o);
-  const flip = (o) => set(multi ? (on(o) ? vals.filter((x) => x !== o) : [...vals, o]) : o);
+  const flip = (o) => {
+    if (!multi) return set(o);
+    if (on(o)) return set(vals.filter((x) => x !== o));
+    return set(isNone(o) ? [o] : [...vals.filter((x) => !isNone(x)), o]);
+  };
+  const hasNone = multi && f.options.some(isNone);
   return (
     <div className="flex flex-wrap gap-2">
       {f.options.map((o) => (
@@ -34,7 +43,7 @@ function Choice({ f, v, set, multi }) {
           {on(o) ? "● " : "○ "}{o}
         </button>
       ))}
-      {multi && <button type="button" onClick={() => set(on(f.options[0]) && vals.length === f.options.length ? [] : [...f.options])} className="text-[13px] underline text-brand-700">Select all</button>}
+      {multi && !hasNone && <button type="button" onClick={() => set(on(f.options[0]) && vals.length === f.options.length ? [] : [...f.options])} className="text-[13px] underline text-brand-700">Select all</button>}
     </div>
   );
 }
@@ -105,6 +114,7 @@ export function Field({ f, data, set, people, me, recordId }) {
   else if (f.type === "files") input = <Attachments recordType="incident" recordId={recordId} label="" testid={`fld-${f.key}`} />;
   else if (f.type === "risks") input = <Risks v={v} set={put} />;
   else if (f.type === "actions") input = <Actions v={v} set={put} people={people} testid={`fld-${f.key}`} />;
+  else if (fieldOptions(f.key, f.type)) input = <select value={v || ""} onChange={(e) => put(e.target.value)} className={`${box} h-11`} data-testid={`fld-${f.key}`}><option value="">Choose…</option>{[...fieldOptions(f.key, f.type), ...(v && !fieldOptions(f.key, f.type).includes(v) ? [v] : [])].map((o) => <option key={o}>{o}</option>)}</select>;
   else input = <input id={`fid-${f.key}`} value={v || ""} onChange={(e) => put(e.target.value)} className={`${box} h-11`} data-testid={`fld-${f.key}`} />;
   const other = (f.type === "select" || f.type === "radio") && v === "Other";
   return (

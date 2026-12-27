@@ -56,7 +56,8 @@ class _Doc(BaseDocTemplate):
             self.notify("TOCEntry", (0, f.getPlainText(), self.page))
 
 
-def render_pdf(pack):
+def render_pdf(pack, logo=None):
+    from branding import logo_flowable
     buf = io.BytesIO()
     as_at = f"As at {_fmt(pack['generated_at'])} {str(pack['generated_at'])[11:16]} UTC"
     footer = f"{pack.get('business_name') or 'Your business'} · {pack['label']} · {as_at} · Seal {pack.get('seal', '')}"
@@ -78,7 +79,7 @@ def render_pdf(pack):
     head = ParagraphStyle("SectionHead", parent=ss["Heading2"], fontSize=15, spaceBefore=6, spaceAfter=6)
     body = ParagraphStyle("B", parent=ss["BodyText"], fontSize=10, leading=13)
     small = ParagraphStyle("S", parent=body, fontSize=8.5, leading=11)
-    story = [Paragraph(pack.get("business_name") or "Your business", ss["Heading3"]), Paragraph(pack["label"], h1),
+    story = [logo_flowable(logo), Spacer(1, 6), Paragraph(pack.get("business_name") or (logo or {}).get("name") or "Your business", ss["Heading3"]), Paragraph(pack["label"], h1),
              Paragraph(f"Period: {_fmt(pack['date_from'])} to {_fmt(pack['date_to'])}", body),
              Paragraph(f"Scope: {pack.get('scope_label') or 'Whole account'}", body),
              Paragraph(f"Prepared for: {pack.get('audience') or ''}", body),

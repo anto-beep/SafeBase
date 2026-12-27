@@ -34,6 +34,7 @@ export function PeoplePicker({
   placeholder = "Search people…",
   testId = "people-picker",
   disabled = false,
+  approvers = false,
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -50,7 +51,7 @@ export function PeoplePicker({
     setLoading(true);
     try {
       const r = await api.get("/users/picker", {
-        params: { q: query || "", include_me: includeMe ? "true" : "false", limit: 20 },
+        params: { q: query || "", include_me: includeMe ? "true" : "false", limit: 20, ...(approvers ? { approvers: "true" } : {}) },
       });
       setResults(Array.isArray(r.data) ? r.data : []);
     } catch (e) {
@@ -245,7 +246,7 @@ export function PeoplePicker({
         </div>
       )}
 
-      {!disabled && (
+      {!disabled && !approvers && (
         <button type="button" onClick={addMe} className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border-strong text-[13px] font-semibold hover:bg-brand-50" data-testid={`${testId}-add-myself`}>
           <User size={13} aria-hidden="true" />Add Myself
         </button>

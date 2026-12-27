@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { STATUS_LABEL } from "./ReviewForm";
 import { Plus, ArrowRight, Sparkle, MagnifyingGlass, SquaresFour, FileText, Clock, Gauge, ShieldWarning } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { riskLevel, MatrixCellClass } from "./constants";
@@ -265,6 +266,8 @@ function RegisterTab() {
   );
 }
 
+const STATUS_TONE = { in_progress: "bg-amber-100 text-amber-900", pending_approval: "bg-sky-100 text-sky-900", approved: "bg-emerald-100 text-emerald-900", rejected: "bg-red-100 text-red-900" };
+
 function ReviewsTab() {
   const [reviews, setReviews] = useState([]);
   const [summary, setSummary] = useState({ overdue: 0, due_this_month: 0, completed_ytd: 0, avg_days: 0 });
@@ -323,38 +326,38 @@ function ReviewsTab() {
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="h-11 w-48 rounded-md border-border-strong"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all__">All</SelectItem>
-            <SelectItem value="in_progress">In progress</SelectItem>
-            <SelectItem value="pending_approval">Pending approval</SelectItem>
+            <SelectItem value="__all__">All Statuses</SelectItem>
+            <SelectItem value="in_progress">Draft</SelectItem>
+            <SelectItem value="pending_approval">Waiting for Approval</SelectItem>
             <SelectItem value="approved">Approved</SelectItem>
             <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
-        <Link to="/dashboard/risk-register/reviews/new"><Button className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="schedule-review-btn"><Plus className="mr-2" weight="bold" />Schedule review</Button></Link>
+        <Link to="/dashboard/risk-register/reviews/new"><Button className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="schedule-review-btn"><Plus className="mr-2" weight="bold" />Schedule Review</Button></Link>
       </div>
 
-      <div className="bg-background border border-border overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-surface border border-border-subtle rounded-lg text-warning"><tr>
-            <th className="text-left px-4 py-3 label-eyebrow">Review</th>
-            <th className="text-left px-4 py-3 label-eyebrow">Risk</th>
-            <th className="text-left px-4 py-3 label-eyebrow">Reasons</th>
-            <th className="text-left px-4 py-3 label-eyebrow">Status</th>
-            <th className="text-left px-4 py-3 label-eyebrow">Due</th>
-            <th></th>
+      <div className="bg-background border border-border rounded-lg overflow-x-auto" data-testid="reviews-table">
+        <table className="w-full text-[14px] min-w-[880px]">
+          <thead className="bg-surface-sunken"><tr className="text-left">
+            {["Review", "Risk", "Assigned To", "Approver", "Status", "Target Date", "Last Updated", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold text-[13px] text-ink-secondary whitespace-nowrap">{h}</th>)}
           </tr></thead>
           <tbody>
-            {filtered.map((r) => (
-              <tr key={r.review_id} className="border-t border-border" data-testid={`review-row-${r.review_id}`}>
-                <td className="px-4 py-3 font-mono text-xs font-bold">{r.review_id}</td>
-                <td className="px-4 py-3">{r.risk_title}<div className="text-xs text-muted-foreground">{r.risk_id}</div></td>
-                <td className="px-4 py-3 text-xs">{(r.reasons || []).slice(0, 2).join(" · ") || "—"}</td>
-                <td className="px-4 py-3"><span className={`px-2 py-0.5 text-[10px] font-bold ${r.status === "approved" ? "bg-emerald-600 text-white" : r.status === "pending_approval" ? "bg-yellow-400 text-ink" : r.status === "rejected" ? "bg-red-700 text-white" : "bg-muted text-muted-foreground"}`}>{(r.status || "").replace("_", " ").toUpperCase()}</span></td>
-                <td className="px-4 py-3 text-xs">{r.target_completion_date ? new Date(r.target_completion_date).toLocaleDateString("en-AU") : "—"}</td>
-                <td className="px-4 py-3 text-right"><Link to={`/dashboard/risk-register/reviews/${r.review_id}`} className="label-eyebrow underline">Open →</Link></td>
-              </tr>
-            ))}
-            {filtered.length === 0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">No reviews yet.</td></tr>}
+            {filtered.map((r) => {
+              const overdue = r.status === "in_progress" && r.target_completion_date && new Date(r.target_completion_date) < new Date();
+              return (
+                <tr key={r.review_id} className="border-t border-border hover:bg-surface-sunken/50" data-testid={`review-row-${r.review_id}`}>
+                  <td className="px-4 py-3 max-w-[260px]"><div className="font-semibold truncate" title={r.title}>{r.title || "Risk review"}</div><div className="font-mono text-[12px] text-ink-secondary">{r.review_id}</div></td>
+                  <td className="px-4 py-3 max-w-[220px]"><div className="truncate" title={r.risk_title}>{r.risk_title}</div><div className="text-[12px] text-ink-secondary">{r.risk_id}</div></td>
+                  <td className="px-4 py-3 whitespace-nowrap">{personLabel(r.assigned_to)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{personLabel(r.approver)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap"><span className={`inline-flex px-2.5 py-1 rounded-full text-[12px] font-semibold ${STATUS_TONE[r.status] || STATUS_TONE.in_progress}`} data-testid={`review-status-${r.review_id}`}>{STATUS_LABEL[r.status] || "Draft"}</span>{overdue && <span className="ml-1 inline-flex px-2 py-1 rounded-full text-[12px] font-semibold bg-red-100 text-red-800">Overdue</span>}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{r.target_completion_date ? new Date(r.target_completion_date).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "Not set"}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{r.updated_at ? new Date(r.updated_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : ""}</td>
+                  <td className="px-4 py-3 text-right"><Link to={`/dashboard/risk-register/reviews/${r.review_id}`} className="h-9 px-3 rounded-md border border-border-strong inline-flex items-center font-semibold whitespace-nowrap" data-testid={`review-open-${r.review_id}`}>Open</Link></td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-secondary">No reviews match this filter. Press Schedule Review to start one.</td></tr>}
           </tbody>
         </table>
       </div>

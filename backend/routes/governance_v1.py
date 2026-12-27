@@ -346,8 +346,9 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
     @api_router.get("/gov/packs/{pid}/pdf")
     async def pack_pdf(pid: str, current_user=Depends(get_current_user_dep)):
         from evidence_pack import render_pdf
+        from branding import get_logo
         p = await _pack(pid, current_user)
-        return Response(render_pdf(p), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{p["pack"]}-{p["date_from"]}-{p["date_to"]}.pdf"'})
+        return Response(render_pdf(p, await get_logo(db, p["account_id"])), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{p["pack"]}-{p["date_from"]}-{p["date_to"]}.pdf"'})
 
     @api_router.post("/gov/packs/{pid}/email")
     async def pack_email(pid: str, body: dict, request: Request, current_user=Depends(get_current_user_dep)):
@@ -382,13 +383,15 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
         if not p:
             raise HTTPException(404, "Pack not found")
         await db.pack_shares.update_one({"token": token}, {"$inc": {"downloads": 1}, "$set": {"last_download_at": now_iso()}})
-        return Response(render_pdf(p), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{p["pack"]}.pdf"'})
+        from branding import get_logo
+        return Response(render_pdf(p, await get_logo(db, p["account_id"])), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{p["pack"]}.pdf"'})
 
     @api_router.get("/gov/packs/{pid}/zip")
     async def pack_zip(pid: str, current_user=Depends(get_current_user_dep)):
         from evidence_pack import render_pdf, render_zip
+        from branding import get_logo
         p = await _pack(pid, current_user)
-        return Response(render_zip(p, render_pdf(p)), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{p["pack"]}-{p["date_from"]}-{p["date_to"]}.zip"'})
+        return Response(render_zip(p, render_pdf(p, await get_logo(db, p["account_id"]))), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{p["pack"]}-{p["date_from"]}-{p["date_to"]}.zip"'})
 
     # ---------- legislative change tracking ----------
     @api_router.get("/gov/law-changes")

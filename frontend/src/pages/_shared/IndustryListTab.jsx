@@ -1,3 +1,4 @@
+import { fieldOptions } from "@/lib/fieldOptions";
 /**
  * Shared helpers for industry-specific module pages.
  * IndustryListTab renders a list + inline create form side-by-side.
@@ -121,7 +122,7 @@ export function IndustryListTab({
             ) : f.type === "textarea" ? (
               <Textarea value={form[f.key] || ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })} rows={3} required={isRequired(f)} data-testid={`${testPrefix}-${f.key}`} />
             ) : (
-              isPersonKey(f.key) ? <PersonField value={form[f.key]} onChange={(v) => setForm({ ...form, [f.key]: v })} testId={`${testPrefix}-${f.key}`} /> : <Input value={form[f.key] || ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })} required={isRequired(f)} data-testid={`${testPrefix}-${f.key}`} />
+              isPersonKey(f.key) ? <PersonField value={form[f.key]} onChange={(v) => setForm({ ...form, [f.key]: v })} testId={`${testPrefix}-${f.key}`} /> : fieldOptions(f.key, f.type) ? <OtherSelect value={form[f.key] || ""} onChange={(v) => setForm({ ...form, [f.key]: v })} options={fieldOptions(f.key, f.type)} testId={`${testPrefix}-${f.key}`} /> : <Input value={form[f.key] || ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })} required={isRequired(f)} data-testid={`${testPrefix}-${f.key}`} />
             )}
           </div>
         ))}

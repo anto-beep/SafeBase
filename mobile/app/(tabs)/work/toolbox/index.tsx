@@ -1,3 +1,4 @@
+import { PersonField } from "@/src/components/person-field";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -61,7 +62,7 @@ function Conduct({ item, onDone, onCancel }: { item: any; onDone: (queued: boole
       )}
       <Text style={s.sub}>{sel.size}/{list.length} selected</Text>
       <Field label="Notes covered (optional)" multiline value={notes} onChangeText={setNotes} placeholder="Brief summary of what was covered and any worker feedback…" testID="conduct-notes" />
-      <Field label="Sign-off (safety manager / supervisor)" required value={signed} onChangeText={setSigned} placeholder="Type your full name" testID="conduct-signed-off" addMyself={() => { setSigned(user?.name || ""); const me = list.find((w) => w.email && user?.email && w.email.toLowerCase() === user.email.toLowerCase()); if (me) setSel((p) => new Set(p).add(me.worker_id)); }} />
+      <PersonField label="Sign-off (safety manager / supervisor)" required value={signed} testID="conduct-signed-off" onChange={(v) => { setSigned(v); const me = list.find((w) => w.email && user?.email && w.email.toLowerCase() === user.email.toLowerCase()); if (me && v === user?.name) setSel((p) => new Set(p).add(me.worker_id)); }} />
       <View style={s.btns}>
         <Button variant="outline" title="Cancel" onPress={onCancel} style={s.flex} testID="conduct-cancel" />
         <Button title={`Submit Talk (${sel.size} attending)`} onPress={submit} loading={busy} style={s.flex} testID="conduct-submit" />

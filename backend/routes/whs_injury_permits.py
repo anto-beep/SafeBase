@@ -97,6 +97,17 @@ def register_injury_permit_routes(api_router, *, db, get_current_user_dep):
     async def rules(current_user=Depends(get_current_user_dep)):
         return {"rules": RTW_RULES, "statuses": CASE_STATUSES, "restrictions": RESTRICTION_KEYS}
 
+    def body_location_of(parts):
+        def zone(p):
+            p = p.lower()
+            if any(k in p for k in ("head", "face", "eye", "ear", "nose", "mouth", "jaw", "scalp")): return "Head"
+            if "neck" in p: return "Neck"
+            if any(k in p for k in ("arm", "elbow", "wrist", "hand", "finger", "thumb", "shoulder")): return "Upper limbs"
+            if any(k in p for k in ("leg", "thigh", "knee", "ankle", "foot", "toe", "hip", "shin", "calf")): return "Lower limbs"
+            return "Trunk"
+        zones = {zone(p) for p in parts}
+        return "" if not zones else zones.pop() if len(zones) == 1 else "Multiple locations"
+
     @api_router.get("/injury-cases")
     async def list_cases(current_user=Depends(get_current_user_dep)):
         acct = account_id_for(current_user)
@@ -131,6 +142,24 @@ def register_injury_permit_routes(api_router, *, db, get_current_user_dep):
         await db.injury_cases.insert_one({**c})
         await log_audit(db, user=current_user, action="create", record_type="injury_case", record_id=c["case_id"], request=request)
         return await case_view(current_user, c)
+
+    @api_router.get("/injury-cases/incident-options")
+    async def injury_incident_options(current_user=Depends(get_current_user_dep)):
+        from incident_forms import TOOCS
+        acct = account_id_for(current_user)
+        members = [u["user_id"] async for u in db.users.find({"$or": [{"account_id": acct}, {"user_id": acct}]}, {"_id": 0, "user_id": 1})]
+        rows = await db.incident_workflow.find({"$or": [{"account_id": acct}, {"user_id": {"$in": members}}], "deleted_at": None},
+                                               {"_id": 0, "incident_id": 1, "reference": 1, "title": 1, "created_at": 1, "submission": 1, "stages_v2.coding.data": 1, "state": 1}).sort("created_at", -1).to_list(300)
+        out = []
+        for r in rows:
+            sub = r.get("submission") or {}
+            coding = ((r.get("stages_v2") or {}).get("coding") or {}).get("data") or {}
+            people = [p.get("name") for p in (sub.get("involved_people") or []) if p.get("name")]
+            out.append({"incident_id": r["incident_id"], "reference": r.get("reference"), "title": r.get("title"), "date": sub.get("date") or (r.get("created_at") or "")[:10],
+                        "state": sub.get("state") or r.get("state"), "people": people, "mechanism": coding.get("mechanism") or "",
+                        "body_location": coding.get("bodily_location") or body_location_of(sub.get("body_parts") or []),
+                        "nature": coding.get("nature") or ", ".join(sub.get("injury_natures") or []), "body_parts": sub.get("body_parts") or []})
+        return {"incidents": out, "mechanisms": TOOCS["mechanism"], "body_locations": TOOCS["bodily_location"]}
 
     @api_router.get("/injury-cases/{cid}")
     async def one_case(cid: str, current_user=Depends(get_current_user_dep)):

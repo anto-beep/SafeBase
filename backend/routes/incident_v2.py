@@ -1,4 +1,5 @@
 """Incident workspace: staged forms (triage, manager response, WHS response, close out, coding), restriction, public incidents."""
+import re
 import secrets
 import uuid
 from datetime import datetime, timezone
@@ -45,6 +46,26 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         current = next((s for s in order if s not in done), None)
         return order, done, current
 
+    async def checks_state(doc):
+        iid = doc["incident_id"]
+        conf = await db.notifiable_determinations.find_one({"incident_id": iid, "confirmed_at": {"$ne": None}}, {"_id": 0, "confirmed_at": 1, "confirmed_by": 1, "outcome": 1})
+        fails = await db.control_failures.count_documents({"incident_id": iid})
+        return {"notifiable": {"done": bool(conf), "by": (conf or {}).get("confirmed_by"), "at": (conf or {}).get("confirmed_at")},
+                "controls": {"done": bool(fails or doc.get("controls_reviewed_at")), "failures": fails, "none_failed": bool(doc.get("controls_reviewed_at")) and not fails,
+                             "by": doc.get("controls_reviewed_by"), "at": doc.get("controls_reviewed_at")}}
+
+    # Investigation checks sit between workflow stages so they cannot be skipped.
+    CHECK_BEFORE = {"manager_response": ("notifiable", "Notifiable Check"), "whs_response": ("controls", "Failed Controls")}
+
+    @api_router.post("/incident-workflow/{incident_id}/controls-reviewed")
+    async def controls_reviewed(incident_id: str, current_user=Depends(get_current_user_dep)):
+        doc = await load(incident_id, current_user)
+        if role_tier(current_user) < 2 and current_user.user_id not in (doc.get("restricted_to") or []) and current_user.user_id != doc.get("user_id"):
+            raise HTTPException(403, "Only the responder for this incident can confirm the controls check")
+        await db.incident_workflow.update_one({"incident_id": incident_id}, {"$set": {"controls_reviewed_at": now(), "controls_reviewed_by": current_user.name},
+                                                                             "$push": {"audit_log": {"at": now(), "user_id": current_user.user_id, "user_name": current_user.name, "field": "controls_reviewed_none_failed"}}})
+        return {"ok": True}
+
     @api_router.get("/incident-forms/{key}")
     async def get_form(key: str, current_user=Depends(get_current_user_dep)):
         if key not in FORMS:
@@ -62,7 +83,7 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         responder = role_tier(current_user) >= 2 or current_user.user_id in (doc.get("restricted_to") or []) or current_user.user_id == doc.get("user_id")
         return {"incident": doc, "stages": [{"key": s, "label": STAGE_LABEL[s], "done": s in done, "current": s == current} for s in order],
                 "current": current, "forms": {s: await form(s, account_id_for(current_user)) for s in order if s != "lodgement"},
-                "can_edit_lodgement": is_reporter and "triage" not in done, "can_respond": responder}
+                "can_edit_lodgement": is_reporter and "triage" not in done, "can_respond": responder, "checks": await checks_state(doc)}
 
     @api_router.put("/incident-workflow/{incident_id}/stage/{stage}")
     async def save_stage(incident_id: str, stage: str, body: dict, current_user=Depends(get_current_user_dep)):
@@ -84,6 +105,13 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         upd = {f"stages_v2.{stage}.data": data, f"stages_v2.{stage}.saved_at": now(), f"stages_v2.{stage}.saved_by": current_user.name, "updated_at": now()}
         if body.get("complete"):
             miss = missing_required(await form(stage, account_id_for(current_user)), data)
+            none_re = re.compile(r"^(none|none of these|not applicable|n/a)$", re.I)
+            mixed = [k for k, v in data.items() if isinstance(v, list) and len(v) > 1 and any(isinstance(x, str) and none_re.match(x.strip()) for x in v)]
+            if mixed:
+                raise HTTPException(400, "\"None of these\" cannot be combined with other answers")
+            gate = CHECK_BEFORE.get(stage)
+            if gate and not (await checks_state(doc))[gate[0]]["done"]:
+                raise HTTPException(409, f"Complete the {gate[1]} step first")
             if miss:
                 raise HTTPException(400, f"Complete the required fields: {', '.join(miss)}")
             upd[f"stages_v2.{stage}.completed_at"] = now()
@@ -245,13 +273,13 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
     @api_router.get("/draft-settings")
     async def get_draft_settings(current_user=Depends(get_current_user_dep)):
         o = await db.users.find_one({"user_id": account_id_for(current_user)}, {"_id": 0, "draft_reminder_days": 1, "draft_reminder_enabled": 1})
-        return {"enabled": (o or {}).get("draft_reminder_enabled", True), "days": (o or {}).get("draft_reminder_days", 2)}
+        return {"enabled": (o or {}).get("draft_reminder_enabled", True), "days": (o or {}).get("draft_reminder_days", 3)}
 
     @api_router.put("/draft-settings")
     async def put_draft_settings(body: dict, current_user=Depends(get_current_user_dep)):
         if role_tier(current_user) < 2:
             raise HTTPException(403, "Only owners, admins and safety managers can change draft reminders")
-        days = int(body.get("days") or 2)
+        days = int(body.get("days") or 3)
         if days < 1 or days > 60:
             raise HTTPException(400, "Choose between 1 and 60 days")
         await db.users.update_one({"user_id": account_id_for(current_user)}, {"$set": {"draft_reminder_days": days, "draft_reminder_enabled": bool(body.get("enabled", True))}})
@@ -261,10 +289,11 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         from datetime import timedelta
         sent = 0
         async for o in db.users.find({"draft_reminder_enabled": {"$ne": False}, "$or": [{"account_id": None}, {"account_id": {"$exists": False}}]}, {"_id": 0, "user_id": 1, "draft_reminder_days": 1}):
-            cutoff = (datetime.now(timezone.utc) - timedelta(days=o.get("draft_reminder_days") or 2)).isoformat()
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=o.get("draft_reminder_days") or 3)).isoformat()
             async for d in db.drafts.find({"account_id": o["user_id"], "deleted_at": None, "updated_at": {"$lt": cutoff}, "$or": [{"reminded_at": None}, {"reminded_at": {"$lt": cutoff}}]}):
                 await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": d["user_id"], "tone": "task", "tag": "Draft", "type": "draft_reminder",
-                                                   "title": f"Finish your draft: {d['title']}", "body": "You saved this but have not submitted it yet.", "link": f"{d.get('link') or '/dashboard'}?draft={d['draft_id']}",
+                                                   "title": f"A gentle reminder: {d['title']} is still a draft", "body": "You started this a few days ago. Pick up where you left off and press Submit when it is ready.",
+                                                   "link": f"{d.get('link') or '/dashboard'}{'&' if '?' in (d.get('link') or '') else '?'}resume_draft={d['draft_id']}",
                                                    "read": False, "created_at": now()})
                 await db.drafts.update_one({"draft_id": d["draft_id"]}, {"$set": {"reminded_at": now()}})
                 sent += 1

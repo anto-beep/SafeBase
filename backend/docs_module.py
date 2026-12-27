@@ -341,6 +341,10 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
         except Exception:
             raise HTTPException(503, "PDF engine unavailable")
         html = spec["pdf"](doc)
+        from branding import get_logo, logo_html
+        from data_isolation import account_id_for as _acct
+        _logo = await get_logo(app_db, _acct(current_user))
+        html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + logo_html(_logo), html, count=1)
         try:
             pdf_bytes = await asyncio.wait_for(
                 asyncio.to_thread(lambda: HTML(string=html).write_pdf()),

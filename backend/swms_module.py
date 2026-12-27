@@ -863,6 +863,11 @@ def register_swms_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
         except Exception:
             raise HTTPException(503, "PDF engine unavailable")
         html = render_swms_html(doc)
+        from branding import get_logo, logo_html
+        from data_isolation import account_id_for as _acct
+        import re as _re_mod
+        _logo = await get_logo(app_db, _acct(current_user))
+        html = _re_mod.sub(r"(<body[^>]*>)", lambda m: m.group(1) + logo_html(_logo), html, count=1)
         def _render():
             return HTML(string=html).write_pdf()
         pdf_bytes = await asyncio.to_thread(_render)

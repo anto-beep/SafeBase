@@ -195,6 +195,10 @@ def register_file_routes(api_router, *, db, get_current_user_dep, jwt_secret, jw
         await db.users.update_one({"user_id": account_id_for(current_user)}, {"$set": upd})
         return {"ok": True, **upd}
 
+    @api_router.get("/upload-scanner/status")
+    async def scanner_status(current_user=Depends(get_current_user_dep)):
+        return await asyncio.to_thread(safe_upload.scanner_status)
+
     @api_router.get("/branding/logo-data")
     async def logo_data(current_user=Depends(get_current_user_dep)):
         """The business logo as a data URL, for the phone app header."""

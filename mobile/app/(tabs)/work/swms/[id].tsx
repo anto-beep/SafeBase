@@ -1,3 +1,4 @@
+import { PersonField } from "@/src/components/person-field";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -95,7 +96,7 @@ export default function SwmsDetail() {
           <View style={s.signBox} testID="swms-sign-form">
             <Text style={s.signTitle}>Sign in person</Text>
             <View style={s.chips}>{(d.workers || []).filter((w: any) => !w.signed).map((w: any) => <Chip key={w.name} label={w.name} active={who === w.name} onPress={() => setWho(w.name)} testID={`swms-pick-${w.name}`} />)}</View>
-            <Field label="Worker" required value={who} onChangeText={setWho} placeholder="Worker's full name" testID="swms-sign-worker" />
+            <PersonField label="Worker" required value={who} onChange={setWho} testID="swms-sign-worker" />
             <Field label="Signature" required value={sig} onChangeText={setSig} placeholder="Type initials or full name" testID="swms-sign-text" />
             <Text style={s.sub}>By signing, the worker confirms they have read and understood this SWMS.</Text>
             <Button title="Submit Signature" onPress={sign} loading={busy} testID="swms-sign-submit" />

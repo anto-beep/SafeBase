@@ -1,3 +1,4 @@
+import PersonField from "@/components/PersonField";
 /**
  * Dynamic form renderer for Document Library doc types.
  * Reads the field schema from /api/docs/types and renders appropriate inputs
@@ -423,7 +424,7 @@ function RiskItemsField({ field, value, onChange }) {
             </div>
             <div className="col-span-2 md:col-span-4">
               <Label className="text-xs">Responsible</Label>
-              <Input value={it.responsible || ""} onChange={(e) => patch(i, "responsible", e.target.value)} className="h-9 rounded-md border-border-strong mt-1" />
+              <div className="mt-1"><PersonField value={it.responsible || ""} onChange={(v) => patch(i, "responsible", v)} testId={`doc-responsible-${i}`} required={false} /></div>
             </div>
           </div>
         ))}

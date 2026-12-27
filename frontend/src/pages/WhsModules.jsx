@@ -24,14 +24,13 @@ const useList = (url, key) => {
 const fail = (t) => (e) => notify("gap", t, errText(e));
 const useWorkers = () => { const [w, setW] = useState([]); useEffect(() => { api.get("/workers").then((r) => setW(r.data)).catch(() => {}); }, []); return w; };
 const useSites = () => { const [s, setS] = useState([]); useEffect(() => { api.get("/sites").then((r) => setS(r.data)).catch(() => {}); }, []); return s; };
-const Sel = ({ value, onChange, opts, empty, testid, optional }) => {
+const Sel = ({ value, onChange, opts, empty, testid, optional, noOther }) => {
   const known = !value || opts.some(([k]) => k === value);
   const [other, setOther] = useState(!known);
   return (
     <div className="space-y-2">
-      {empty && <span className="block text-[13px] font-semibold">{empty}{!optional && <span className="req-tag">Required</span>}</span>}
       <select className={inputCls} required={!optional} value={other ? "__other" : value} onChange={(e) => { if (e.target.value === "__other") { setOther(true); onChange(""); } else { setOther(false); onChange(e.target.value); } }} data-testid={testid}>
-        {empty && <option value="">{empty}</option>}{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="__other">Other</option>
+        {empty && <option value="">{empty}</option>}{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}{!noOther && <option value="__other">Other</option>}
       </select>
       {other && <input className={inputCls} required={!optional} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Type the other option" data-testid={testid ? `${testid}-other` : undefined} />}
     </div>
@@ -102,9 +101,9 @@ export function InjuryCases() {
   const [f, setF] = useState({ worker_id: "", injury_date: "", mechanism: "", body_location: "", diagnosis: "", jurisdiction: "", insurer: "", claim_number: "" });
   const workers = useWorkers();
   const pol = usePolicy();
-  const [incs, setIncs] = useState([]);
-  useEffect(() => { api.get("/injury-rules").then((r) => setRules(r.data)); api.get("/incidents").then((r) => setIncs(r.data)).catch(() => {}); }, []);
-  const create = () => api.post("/injury-cases", f).then((r) => { setOpen(false); setCur(r.data.case_id); load(); }).catch(fail("Case not created"));
+  const [incs, setIncs] = useState(null);
+  useEffect(() => { api.get("/injury-rules").then((r) => setRules(r.data)); api.get("/injury-cases/incident-options").then((r) => setIncs(r.data)).catch(() => {}); }, []);
+  const create = () => (!f.body_location ? Promise.reject({ response: { data: { detail: "Choose the body location" } } }) : api.post("/injury-cases", f)).then((r) => { setOpen(false); setCur(r.data.case_id); load(); }).catch(fail("Case not created"));
   return (
     <div data-testid="injury-page">
       <PageHeader title="Injury And Return To Work" context="One case file per injury. Certificates carry structured restrictions that block unsafe assignments, and medical detail stays with the case owner." action={pol.can_edit && <Button onClick={() => setOpen(true)} data-testid="case-new">Open A Case</Button>} />
@@ -112,17 +111,20 @@ export function InjuryCases() {
         <ul className="space-y-3">{d?.cases.map((c) => <li key={c.case_id}><button type="button" onClick={() => setCur(c.case_id)} className="w-full text-left surface-card p-4 flex gap-3 hover:border-brand-300" data-testid={`case-${c.case_id}`}><span className="font-semibold">{c.worker_name}</span><span className="text-ink-muted text-[13px]">{fmtDate(c.injury_date)} · {c.jurisdiction} · owner {c.case_owner_name}</span><span className="ml-auto capitalize text-[13px]">{c.status.replace(/_/g, " ")}</span></button></li>)}
           {d?.cases.length === 0 && <li className="text-ink-muted">No injury cases.</li>}</ul>)}
       <Dialog open={open} onOpenChange={setOpen}><DialogContent className="bg-surface" data-testid="case-dialog"><DialogHeader><DialogTitle>Open An Injury Case</DialogTitle></DialogHeader>
-        <Field label="Link to an existing incident" hint="Pulls the date, worker, mechanism and body location from the incident."><Sel value={f.incident_id || ""} onChange={(v) => {
-          const inc = incs.find((i) => i.incident_id === v) || {};
-          const w = workers.find((x) => (inc.workers_involved || []).includes(x.worker_id));
-          setF({ ...f, incident_id: v, worker_id: w?.worker_id || f.worker_id, injury_date: (inc.occurred_at || inc.created_at || "").slice(0, 10) || f.injury_date,
-            mechanism: inc.mechanism || inc.title || f.mechanism, body_location: inc.body_part || inc.body_location || f.body_location, jurisdiction: inc.state || f.jurisdiction });
-        }} empty="No linked incident" opts={incs.map((i) => [i.incident_id, `${i.title} (${(i.occurred_at || i.created_at || "").slice(0, 10).split("-").reverse().join("/")})`])} testid="case-incident" /></Field>
+        <Field label="Link to an existing incident" hint="Optional. Choosing one fills in the date, injured worker, state, mechanism and body location."><Sel optional value={f.incident_id || ""} onChange={(v) => {
+          const inc = (incs?.incidents || []).find((i) => i.incident_id === v) || {};
+          const names = (inc.people || []).map((n) => n.toLowerCase());
+          const w = workers.find((x) => names.includes((x.name || "").toLowerCase()));
+          setF({ ...f, incident_id: v, worker_id: w?.worker_id || f.worker_id, injury_date: inc.date || f.injury_date, jurisdiction: inc.state || f.jurisdiction,
+            mechanism: inc.mechanism || f.mechanism, body_location: inc.body_location || f.body_location, diagnosis: f.diagnosis || inc.nature || "" });
+        }} noOther empty="Not linked to an incident" opts={(incs?.incidents || []).map((i) => [i.incident_id, `${i.reference} · ${i.title} (${(i.date || "").split("-").reverse().join("/")})`])} testid="case-incident" /></Field>
         <Field label="Injured worker" required><Sel value={f.worker_id} onChange={(v) => setF({ ...f, worker_id: v })} empty="Choose" opts={workers.map((w) => [w.worker_id, w.name])} testid="case-worker" /></Field>
         <div className="grid grid-cols-2 gap-3"><Field label="Date of injury" required><DateInput className={inputCls} value={f.injury_date} onChange={(e) => setF({ ...f, injury_date: e.target.value })} data-testid="case-date" /></Field>
           <Field label="State of employment" required><Sel value={f.jurisdiction} onChange={(v) => setF({ ...f, jurisdiction: v })} empty="Choose" opts={Object.keys(rules?.rules || {}).map((k) => [k, k])} testid="case-state" /></Field></div>
-        <Field label="Mechanism" required><input className={inputCls} value={f.mechanism} onChange={(e) => setF({ ...f, mechanism: e.target.value })} data-testid="case-mechanism" /></Field>
-        <Field label="Body location"><input className={inputCls} value={f.body_location} onChange={(e) => setF({ ...f, body_location: e.target.value })} /></Field>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Mechanism of injury" required hint="How the injury happened (TOOCS)."><Sel value={f.mechanism} onChange={(v) => setF({ ...f, mechanism: v })} empty="Choose the mechanism" opts={(incs?.mechanisms || []).map((m) => [m, m])} testid="case-mechanism" /></Field>
+          <Field label="Body location" required hint="Part of the body injured (TOOCS)."><Sel value={f.body_location} onChange={(v) => setF({ ...f, body_location: v })} empty="Choose the body location" opts={(incs?.body_locations || []).map((m) => [m, m])} testid="case-body-location" /></Field>
+        </div>
         <Field label="Diagnosis" hint="Visible only to the case owner and the injury management group."><input className={inputCls} value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} data-testid="case-diagnosis" /></Field>
         <Button onClick={create} data-testid="case-save">Open Case</Button></DialogContent></Dialog>
     </div>

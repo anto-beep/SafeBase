@@ -45,6 +45,34 @@ def _failing_controls(review: dict) -> list[dict]:
             out.append(c)
     return out
 
+
+def _review_scope(current_user) -> dict:
+    """Risk reviews are shared across the business so nominated approvers can see them."""
+    from data_isolation import account_id_for
+    return {"$or": [{"account_id": account_id_for(current_user)}, {"user_id": current_user.user_id}]}
+
+
+APPROVER_GROUPS = ("owner", "safety_manager", "site_manager")
+REVIEW_REQUIRED = [("risk_id", "Risk to review"), ("reasons", "Reasons for review"), ("target_completion_date", "Target completion date"),
+                   ("assigned_to", "Assigned to"), ("approver", "Approver"), ("risk_nature_changed", "Nature of risk changed"), ("work_changed", "Work changed"),
+                   ("updated_likelihood", "Updated likelihood"), ("updated_consequence", "Updated consequence"), ("summary", "Summary of findings"), ("conclusion", "Conclusion")]
+
+
+def review_missing(r: dict) -> list:
+    miss = [label for k, label in REVIEW_REQUIRED if not r.get(k)]
+    if r.get("risk_nature_changed") == "yes" and not (r.get("risk_change_description") or "").strip():
+        miss.append("Describe what changed")
+    for i, c in enumerate(r.get("control_reviews") or []):
+        if not (c.get("evidence_text") or "").strip():
+            miss.append(f"Evidence for control {i + 1}")
+    return miss
+
+
+def _approver_ok(user_doc: dict) -> bool:
+    from types import SimpleNamespace
+    from policy import group_of
+    return group_of(SimpleNamespace(**{k: user_doc.get(k) for k in ("policy_group", "role_variant")})) in APPROVER_GROUPS
+
 HRCW_CATEGORIES = [
     "Risk of a person falling more than 2 metres",
     "Work on a telecommunications tower",
@@ -838,6 +866,10 @@ def register_library_routes(app_db, get_current_user):
             return "low"
 
         story: list = []
+        from branding import get_logo, logo_flowable
+        from data_isolation import account_id_for as _acct
+        story.append(logo_flowable(await get_logo(app_db, _acct(current_user))))
+        story.append(Spacer(1, 6))
 
         # --- HEADER ---
         story.append(Paragraph("RISK AUDIT PACK", eyebrow))
@@ -1175,7 +1207,7 @@ def register_library_routes(app_db, get_current_user):
 
     @risk_router.get("/risk-reviews/summary")
     async def reviews_summary(current_user=Depends(get_current_user)):
-        rows = await app_db.risk_reviews.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+        rows = await app_db.risk_reviews.find(_review_scope(current_user), {"_id": 0}).to_list(5000)
         now = datetime.now(timezone.utc)
         overdue = due = completed_ytd = 0
         completion_days = []
@@ -1207,27 +1239,34 @@ def register_library_routes(app_db, get_current_user):
 
     @risk_router.get("/risk-reviews")
     async def list_reviews(current_user=Depends(get_current_user)):
-        rows = await app_db.risk_reviews.find({"user_id": current_user.user_id}, {"_id": 0}).sort("created_at", -1).to_list(2000)
+        rows = await app_db.risk_reviews.find({**_review_scope(current_user), "deleted_at": None}, {"_id": 0}).sort("updated_at", -1).to_list(2000)
         return rows
 
     @risk_router.get("/risk-reviews/{review_id}")
     async def get_review(review_id: str, current_user=Depends(get_current_user)):
-        r = await app_db.risk_reviews.find_one({"review_id": review_id, "user_id": current_user.user_id}, {"_id": 0})
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0})
         if not r:
             raise HTTPException(404, "not found")
+        ap = r.get("approver") or {}
+        from policy import group_of
+        r["can_approve"] = r.get("status") == "pending_approval" and (ap.get("user_id") == current_user.user_id or group_of(current_user) == "owner")
         return r
 
     @risk_router.post("/risk-reviews")
     async def create_review(body: dict, current_user=Depends(get_current_user)):
         if not body.get("risk_id"):
             raise HTTPException(400, "risk_id required")
-        risk = await app_db.risks.find_one({"risk_id": body["risk_id"], "user_id": current_user.user_id}, {"_id": 0})
+        risk = await app_db.risks.find_one({"risk_id": body["risk_id"], **_review_scope(current_user)}, {"_id": 0})
         if not risk:
             raise HTTPException(404, "risk not found")
+        from data_isolation import account_id_for
         now = datetime.now(timezone.utc).isoformat()
         target = body.get("target_completion_date") or (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()
         doc = {
             "user_id": current_user.user_id,
+            "account_id": account_id_for(current_user),
+            "created_by_name": current_user.name,
+            "approver": body.get("approver"),
             "review_id": f"RR-{uuid.uuid4().hex[:8].upper()}",
             "risk_id": body["risk_id"],
             "risk_title": risk.get("title"),
@@ -1263,14 +1302,16 @@ def register_library_routes(app_db, get_current_user):
 
     @risk_router.patch("/risk-reviews/{review_id}")
     async def update_review(review_id: str, body: dict, current_user=Depends(get_current_user)):
-        body.pop("_id", None); body.pop("user_id", None); body.pop("review_id", None)
-        body["updated_at"] = datetime.now(timezone.utc).isoformat()
-        res = await app_db.risk_reviews.update_one(
-            {"review_id": review_id, "user_id": current_user.user_id}, {"$set": body}
-        )
-        if res.matched_count == 0:
+        for k in ("_id", "user_id", "review_id", "account_id", "status", "submitted_at", "approved_at", "approved_by", "can_approve"):
+            body.pop(k, None)
+        cur = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0, "status": 1})
+        if not cur:
             raise HTTPException(404, "not found")
-        r = await app_db.risk_reviews.find_one({"review_id": review_id, "user_id": current_user.user_id}, {"_id": 0})
+        if cur.get("status") in ("approved", "rejected", "pending_approval"):
+            raise HTTPException(409, "This review has been submitted and can no longer be edited")
+        body["updated_at"] = datetime.now(timezone.utc).isoformat()
+        await app_db.risk_reviews.update_one({"review_id": review_id, **_review_scope(current_user)}, {"$set": body})
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0})
         return r
 
     @risk_router.post("/risk-reviews/{review_id}/accept-remediation")
@@ -1285,7 +1326,7 @@ def register_library_routes(app_db, get_current_user):
         Body shape for CAPA: {"capa_items": [{description, action_type, assigned_to, due_date, priority, linked_control_id?}, ...]}
         """
         review = await app_db.risk_reviews.find_one(
-            {"review_id": review_id, "user_id": current_user.user_id}, {"_id": 0}
+            {"review_id": review_id, **_review_scope(current_user)}, {"_id": 0}
         )
         if not review:
             raise HTTPException(404, "review not found")
@@ -1402,7 +1443,7 @@ def register_library_routes(app_db, get_current_user):
             **created,
         })
         await app_db.risk_reviews.update_one(
-            {"review_id": review_id, "user_id": current_user.user_id},
+            {"review_id": review_id, **_review_scope(current_user)},
             {"$set": {"remediation": remediation, "updated_at": now}},
         )
 
@@ -1415,7 +1456,7 @@ def register_library_routes(app_db, get_current_user):
                 "new": _json.dumps({k: v for k, v in created.items() if k.endswith("_id")}),
             }
             await app_db.risks.update_one(
-                {"risk_id": review["risk_id"], "user_id": current_user.user_id},
+                {"risk_id": review["risk_id"], **_review_scope(current_user)},
                 {"$push": {"audit_log": risk_audit}, "$set": {"updated_at": now}},
             )
 
@@ -1469,12 +1510,20 @@ def register_library_routes(app_db, get_current_user):
     @risk_router.post("/risk-reviews/{review_id}/submit")
     async def submit_review(review_id: str, current_user=Depends(get_current_user)):
         now = datetime.now(timezone.utc).isoformat()
-        res = await app_db.risk_reviews.update_one(
-            {"review_id": review_id, "user_id": current_user.user_id},
-            {"$set": {"status": "pending_approval", "submitted_at": now, "updated_at": now}},
-        )
-        if res.matched_count == 0:
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0})
+        if not r:
             raise HTTPException(404, "not found")
+        miss = review_missing(r)
+        if miss:
+            raise HTTPException(400, f"Complete the required fields: {', '.join(miss)}")
+        from data_isolation import account_id_for
+        ap = await app_db.users.find_one({"user_id": (r.get("approver") or {}).get("user_id")}, {"_id": 0})
+        if not ap or (ap.get("account_id") or ap.get("user_id")) != account_id_for(current_user) or not _approver_ok(ap):
+            raise HTTPException(400, "Choose an Owner, Admin or Manager in your business as the approver")
+        await app_db.risk_reviews.update_one({"review_id": review_id}, {"$set": {"status": "pending_approval", "submitted_at": now, "submitted_by_name": current_user.name, "updated_at": now}})
+        await app_db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": ap["user_id"], "tone": "task", "tag": "Risk review", "type": "risk_review_approval",
+                                               "title": f"Approve risk review: {r.get('title')}", "body": f"{current_user.name} nominated you to approve this review.",
+                                               "link": f"/dashboard/risk-register/reviews/{review_id}", "read": False, "created_at": now})
         return {"submitted": True}
 
     @risk_router.post("/risk-reviews/{review_id}/approve")
@@ -1482,9 +1531,14 @@ def register_library_routes(app_db, get_current_user):
         body = body or {}
         decision = body.get("decision", "approve")  # approve | request_changes | reject
         now = datetime.now(timezone.utc).isoformat()
-        r = await app_db.risk_reviews.find_one({"review_id": review_id, "user_id": current_user.user_id})
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)})
         if not r:
             raise HTTPException(404, "not found")
+        from policy import group_of
+        if r.get("status") != "pending_approval":
+            raise HTTPException(409, "This review is not waiting for approval")
+        if (r.get("approver") or {}).get("user_id") != current_user.user_id and group_of(current_user) != "owner":
+            raise HTTPException(403, "Only the nominated approver or an Owner can decide this review")
         if decision == "approve":
             # Write updated likelihood/consequence back onto the risk record
             updates = {
@@ -1494,8 +1548,8 @@ def register_library_routes(app_db, get_current_user):
                 "approver_comment": body.get("comment", ""),
                 "updated_at": now,
             }
-            await app_db.risk_reviews.update_one({"review_id": review_id, "user_id": current_user.user_id}, {"$set": updates})
-            risk = await app_db.risks.find_one({"risk_id": r["risk_id"], "user_id": current_user.user_id})
+            await app_db.risk_reviews.update_one({"review_id": review_id}, {"$set": updates})
+            risk = await app_db.risks.find_one({"risk_id": r["risk_id"], **_review_scope(current_user)})
             if risk:
                 ul = r.get("updated_likelihood") or risk.get("residual_likelihood")
                 uc = r.get("updated_consequence") or risk.get("residual_consequence")
@@ -1516,18 +1570,18 @@ def register_library_routes(app_db, get_current_user):
                 })
                 rmerged.pop("_id", None)
                 await app_db.risks.update_one(
-                    {"risk_id": r["risk_id"], "user_id": current_user.user_id}, {"$set": rmerged}
+                    {"risk_id": r["risk_id"], **_review_scope(current_user)}, {"$set": rmerged}
                 )
             return {"approved": True}
         elif decision == "request_changes":
             await app_db.risk_reviews.update_one(
-                {"review_id": review_id, "user_id": current_user.user_id},
+                {"review_id": review_id},
                 {"$set": {"status": "in_progress", "approver_comment": body.get("comment", ""), "updated_at": now}},
             )
             return {"changes_requested": True}
         else:  # reject
             await app_db.risk_reviews.update_one(
-                {"review_id": review_id, "user_id": current_user.user_id},
+                {"review_id": review_id},
                 {"$set": {"status": "rejected", "approver_comment": body.get("comment", ""), "updated_at": now}},
             )
             return {"rejected": True}

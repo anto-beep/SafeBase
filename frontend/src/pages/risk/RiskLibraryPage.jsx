@@ -46,7 +46,7 @@ function ItemForm({ kind, cfg, item, parents, onDone, onCancel }) {
     } catch (e) { toast.error(errText(e, "Not saved")); } finally { setBusy(false); }
   };
   return (
-    <section className="surface-card p-6 space-y-4 border-2 border-brand-200" data-testid="risk-lib-form">
+    <section ref={(el) => el && !el.dataset.sc && (el.dataset.sc = "1", el.scrollIntoView({ behavior: "smooth", block: "start" }))} className="surface-card p-6 space-y-4 border-2 border-brand-200 scroll-mt-24" data-testid="risk-lib-form">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-[22px] font-semibold">{item?.id ? `Edit ${cfg.one}` : `Add a ${cfg.one}`}</h2>
         <button type="button" onClick={onCancel} aria-label="Close" className="h-9 w-9 grid place-items-center rounded-md hover:bg-surface-sunken" data-testid="risk-lib-cancel-x"><X size={18} /></button>
@@ -146,7 +146,7 @@ export default function RiskLibraryPage() {
 
       {review && <ControlReview review={review} />}
 
-      {editing && <ItemForm kind={kind} cfg={cfg} item={editing} parents={parents} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />}
+      {editing && <ItemForm key={editing.id || "new"} kind={kind} cfg={cfg} item={editing} parents={parents} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />}
 
       {chart.length > 0 && (
         <section className="surface-card p-6 bg-surface-sunken/40" data-testid="risk-lib-chart">

@@ -54,6 +54,7 @@ def register_people_picker_routes(api_router: APIRouter, *, db,
         q: Optional[str] = Query(None),
         include_me: bool = Query(True),
         limit: int = Query(20, ge=1, le=100),
+        approvers: bool = Query(False),
         current_user=Depends(get_current_user_dep),
     ):
         account_id = account_id_for_fn(current_user)
@@ -93,6 +94,14 @@ def register_people_picker_routes(api_router: APIRouter, *, db,
             })
             if email:
                 seen_emails.add(email)
+
+        if approvers:
+            from types import SimpleNamespace
+            from policy import group_of
+            ok = {u.get("user_id") for u in users if group_of(SimpleNamespace(policy_group=u.get("policy_group"), role_variant=u.get("role_variant"))) in ("owner", "safety_manager", "site_manager")}
+            rows = [r for r in rows if r["user_id"] in ok]
+            workers = []
+            include_me = include_me and group_of(current_user) in ("owner", "safety_manager", "site_manager")
 
         # 2) Workers — dedupe by email if a user already exists with that email
         for w in workers:

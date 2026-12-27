@@ -1,3 +1,4 @@
+import PersonField from "@/components/PersonField";
 import { useState, useEffect } from "react";
 import Attachments from "@/components/Attachments";
 import { useNavigate } from "react-router-dom";
@@ -33,7 +34,7 @@ export default function SubmitIncident() {
   const [workers, setWorkers] = useState([]);
   const [people, setPeople] = useState([]);
   const [privacy, setPrivacy] = useState({ anonymous: false, notify_choice: "manager", restricted_to: [] });
-  const [draftId, setDraftId] = useState(() => new URLSearchParams(window.location.search).get("draft"));
+  const [draftId, setDraftId] = useState(() => new URLSearchParams(window.location.search).get("draft") || new URLSearchParams(window.location.search).get("resume_draft"));
   const [sites, setSites] = useState([]);
   const [sub, setSub] = useState({
     involved_type: "", // me / other / property / near_miss
@@ -401,7 +402,7 @@ export default function SubmitIncident() {
                 </div>
                 <div className="md:col-span-2">
                   <Label className="label-eyebrow">First aider (optional)</Label>
-                  <Input value={sub.first_aider} onChange={(e) => patch("first_aider", e.target.value)} className="mt-1 h-11 rounded-md border-border-strong" />
+                  <div className="mt-1"><PersonField value={sub.first_aider} onChange={(v) => patch("first_aider", v)} testId="sub-first-aider" required={false} /></div>
                 </div>
                 <Textarea rows={3} placeholder="Additional treatment notes" value={sub.treatment_notes} onChange={(e) => patch("treatment_notes", e.target.value)} className="md:col-span-2 rounded-md border-border-strong" />
               </div>

@@ -44,7 +44,7 @@ function Outcome({ d, onConfirm }) {
   );
 }
 
-export function NotifiableTriage({ incidentId, defaultState }) {
+export function NotifiableTriage({ incidentId, defaultState, onConfirmed }) {
   const [state, setState] = useState(defaultState || "NSW");
   const [qs, setQs] = useState(null);
   const [a, setA] = useState({ serious: [], dangerous: [] });
@@ -53,7 +53,7 @@ export function NotifiableTriage({ incidentId, defaultState }) {
   useEffect(() => { api.get("/triage/questions", { params: { state } }).then((r) => setQs(r.data)).catch(() => {}); }, [state]);
   useEffect(() => { load(); }, [incidentId]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = () => api.post(`/incidents/${incidentId}/triage`, { state, answers: a }).then(() => { toast.success("Outcome recorded. Confirm it below."); load(); }).catch((e) => toast.error(err(e, "Could not run the check")));
-  const confirm = (d, name) => api.post(`/incidents/${incidentId}/triage/${d.determination_id}/confirm`, { confirmed_name: name }).then(() => { toast.success("Determination confirmed and actions created"); load(); }).catch((e) => toast.error(err(e, "Not confirmed")));
+  const confirm = (d, name) => api.post(`/incidents/${incidentId}/triage/${d.determination_id}/confirm`, { confirmed_name: name }).then(() => { toast.success("Determination confirmed and actions created"); load(); onConfirmed?.(); }).catch((e) => toast.error(err(e, "Not confirmed")));
   const toggle = (k, v) => setA((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   return (
     <div className="space-y-5" data-testid="notifiable-triage">
@@ -67,7 +67,7 @@ export function NotifiableTriage({ incidentId, defaultState }) {
           <ol className="mt-4 space-y-4">
             {qs.questions.filter((q) => !q.show_if || a[q.show_if]?.length).map((q, i) => (
               <li key={q.key} data-testid={`triage-q-${q.key}`}>
-                <p className="font-semibold text-[15px]">{i + 1}. {q.text}</p>
+                <p className="font-semibold text-[15px]">{i + 1}. {q.text}{q.type === "yesno" ? <span className="req-tag ml-1">Required</span> : <span className="ml-1 text-[13px] font-normal text-ink-secondary">(tick any that apply)</span>}</p>
                 <div className="mt-2">
                   {q.type === "yesno" ? <YesNo value={a[q.key]} onChange={(v) => setA((x) => ({ ...x, [q.key]: v }))} testid={`triage-${q.key}`} /> : (
                     <div className="grid md:grid-cols-2 gap-1.5">{q.options.map((o, j) => (
@@ -89,12 +89,12 @@ export function NotifiableTriage({ incidentId, defaultState }) {
   );
 }
 
-export function FailedControls({ incidentId }) {
+export function FailedControls({ incidentId, onSaved }) {
   const [d, setD] = useState(null);
   const [f, setF] = useState(null);
   const load = () => api.get(`/incidents/${incidentId}/controls`).then((r) => setD(r.data)).catch(() => setD({ risks: [], failures: [], modes: {} }));
   useEffect(() => { load(); }, [incidentId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = () => api.post(`/incidents/${incidentId}/control-failures`, f).then(() => { toast.success("Failed control recorded and a corrective action raised"); setF(null); load(); }).catch((e) => toast.error(err(e, "Not saved")));
+  const save = () => api.post(`/incidents/${incidentId}/control-failures`, f).then(() => { toast.success("Failed control recorded and a corrective action raised"); setF(null); load(); onSaved?.(); }).catch((e) => toast.error(err(e, "Not saved")));
   if (!d) return null;
   return (
     <div className="space-y-5" data-testid="failed-controls">

@@ -12,20 +12,41 @@ import { NotifiableTriage, FailedControls } from "@/components/incident/Incident
 
 const days = (a, b) => (a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000)) : null);
 
-function Stepper({ stages, sel, onPick }) {
+// Workflow stages plus the investigation checks and records, all as numbered steps so nothing is hidden.
+function buildSteps(ws) {
+  const by = Object.fromEntries(ws.stages.map((x) => [x.key, x]));
+  const out = [];
+  ws.stages.forEach((st) => {
+    out.push({ ...st, kind: "stage", hint: st.key === "lodgement" ? "Reporter" : "Investigator" });
+    if (st.key === "triage") out.push({ key: "notifiable", label: "Notifiable Check", kind: "check", done: ws.checks?.notifiable?.done, open: by.triage?.done, after: "Triage", hint: "Investigator" });
+    if (st.key === "manager_response") out.push({ key: "controls", label: "Failed Controls", kind: "check", done: ws.checks?.controls?.done, open: by.manager_response?.done, after: "Manager Response", hint: "Investigator" });
+  });
+  out.push({ key: "files", label: "Files and Photos", kind: "record", hint: "Anyone" }, { key: "history", label: "History", kind: "record", hint: "Anyone" });
+  return out;
+}
+
+function Stepper({ steps, sel, onPick }) {
   return (
-    <ol className="flex flex-wrap items-center gap-y-2 px-5 py-3 border-b border-border-subtle bg-surface" data-testid="incident-stepper">
-      {stages.map((s, i) => (
-        <li key={s.key} className="flex items-center">
-          <button type="button" onClick={() => onPick(s.key)} aria-current={sel === s.key ? "step" : undefined}
-            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[14px] font-semibold transition-colors ${sel === s.key ? "bg-brand-800 text-white" : "hover:bg-brand-50"}`} data-testid={`stage-${s.key}`}>
-            {s.done ? <CheckCircle size={18} weight="fill" className={sel === s.key ? "text-white" : "text-success"} aria-hidden="true" /> : s.current ? <Clock size={18} weight="bold" aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}
-            {s.label}<span className="sr-only">{s.done ? " (complete)" : s.current ? " (current)" : ""}</span>
-          </button>
-          {i < stages.length - 1 && <span className="w-6 md:w-10 h-px bg-border-strong mx-1" aria-hidden="true" />}
-        </li>
-      ))}
-    </ol>
+    <nav aria-label="Incident steps" className="px-3 md:px-5 py-3 border-b border-border-subtle bg-surface" data-testid="incident-stepper">
+      <ol className="flex gap-2 overflow-x-auto pb-1">
+        {steps.map((s, i) => {
+          const on = sel === s.key;
+          const status = s.kind === "record" ? "Open any time" : s.done ? "Complete" : (s.current || (s.kind === "check" && s.open)) ? "To do now" : "Not started";
+          return (
+            <li key={s.key} className="shrink-0">
+              <button type="button" onClick={() => onPick(s.key)} aria-current={on ? "step" : undefined}
+                className={`min-h-[56px] pl-2 pr-3 rounded-lg border-2 flex items-center gap-2 text-left transition-colors ${on ? "border-brand-800 bg-brand-50" : "border-border hover:border-border-strong"}`} data-testid={`stage-${s.key}`}>
+                <span className={`w-8 h-8 shrink-0 rounded-full grid place-items-center text-[14px] font-bold ${s.done ? "bg-emerald-600 text-white" : on ? "bg-brand-800 text-white" : status === "To do now" ? "bg-amber-400 text-ink" : "bg-surface-sunken text-ink"}`}>{s.done ? <CheckCircle size={18} weight="fill" aria-hidden="true" /> : i + 1}</span>
+                <span>
+                  <span className="block text-[14px] font-semibold leading-tight whitespace-nowrap">{s.label}</span>
+                  <span className={`block text-[12px] whitespace-nowrap ${s.done ? "text-emerald-700" : status === "To do now" ? "text-warning font-semibold" : "text-ink-secondary"}`}>{status} · {s.hint}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
@@ -75,6 +96,23 @@ function Lifecycle({ inc }) {
   );
 }
 
+function CheckStep({ step, ws, incidentId, onDone, next }) {
+  const c = ws.checks?.[step.key] || {};
+  if (!step.open) return <p className="m-6 rounded-lg bg-surface-sunken p-4" data-testid="stage-locked">{step.label} opens once {step.after} is submitted.</p>;
+  if (!ws.can_respond) return <p className="m-6 rounded-lg bg-surface-sunken p-4" data-testid="stage-waiting">{step.label} is completed by the person investigating this incident.</p>;
+  const noneFailed = () => api.post(`/incident-workflow/${incidentId}/controls-reviewed`).then(() => { toast.success("Recorded: no controls failed"); onDone(); });
+  return (
+    <div className="p-5 md:p-7 space-y-4" data-testid={`check-${step.key}`}>
+      <div className={`rounded-xl border-2 p-4 ${c.done ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"}`} data-testid={`check-${step.key}-status`}>
+        <p className="font-semibold">{c.done ? `${step.label} complete${c.by ? ` · ${c.by}` : ""}` : step.key === "notifiable" ? "Required: run the check and confirm the outcome before Manager Response can be submitted." : "Required: mark any failed controls, or confirm none failed, before WHS Response can be submitted."}</p>
+      </div>
+      {step.key === "notifiable" ? <NotifiableTriage incidentId={incidentId} defaultState={ws.incident?.state || ws.incident?.submission?.state} onConfirmed={onDone} /> : <FailedControls incidentId={incidentId} onSaved={onDone} />}
+      {step.key === "controls" && !c.failures && <button type="button" onClick={noneFailed} className="h-11 px-4 rounded-md border-2 border-border-strong font-semibold" data-testid="controls-none-failed">No Controls Failed</button>}
+      {c.done && <button type="button" onClick={next} className="h-11 px-5 rounded-md bg-brand-800 text-white font-semibold" data-testid={`check-${step.key}-next`}>Go to the Next Step</button>}
+    </div>
+  );
+}
+
 export default function IncidentWorkspace() {
   const { incident_id } = useParams();
   const { user } = useAuth();
@@ -84,21 +122,23 @@ export default function IncidentWorkspace() {
   const [editing, setEditing] = useState(false);
   const [people, setPeople] = useState([]);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState("workflow");
   const load = () => api.get(`/incident-workflow/${incident_id}/workspace`).then((r) => { setWs(r.data); setSel((s) => s || r.data.current || "lodgement"); }).catch((e) => setErr(e.response?.data?.detail || "Incident not found"));
   useEffect(() => { load(); api.get("/people-directory").then((r) => setPeople(r.data.people)).catch(() => {}); }, [incident_id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ws && sel) { setData(ws.incident.stages_v2?.[sel]?.data || {}); setEditing(false); } }, [sel, ws]);
   if (err) return <p className="text-danger font-semibold" data-testid="incident-ws-error">{err}</p>;
   if (!ws) return <p className="text-ink-secondary">Loading incident…</p>;
   const inc = ws.incident;
+  const steps = buildSteps(ws);
+  const step = steps.find((x) => x.key === sel);
+  const tab = step?.kind === "stage" || !step ? "workflow" : sel;
   const stage = ws.stages.find((s) => s.key === sel);
   const form = ws.forms[sel];
   const done = stage?.done;
   const save = async (complete) => {
     try {
       await api.put(`/incident-workflow/${incident_id}/stage/${sel}`, { data, complete }, { silent: true });
-      toast.success(complete ? `${stage.label} complete` : "Progress saved");
-      if (complete) setSel(null);
+      toast.success(complete ? `${stage.label} submitted` : "Progress saved");
+      if (complete) { const nx = steps[steps.findIndex((x) => x.key === sel) + 1]; setSel(nx && nx.kind !== "record" ? nx.key : null); }
       load();
     } catch (e) { toast.error(e.response?.data?.detail || "Could not save"); }
   };
@@ -114,15 +154,12 @@ export default function IncidentWorkspace() {
             <p className="text-[14px] text-brand-100 mt-1"><span className="font-mono font-semibold">{inc.reference}</span> · Reported by {inc.created_by_name || "Unknown"} · {fmtDateTime(inc.created_at)}</p>
           </div>
         </header>
-        <Stepper stages={ws.stages} sel={sel} onPick={(k) => { setSel(k); setTab("workflow"); }} />
+        <Stepper steps={steps} sel={sel} onPick={setSel} />
         <div className="flex flex-wrap gap-2 px-5 py-2.5 border-b border-border-subtle">{tags.map(([l, I]) => <span key={l} className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border-strong text-[12.5px] font-semibold">{I && <I size={13} aria-hidden="true" />}{l}</span>)}
-          <div className="ml-auto flex gap-1" role="tablist">{[["workflow", "Workflow"], ["notifiable", "Notifiable Check"], ["controls", "Failed Controls"], ["files", "Files"], ["history", "History"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-8 px-3 rounded-md text-[13.5px] font-semibold ${tab === k ? "bg-brand-50 text-brand-800 border border-brand-200" : "text-ink-secondary"}`} data-testid={`incident-tab-${k}`}>{l}</button>)}
-            <Link to={`/dashboard/incidents/${incident_id}/classic`} className="h-8 px-3 rounded-md text-[13.5px] font-semibold text-ink-secondary inline-flex items-center" data-testid="incident-ws-classic">Classic view</Link></div>
         </div>
         {tab === "files" && <div className="p-6"><Attachments recordType="incident" recordId={incident_id} label="All photos and files on this incident" testid="incident-ws-files" /></div>}
-        {tab === "history" && <div className="p-6"><RecordHistoryLog type="incident" id={incident_id} /></div>}
-        {tab === "notifiable" && <div className="p-6"><NotifiableTriage incidentId={incident_id} defaultState={ws?.incident?.state || ws?.incident?.site_state} /></div>}
-        {tab === "controls" && <div className="p-6"><FailedControls incidentId={incident_id} /></div>}
+        {tab === "history" && <div className="p-6 space-y-3"><RecordHistoryLog type="incident" id={incident_id} /><Link to={`/dashboard/incidents/${incident_id}/classic`} className="inline-flex h-10 px-4 items-center rounded-md border border-border-strong font-semibold" data-testid="incident-ws-classic">Open the Full Incident Record</Link></div>}
+        {(tab === "notifiable" || tab === "controls") && <CheckStep step={step} ws={ws} incidentId={incident_id} onDone={load} next={() => setSel(steps[steps.findIndex((x) => x.key === sel) + 1]?.key)} />}
         {tab === "workflow" && (
           <div className="grid lg:grid-cols-[220px_1fr]">
             <nav className="hidden lg:block border-r border-border-subtle p-4" aria-label="Sections">
@@ -144,7 +181,7 @@ export default function IncidentWorkspace() {
                   {sel === "close_out" && <Lifecycle inc={inc} />}
                   <div className="sticky bottom-0 bg-surface/95 py-3 flex flex-wrap gap-2 border-t border-border-subtle">
                     <button type="button" onClick={() => save(false)} className="h-11 px-4 rounded-md border-2 border-border-strong font-semibold inline-flex items-center gap-2" data-testid="stage-save-progress"><FloppyDisk size={18} aria-hidden="true" />Save Progress</button>
-                    <button type="button" onClick={() => save(true)} className="h-11 px-5 rounded-md bg-brand-800 text-white font-semibold" data-testid="stage-complete">Complete {titleCase(stage?.label || "")}</button>
+                    <button type="button" onClick={() => save(true)} className="h-11 px-5 rounded-md bg-brand-800 text-white font-semibold" data-testid="stage-complete">Submit {titleCase(stage?.label || "")}</button>
                   </div>
                 </div>
               ))}

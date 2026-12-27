@@ -188,7 +188,9 @@ async def _run_scheduled(db, sched: dict, sender: str = "SafeBase") -> dict:
     ss = getSampleStyleSheet()
     h1 = ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=18, leading=22, textColor=colors.HexColor("#0A0A0A"))
     small = ParagraphStyle("small", parent=ss["Normal"], fontName="Helvetica", fontSize=9, textColor=colors.HexColor("#374151"))
+    from branding import get_logo, logo_flowable
     story = [
+        logo_flowable(await get_logo(db, sched.get("account_id"))), Spacer(1, 6),
         Paragraph(sched.get("name") or "Compliance report", h1),
         Paragraph(f"Generated {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')} · SafeBase", small),
         Spacer(1, 8),
