@@ -72,8 +72,7 @@ export default function DocumentLibraryHub() {
   return (
     <div className="space-y-6" data-testid="doc-library-hub">
       <div className="border-b-2 border-border-strong pb-4">
-        <div className="label-eyebrow">Documents · document library</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
+<h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
           Generate Any Compliance Document
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">

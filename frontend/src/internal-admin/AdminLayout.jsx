@@ -29,6 +29,7 @@ const NAV_GROUPS = [
   ]},
   { label: "System", items: [
     { to: "/internal-admin/audit-logs", icon: FileText, label: "Audit logs", testid: "admin-nav-audit" },
+    { to: "/internal-admin/security", icon: Flag, label: "Security alerts", testid: "admin-nav-security" },
   ]},
 ];
 

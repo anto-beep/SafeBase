@@ -31,8 +31,7 @@ export default function Notifications() {
     <div className="space-y-6" data-testid="notifications-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Notifications</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Notifications</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Notifications</h1>
           <p className="text-muted-foreground mt-2">Critical alerts, expiries, AI insights and updates across your business.</p>
         </div>
         <Button onClick={markAll} variant="outline" className="btn-sharp border-border-strong h-11" data-testid="notif-mark-all">Mark all as read</Button>

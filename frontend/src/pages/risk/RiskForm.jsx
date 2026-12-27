@@ -392,8 +392,7 @@ export default function RiskForm() {
     <div className="space-y-6" data-testid="risk-form">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6 sticky top-0 bg-background z-10">
         <div>
-          <div className="label-eyebrow">Risk register</div>
-          <h1 className="font-display text-3xl font-semibold mt-1">{editing ? `Edit ${risk_id}` : "Add a new risk"}</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">{editing ? `Edit ${risk_id}` : "Add a new risk"}</h1>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="btn-sharp border-border-strong h-11" onClick={() => save("draft")} disabled={saving} data-testid="save-draft-btn">Save as draft</Button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Link, useParams } from "react-router-dom";
 import { ShieldCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -39,7 +40,7 @@ export function AcceptInvite() {
       {inv && <form onSubmit={go} className="space-y-4">
         <Field label="Email"><input className={inputCls} value={inv.email} disabled /></Field>
         <Field label="Full name" required><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="accept-name" /></Field>
-        <Field label="Password" required><input type="password" className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="accept-password" /><PasswordRules value={f.password || ""} testid="accept-password-rules" /></Field>
+        <Field label="Password" required><PasswordInput className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} data-testid="accept-password" /><PasswordRules value={f.password || ""} testid="accept-password-rules" /></Field>
         <Button type="submit" className="w-full" data-testid="accept-submit">Create Account</Button>
       </form>}
     </PublicShell>

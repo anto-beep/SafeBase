@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
-  GraduationCap, BookOpen, CheckCircle, Lightning, Certificate, X,
+  BookOpen, CheckCircle, Lightning, Certificate, X,
   Warning, Star, Scales,
 } from "@phosphor-icons/react";
 
@@ -100,11 +100,7 @@ export default function Academy() {
 
       {/* Header */}
       <div className="border-b border-border pb-4">
-        <div className="label-eyebrow flex items-center gap-2">
-          <GraduationCap size={14} className="text-warning" />
-          <span>SafeBase Academy · {data.industry}</span>
-        </div>
-        <h1 className="font-display text-4xl font-semibold mt-2">
+<h1 className="font-display text-4xl font-semibold mt-2">
           Industry-specific Awareness Training.
         </h1>
         <p className="text-muted-foreground mt-2">

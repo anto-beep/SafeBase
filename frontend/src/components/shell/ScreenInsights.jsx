@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import { ChartBar, CaretDown, DownloadSimple, FunnelSimple, X } from "@phosphor-icons/react";
@@ -156,10 +156,12 @@ export default function ScreenInsights() {
   const [f, setF] = useState(EMPTY);
   const [data, setData] = useState(null);
   const [showRows, setShowRows] = useState(false);
+  const [chartsHidden, setChartsHidden] = useState(false);
+  const filtersRef = useRef(null);
   const [openRow, setOpenRow] = useState(null);
   const [tick, setTick] = useState(0);
   useEffect(() => { const h = () => setTick((t) => t + 1); window.addEventListener("sb:records-changed", h); return () => window.removeEventListener("sb:records-changed", h); }, []);
-  useEffect(() => { setF(EMPTY); setShowRows(false); }, [pathname]);
+  useEffect(() => { setF(EMPTY); setShowRows(false); setChartsHidden(false); }, [pathname]);
   const [cols, setColsState] = useState([]);
   useEffect(() => { setColsState(JSON.parse(localStorage.getItem(`sb_cols_${key}`) || "[]")); }, [key]);
   const setCols = (c) => { localStorage.setItem(`sb_cols_${key}`, JSON.stringify(c)); setColsState(c); };
@@ -170,7 +172,16 @@ export default function ScreenInsights() {
     return () => clearTimeout(t);
   }, [key, open, params, tick]);
   if (!key) return null;
-  const toggle = () => { localStorage.setItem("sb_insights_open", open ? "0" : "1"); setOpen(!open); };
+  const toggle = () => {
+    if (open && chartsHidden) { setChartsHidden(false); return; }
+    localStorage.setItem("sb_insights_open", open ? "0" : "1"); setOpen(!open); setChartsHidden(false);
+  };
+  const openFilters = () => {
+    if (showRows) { setShowRows(false); setChartsHidden(false); return; }
+    setShowRows(true); setChartsHidden(true);
+    setTimeout(() => { const el = filtersRef.current; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" }); }, 80);
+  };
+  const btn = "h-11 sm:h-9 px-3 rounded-md text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors";
   const set = (p) => { setF((x) => ({ ...x, ...p })); setShowRows(true); };
   const pick = (group, value) => set({ group, group_value: String(value) });
   const filtered = Object.entries(f).some(([k, v]) => v && !(k === "state" && v === "active"));
@@ -180,17 +191,17 @@ export default function ScreenInsights() {
         <span className="w-9 h-9 rounded-lg bg-brand-700 text-white inline-flex items-center justify-center"><ChartBar size={18} weight="fill" aria-hidden="true" /></span>
         <h2 className="sb-section-title font-display">{titleCase(`${data?.label || "Records"} at a Glance`)}</h2>
         {data && <span className="font-mono text-[14px] text-ink-secondary" data-testid="insights-total">{data.total} shown</span>}
-        <div className="ml-auto flex gap-2">
-          {open && <button type="button" onClick={() => setShowRows(!showRows)} className="h-9 px-3 rounded-md border border-border-strong bg-surface text-[14px] font-semibold inline-flex items-center gap-1.5" data-testid="insights-toggle-rows"><FunnelSimple size={16} aria-hidden="true" />{showRows ? "Hide records" : "Filter and find records"}</button>}
-          {open && <button type="button" onClick={() => downloadExport([key], "xlsx", f.state)} className="h-9 px-3 rounded-md border border-border-strong bg-surface text-[14px] font-semibold inline-flex items-center gap-1.5" data-testid="insights-export"><DownloadSimple size={16} aria-hidden="true" />Excel</button>}
-          <button type="button" onClick={toggle} aria-expanded={open} className="h-9 px-3 rounded-md bg-brand-800 text-white text-[14px] font-semibold inline-flex items-center gap-1.5" data-testid="insights-toggle">{open ? "Hide charts" : "Show charts and filters"}<CaretDown size={14} className={open ? "rotate-180" : ""} aria-hidden="true" /></button>
+        <div className="w-full sm:w-auto sm:ml-auto grid grid-cols-2 sm:flex gap-2" data-testid="insights-actions">
+          {open && <button type="button" onClick={openFilters} className={`${btn} col-span-2 sm:col-span-1 border-2 ${showRows ? "border-brand-700 bg-brand-50 text-brand-800" : "border-border-strong bg-surface"}`} data-testid="insights-toggle-rows"><FunnelSimple size={16} aria-hidden="true" />{showRows ? "Hide Records" : "Filter and Find Records"}</button>}
+          {open && <button type="button" onClick={() => downloadExport([key], "xlsx", f.state)} className={`${btn} border-2 border-border-strong bg-surface`} data-testid="insights-export"><DownloadSimple size={16} aria-hidden="true" />Excel</button>}
+          <button type="button" onClick={toggle} aria-expanded={open && !chartsHidden} className={`${btn} bg-brand-800 text-white ${open ? "" : "col-span-2"}`} data-testid="insights-toggle">{open && !chartsHidden ? "Hide Charts" : open ? "Show Charts" : "Show Charts and Filters"}<CaretDown size={14} className={open && !chartsHidden ? "rotate-180" : ""} aria-hidden="true" /></button>
         </div>
       </div>
       {open && data && (
         <div className="mt-4 space-y-4">
-          <Charts data={data} onPick={pick} />
+          {!chartsHidden && <Charts data={data} onPick={pick} />}
           {showRows && (
-            <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+            <div ref={filtersRef} className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3" data-testid="insights-filters">
               <Filters f={f} set={set} data={data} />
               {f.group && <p className="text-[14px]" data-testid="insights-picked">Showing {titleCase(String(f.group_value))} from the chart <button type="button" onClick={() => set({ group: "", group_value: "" })} className="ml-1 inline-flex items-center gap-1 text-brand-700 underline" data-testid="insights-clear-pick"><X size={12} aria-hidden="true" />Clear</button></p>}
               {filtered && <button type="button" onClick={() => setF(EMPTY)} className="text-[14px] text-brand-700 underline" data-testid="insights-reset">Reset filters</button>}

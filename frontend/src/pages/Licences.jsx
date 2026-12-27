@@ -83,8 +83,7 @@ export default function Licences() {
       </Dialog>
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Licences & certifications</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Licence Register</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Licence Register</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Every ticket tracked. Auto-alerts before expiry.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -111,7 +110,7 @@ export default function Licences() {
               <div><Label className="label-eyebrow">Expiry date <span className="req-tag">Required</span></Label><DateInput data-testid="lic-exp" required value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="lic-submit">Add</Button>
+                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="lic-submit">Submit</Button>
               </div>
             </form>
           </DialogContent>

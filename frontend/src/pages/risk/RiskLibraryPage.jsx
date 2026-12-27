@@ -131,8 +131,7 @@ export default function RiskLibraryPage() {
     <div className="space-y-6" data-testid={`risk-lib-${kind}`}>
       <div className="flex items-end justify-between flex-wrap md:flex-nowrap gap-4 border-b-2 border-border-strong pb-5">
         <div className="min-w-0 flex-1">
-          <div className="label-eyebrow">Risk Management</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">{cfg.title}</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">{cfg.title}</h1>
           <p className="text-ink-secondary mt-1">{cfg.desc}</p>
         </div>
         <button type="button" onClick={() => setEditing({})} className="ml-auto shrink-0 h-11 px-5 rounded-md bg-brand text-white font-semibold inline-flex items-center gap-2" data-testid="risk-lib-add"><Plus size={18} weight="bold" />Add {cfg.one}</button>

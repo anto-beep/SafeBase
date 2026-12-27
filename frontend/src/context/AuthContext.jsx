@@ -32,10 +32,19 @@ export function AuthProvider({ children }) {
 
   const loginEmail = async (email, password) => {
     const r = await api.post("/auth/login", { email, password });
+    if (r.data.mfa_required) return { mfa: r.data };
     localStorage.setItem("st_token", r.data.token);
     resetPolicyCache();
     setUserTz(r.data.user?.timezone);
     setUser(r.data.user);
+    return r.data.user;
+  };
+
+  const verifyMfa = async (mfa_token, code) => {
+    const r = await api.post("/auth/mfa/verify", { mfa_token, code });
+    localStorage.setItem("st_token", r.data.token);
+    resetPolicyCache();
+    await checkAuth();
     return r.data.user;
   };
 
@@ -63,7 +72,7 @@ export function AuthProvider({ children }) {
       // instead of reading `token` or `user` truthiness directly so that this
       // contract stays identical across web and mobile.
       isAuthenticated: !!user,
-      loginEmail, registerEmail, logout, setUser, checkAuth,
+      loginEmail, verifyMfa, registerEmail, logout, setUser, checkAuth,
     }}>
       {children}
     </AuthContext.Provider>

@@ -231,8 +231,7 @@ export default function PartnerBranding() {
       <div className="xl:col-span-2 space-y-6">
         <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
           <div>
-            <div className="label-eyebrow">Partner portal · branding</div>
-            <h1 className="font-display text-4xl font-semibold mt-1">White-label Configuration</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">White-label Configuration</h1>
             <p className="text-muted-foreground mt-2 max-w-xl">Configure how your clients experience the platform under your consultancy's brand. Changes take effect immediately for every business in your network.</p>
           </div>
           <Button

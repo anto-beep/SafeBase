@@ -170,7 +170,7 @@ function SimpleListTab({ title, endpoint, columns, formFields, testPrefix }) {
             )}
           </div>
         ))}
-        <Button type="submit" className="w-full text-ink-inverse" style={{ background: TEAL }} data-testid={`${testPrefix}-submit`}>Save</Button>
+        <Button type="submit" className="w-full text-ink-inverse" style={{ background: TEAL }} data-testid={`${testPrefix}-submit`}>Submit</Button>
       </form>
     </div>
   );

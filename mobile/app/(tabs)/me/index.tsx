@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Bell, CaretRight, Gear, SignOut, Tray, UserCircle } from "phosphor-react-native";
@@ -10,6 +11,7 @@ import { fonts } from "@/src/fonts";
 import { statusLabel } from "@/src/format";
 import { useOutbox } from "@/src/outbox";
 import { makeStyles, useTheme } from "@/src/theme";
+import { useTabTop } from "@/src/tab-top";
 
 const LINKS = [
   { label: "Inbox", path: "/dashboard/inbox", Icon: Tray, testID: "me-inbox" },
@@ -24,9 +26,11 @@ export default function Me() {
   const { user, logout } = useAuth();
   const { caps } = useNavKeys();
   const { items, online, flush, remove } = useOutbox();
+  const scroll = useRef<any>(null);
+  useTabTop("me", useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []));
   return (
     <Screen testID="me-screen">
-      <ScrollView contentContainerStyle={s.main}>
+      <ScrollView ref={scroll} contentContainerStyle={s.main} testID="me-scroll">
         <View style={s.profile}>
           <UserCircle size={48} weight="duotone" color={colors.brand} />
           <View style={s.flex}>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ShieldCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -108,7 +109,7 @@ export default function Signup() {
           {step === 3 && <div className="mt-5 space-y-4">
             <label className="block text-[13.5px] font-medium">Full name<span className="req-tag">Required</span><input className={input} value={acct.name} onChange={(e) => setAcct({ ...acct, name: e.target.value })} autoComplete="name" data-testid="signup-name" /></label>
             <label className="block text-[13.5px] font-medium">Work email<span className="req-tag">Required</span><input className={input} type="email" value={acct.email} onChange={(e) => setAcct({ ...acct, email: e.target.value })} autoComplete="email" data-testid="signup-email" /></label>
-            <label className="block text-[13.5px] font-medium">Password<span className="req-tag">Required</span><input className={input} type="password" value={acct.password} onChange={(e) => setAcct({ ...acct, password: e.target.value })} autoComplete="new-password" data-testid="signup-password" /><PasswordRules value={acct.password} testid="signup-password-rules" /></label>
+            <label className="block text-[13.5px] font-medium">Password<span className="req-tag">Required</span><PasswordInput className={input} value={acct.password} onChange={(e) => setAcct({ ...acct, password: e.target.value })} autoComplete="new-password" data-testid="signup-password" /><PasswordRules value={acct.password} testid="signup-password-rules" /></label>
             <label className="block text-[13.5px] font-medium">Your role<span className="req-tag">Required</span><select className={input} value={acct.role} onChange={(e) => setAcct({ ...acct, role: e.target.value })} data-testid="signup-role">{ROLES.map((r) => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</select></label>
           </div>}
           {step === 4 && <div className="mt-5 space-y-4">

@@ -37,7 +37,7 @@ export default function TopHeader({ onSearch }) {
   return (
     <header className="fixed top-0 inset-x-0 z-40 h-14 bg-surface border-b border-border-subtle flex items-center gap-3 px-3 lg:px-4" data-testid="desktop-top-bar">
       <MobileNavDrawer />
-      <span className="sb-app-hide-sm contents"><BrandMark /></span>
+      <BrandMark />
       <button
         type="button"
         onClick={() => setChangeOpen(true)}

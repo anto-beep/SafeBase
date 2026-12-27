@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Platform } from "react-native";
 import { useRouter } from "expo-router";
-import { ChatCircleText, Check, ClipboardText, FileText, GraduationCap, HardHat, IdentificationBadge, ListChecks, MapPin, SignOut, SquaresFour, Wrench } from "phosphor-react-native";
+import { ChatCircleText, Check, ClipboardText, FileText, GraduationCap, IdentificationBadge, ListChecks, MapPin, SignOut, SquaresFour, Wrench } from "phosphor-react-native";
 
 import { api, NetworkError } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { Screen } from "@/src/components/screen";
+import { BrandLogo } from "@/src/components/brand-logo";
 import { toast } from "@/src/components/toast";
 import { Button, Eyebrow, Field } from "@/src/components/ui";
 import { useNavKeys } from "@/src/cache";
 import { fonts } from "@/src/fonts";
 import { newEventId, sendOrQueue } from "@/src/outbox";
 import { makeStyles, useTheme } from "@/src/theme";
+import { useTabTop } from "@/src/tab-top";
 import { storage } from "@/src/utils/storage";
 
 const CACHE_KEY = "sb_cache_worker";
@@ -82,6 +84,8 @@ export default function MobileWorker() {
   const [site, setSite] = useState("");
   const [saving, setSaving] = useState(false);
   const router = useRouter();
+  const scroll = useRef<any>(null);
+  useTabTop("work", useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []));
 
   const load = useCallback(async () => {
     try {
@@ -128,7 +132,7 @@ export default function MobileWorker() {
     <Screen testID="mobile-worker-page">
       <View style={s.header}>
         <View style={s.headLeft}>
-          <View style={s.hat}><HardHat weight="fill" size={18} color={colors.onSurface} /></View>
+          <BrandLogo />
           <View>
             <Eyebrow tone="warning">My SafeBase</Eyebrow>
             <Text style={s.name} testID="mobile-worker-name">{data.name}</Text>
@@ -137,7 +141,7 @@ export default function MobileWorker() {
         <Pressable onPress={logout} style={s.iconBtn} testID="mobile-worker-logout" accessibilityLabel="Log out"><SignOut size={20} color={colors.onSurface} /></Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={s.main} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+      <ScrollView ref={scroll} contentContainerStyle={s.main} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         <Pressable onPress={() => setCheckinOpen(true)} testID="mobile-checkin-btn" style={({ pressed }) => [s.checkin, pressed && s.pressed]}>
           <MapPin size={28} weight="fill" color={colors.onSurface} />
           <Text style={s.checkinTitle}>Check in</Text>
@@ -198,7 +202,7 @@ export default function MobileWorker() {
             <Field label="Site" required value={site} onChangeText={setSite} placeholder="E.g. 42 king st Sydney" testID="mobile-checkin-site" autoFocus />
             <View style={s.modalBtns}>
               <Button variant="outline" title="Cancel" onPress={() => setCheckinOpen(false)} testID="mobile-checkin-cancel" />
-              <Button title="Check in" onPress={doCheckin} loading={saving} testID="mobile-checkin-submit" />
+              <Button title="Submit Check-in" onPress={doCheckin} loading={saving} testID="mobile-checkin-submit" />
             </View>
           </View>
         </KeyboardAvoidingView>

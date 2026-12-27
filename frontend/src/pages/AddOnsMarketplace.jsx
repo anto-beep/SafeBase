@@ -50,8 +50,7 @@ export default function AddOnsMarketplace() {
   return (
     <div className="space-y-8" data-testid="addons-marketplace">
       <div className="border-b border-border pb-4">
-        <div className="label-eyebrow">Settings · Add-ons</div>
-        <h1 className="font-display text-4xl font-semibold mt-2">Extend SafeBase.</h1>
+<h1 className="font-display text-4xl font-semibold mt-2">Extend SafeBase.</h1>
         <p className="text-muted-foreground mt-2">Add-ons relevant to your <span className="font-bold capitalize">{industry}</span> industry. Activate or deactivate any time, billing updates immediately.</p>
       </div>
 

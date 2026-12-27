@@ -1,3 +1,4 @@
+import re
 """Assets: plant, vehicles and equipment with pre-start checks, defects and a do-not-operate lockout
 that only a named person can clear."""
 import uuid
@@ -109,7 +110,7 @@ def register_asset_routes(api_router, *, db, get_current_user_dep):
             raise HTTPException(400, "Complete the required fields: Defect description, Severity")
         now = datetime.now(timezone.utc).isoformat()
         lock = sev in ("major", "critical") or bool(body.get("do_not_operate"))
-        d = {"defect_id": f"def_{uuid.uuid4().hex[:8]}", "description": desc[:1000], "severity": sev, "reported_by": current_user.name, "reported_at": now, "status": "open", "locks": lock}
+        d = {"defect_id": f"def_{uuid.uuid4().hex[:8]}", "description": desc[:1000], "severity": sev, "reported_by": current_user.name, "reported_at": now, "status": "open", "locks": lock, "photos": [p for p in (body.get("photos") or []) if isinstance(p, str) and p.startswith("data:image/")][:10]}
         upd = {"$push": {"defects": d}, "$set": {"updated_at": now}}
         if lock:
             upd["$set"].update({"locked": True, "status": "do_not_operate", "locked_at": now, "locked_reason": desc[:200]})
@@ -128,9 +129,24 @@ def register_asset_routes(api_router, *, db, get_current_user_dep):
         now = datetime.now(timezone.utc).isoformat()
         if a.get("locked") and not failed:
             raise HTTPException(409, "This asset is tagged Do Not Operate. A named person must clear the defect before it is used.")
-        await db.assets.update_one({"asset_id": aid}, {"$push": {"prestarts": {"at": now, "by": current_user.name, "items": items, "result": "fail" if failed else "pass"}}})
+        photos = {}
+        for k, v in (body.get("photos") or {}).items():
+            if k not in failed or not v:
+                continue
+            if not isinstance(v, str) or not re.match(r"^data:image/(jpeg|png|webp);base64,", v):
+                raise HTTPException(400, "Pre-start photos must be JPG, PNG or WebP images")
+            if len(v) * 3 / 4 > 4 * 1024 * 1024:
+                raise HTTPException(400, "Each pre-start photo must be 4 MB or smaller")
+            import base64
+            import safe_upload
+            try:
+                safe_upload.check(base64.b64decode(v.split(",", 1)[1]), f"photo of {k}", {"image/jpeg", "image/png", "image/webp"})
+            except (safe_upload.MalwareFound, ValueError):
+                raise HTTPException(400, f"The photo for '{k}' is not a real image. Retake it and try again.")
+            photos[k] = v
+        await db.assets.update_one({"asset_id": aid}, {"$push": {"prestarts": {"at": now, "by": current_user.name, "items": items, "photos": photos, "result": "fail" if failed else "pass"}}})
         if failed:
-            return await report_defect(aid, {"description": f"Pre-start failed: {', '.join(failed)}. {body.get('notes') or ''}".strip(), "severity": "major"}, current_user)
+            return await report_defect(aid, {"description": f"Pre-start failed: {', '.join(failed)}. {body.get('notes') or ''}".strip(), "severity": "major", "photos": list(photos.values())}, current_user)
         return await get(aid, current_user)
 
     @api_router.post("/assets/{aid}/clear")

@@ -3,6 +3,7 @@ import { FlatList, Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CheckCircle, CheckSquare, Square, ChatCircleText } from "phosphor-react-native";
 
+import { useAuth } from "@/src/auth";
 import { useCached } from "@/src/cache";
 import { Screen } from "@/src/components/screen";
 import { Empty, LoadState, StackHeader, StaleNote } from "@/src/components/stack";
@@ -16,6 +17,7 @@ import { makeStyles, useTheme } from "@/src/theme";
 function Conduct({ item, onDone, onCancel }: { item: any; onDone: (queued: boolean) => void; onCancel: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
+  const { user } = useAuth();
   const { data: workers, error, loading, refresh } = useCached<any[]>("/workers");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState("");
@@ -59,10 +61,10 @@ function Conduct({ item, onDone, onCancel }: { item: any; onDone: (queued: boole
       )}
       <Text style={s.sub}>{sel.size}/{list.length} selected</Text>
       <Field label="Notes covered (optional)" multiline value={notes} onChangeText={setNotes} placeholder="Brief summary of what was covered and any worker feedback…" testID="conduct-notes" />
-      <Field label="Sign-off (safety manager / supervisor)" required value={signed} onChangeText={setSigned} placeholder="Type your full name" testID="conduct-signed-off" />
+      <Field label="Sign-off (safety manager / supervisor)" required value={signed} onChangeText={setSigned} placeholder="Type your full name" testID="conduct-signed-off" addMyself={() => { setSigned(user?.name || ""); const me = list.find((w) => w.email && user?.email && w.email.toLowerCase() === user.email.toLowerCase()); if (me) setSel((p) => new Set(p).add(me.worker_id)); }} />
       <View style={s.btns}>
         <Button variant="outline" title="Cancel" onPress={onCancel} style={s.flex} testID="conduct-cancel" />
-        <Button title={`Conduct & stamp ${sel.size}`} onPress={submit} loading={busy} style={s.flex} testID="conduct-submit" />
+        <Button title={`Submit Talk (${sel.size} attending)`} onPress={submit} loading={busy} style={s.flex} testID="conduct-submit" />
       </View>
     </KeyboardAwareScrollView>
   );

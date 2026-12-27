@@ -55,8 +55,7 @@ export default function WorkflowPage({ wtype, title, eyebrow, lead, icon: Icon, 
     <div className="space-y-6" data-testid={`workflow-${wtype}-page`}>
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">{eyebrow}</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
           {lead && <p className="text-muted-foreground mt-2 max-w-xl">{lead}</p>}
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -85,7 +84,7 @@ export default function WorkflowPage({ wtype, title, eyebrow, lead, icon: Icon, 
               </div>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid={`workflow-${wtype}-submit-btn`}>Create</Button>
+                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid={`workflow-${wtype}-submit-btn`}>Submit</Button>
               </div>
             </form>
           </DialogContent>

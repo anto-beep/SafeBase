@@ -1,0 +1,28 @@
+{
+  "summary": "Iter 87 shared backend + web + mobile regression for the latest batch. Backend: 9/9 pytest green in /app/backend/tests/test_iter87_review.py — POST /api/files blocks EICAR (400 with 'virus check' wording AND creates a critical security_alerts row visible on /dashboard/security-alerts), blocks MZ-executable-renamed-as-.pdf, blocks a >8MB fake PNG, accepts a valid 1×1 PNG; POST /api/assets/{id}/prestart rejects a data:image/png URL whose payload is not a real image (400 'not a real image'); POST /api/branding/logo + GET /api/branding/logo-data round-trips a data_url and remove_logo clears it; GET /api/auth/mfa/status returns {enabled, required, backup_codes_left} for owner (mfa_exempt); GET /api/security/alerts is 200 for owner with alerts/locked/people/failed_sign_ins, 403 for worker. Web (desktop + wrapper login): login-password-rules is visible by default, login-password-input-toggle flips type password↔text, /dashboard/security-alerts renders the EICAR alert row we just created, /mfa-setup page renders the enrolment UI, topbar-home + topbar-home-safebase-logo present on the dashboard shell (topbar-home-company-logo correctly absent when no logo is set). Mobile Expo preview (390×844, through web wrapper login): all 4 tabs (tab-dashboard/work/report/me) present; My work header shows mobile-safebase-logo; Report tab renders report-screen + report-web + report-web-frame and the embedded iframe actually shows the web 'Report an Incident · Step 1 of 6' form; Dashboard tab iframe exposes mobile-nav-open which opens a drawer whose header is drawer-brand + drawer-brand-safebase-logo with text 'SafeBase' and NO 'Menu' word is visible — the brand-replaces-Menu requirement is met.",
+  "platforms_tested": ["backend", "web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter87_review.py",
+    "/app/test_reports/pytest/iter87.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "InboxNotifications renders without a unique React 'key' prop — console warning 'Each child in a list should have a unique key prop. Check the render method of InboxNotifications.' appears every time /dashboard/inbox mounts. Harmless today but will mask a real reconciliation bug when the list grows. Fix in /app/frontend/src — grep for InboxNotifications.",
+    "The dashboard mounts Recharts containers with width/height = -1 ('The width(-1) and height(-1) of chart should be greater than 0...') 8+ times on load. This looks like a flash before the ResizeObserver settles; verify charts are actually visible on smaller breakpoints, otherwise wrap in a size-gate like `w>0 && h>0`.",
+    "Mobile Report tab iframe src is `/dashboard#sb_app_token=...` not `/dashboard/incidents/new`; the inner web app then navigates to the new-incident form client-side after the token handshake (verified visually — 'Report an Incident · Step 1 of 6' renders). It works, but if the token handshake script ever changes the iframe will silently land on /dashboard instead of the incident form. Consider appending the target path AFTER the hash so a bookmark/deep-link survives."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter87_review.py"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "All verified web + mobile testIDs for latest batch render as expected"},
+  "test_credentials": "owner@safetradie.demo / Demo@1234 (mfa_exempt owner) + worker@safetradie.demo / Demo@1234. MFA setup flow for a NEW owner was NOT executed this iteration — handing off to next testing agent.",
+  "seed_data_creation": "Per-run TEST_iter87_* assets and uploaded files are cleaned up in the pytest (DELETE /api/assets/{id}, DELETE /api/files/{id}, PUT /api/branding {remove_logo:true}). One real security_alerts row for the EICAR rejection is left on the owner's tenant as intended evidence (visible on /dashboard/security-alerts); it is harmless and user-resolvable.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Regression file: /app/backend/tests/test_iter87_review.py (9 tests, 6s). Not covered this iteration (scope was large): (1) brand-new-owner MFA setup end-to-end (register -> /mfa-setup -> enable -> 8 backup codes -> login code step -> backup-code single-use -> protected endpoint 403 before setup); (2) Draft resume flow (Save Draft on /dashboard/assets 'Add Asset' -> drafts-section-* on /dashboard/inbox -> draft-submit-<id> -> form restored with values); (3) Mobile 'Add Myself' buttons on inspections conducted_by + toolbox talk; (4) Mobile ScreenInsights 'Filter / Find Records / Excel / Hide Charts' layout and filter-hides-charts scroll; (5) 'Submit Triage' wording on incident detail and Submit wording on create forms; (6) Inspection record detail edit permission + change history; (7) Policy group editing by owner; (8) Internal admin console /internal-admin security page. All backend plumbing for (1), (7), (8) is in /app/backend/routes/mfa_security.py and is 200-happy — the gap is pure UI flow coverage. Known noise in logs: InboxNotifications missing-key warning and Recharts -1 size warnings (noted under critical_code_review_comments, do not block).",
+  "rca of the issue": ""
+}

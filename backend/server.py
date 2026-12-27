@@ -80,6 +80,9 @@ class User(BaseModel):
     training_of: Optional[str] = None
     acting_for: Optional[str] = None
     super_training: Optional[bool] = False
+    mfa_enabled: Optional[bool] = False
+    mfa_exempt: Optional[bool] = False
+    group_caps: Optional[List[str]] = None
 
 
 async def get_current_user(
@@ -89,7 +92,15 @@ async def get_current_user(
 ) -> User:
     from super_access import principal_for
     user = await _base_current_user(request, authorization, session_token)
-    return await principal_for(db, user, request, User)
+    user = await principal_for(db, user, request, User)
+    from routes.mfa_security import enforce_mfa
+    from policy import group_of as _group_of
+    enforce_mfa(user, request)
+    ov = await db.policy_overrides.find_one({"account_id": user.account_id or user.user_id}, {"_id": 0})
+    caps = ((ov or {}).get("caps") or {}).get(_group_of(user))
+    if caps is not None and _group_of(user) != "owner":
+        user.group_caps = caps
+    return user
 
 
 def _active_user(user_doc):
@@ -785,6 +796,12 @@ async def get_business(current_user: User = Depends(get_current_user)):
 @api_router.put("/settings/business")
 async def update_business(body: BusinessProfileIn, current_user: User = Depends(get_current_user)):
     payload = {k: v for k, v in body.model_dump().items() if v is not None}
+    _labels = [("company_name", "Company name"), ("abn", "ABN"), ("trade_type", "Business type"), ("primary_state", "Primary state"),
+               ("primary_contact_name", "Primary contact name"), ("primary_contact_phone", "Primary contact phone"), ("address", "Business address"),
+               ("emergency_contact_name", "Emergency contact name"), ("emergency_contact_phone", "Emergency contact phone"), ("whs_rep_name", "WHS representative")]
+    _miss = [lbl for k, lbl in _labels if not str(payload.get(k) or "").strip()]
+    if _miss:
+        raise HTTPException(400, f"Complete the required fields: {', '.join(_miss)}")
     payload["user_id"] = current_user.user_id
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.business_profiles.update_one(
@@ -1114,12 +1131,38 @@ async def safety_summary(current_user: User = Depends(get_current_user)):
     return out
 
 
+def _insp_scope(user):
+    acct = user.account_id or user.user_id
+    return {"$or": [{"account_id": acct}, {"user_id": {"$in": [acct, user.user_id]}}]}
+
+
+def _insp_can_edit(user, doc) -> bool:
+    from policy import group_of
+    return group_of(user) in ("owner", "safety_manager") or user.user_id in (doc.get("editors") or [])
+
+
+def _safety_scope(module, user):
+    return _insp_scope(user) if module == "inspections" else {"user_id": user.user_id}
+
+
+@api_router.get("/safety/inspections/{item_id}")
+async def get_inspection(item_id: str, current_user: User = Depends(get_current_user)):
+    from policy import group_of
+    doc = await db.safety_inspections.find_one({"$and": [{"item_id": item_id}, _insp_scope(current_user)]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Inspection not found")
+    return {**_enrich("inspections", doc), "can_edit": _insp_can_edit(current_user, doc),
+            "can_manage_editors": group_of(current_user) in ("owner", "safety_manager")}
+
+
 @api_router.get("/safety/{module}")
 async def list_safety_items(module: str, current_user: User = Depends(get_current_user)):
     _validate_module(module)
     items = await db[f"safety_{module}"].find(
-        {"user_id": current_user.user_id}, {"_id": 0}
+        _safety_scope(module, current_user), {"_id": 0}
     ).sort("created_at", -1).to_list(500)
+    if module == "inspections":
+        return [{**_enrich(module, i), "can_edit": _insp_can_edit(current_user, i)} for i in items]
     return [_enrich(module, i) for i in items]
 
 
@@ -1146,6 +1189,8 @@ async def create_safety_item(module: str, body: dict, current_user: User = Depen
         **body,
         "item_id": item_id,
         "user_id": current_user.user_id,
+        "account_id": current_user.account_id or current_user.user_id,
+        "created_by_name": current_user.name,
         "module": module,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -1164,14 +1209,22 @@ async def update_safety_item(module: str, item_id: str, body: dict, current_user
         for k in ("likelihood", "consequence", "residual_likelihood", "residual_consequence"):
             if k in updates and updates[k] not in (None, ""):
                 updates[k] = _safe_int(updates[k])
+    updates.pop("client_event_id", None)
+    updates.pop("can_edit", None)
+    updates.pop("can_manage_editors", None)
+    scope = {"$and": [{"item_id": item_id}, _safety_scope(module, current_user)]}
+    if module == "inspections":
+        from policy import group_of
+        before = await db.safety_inspections.find_one(scope, {"_id": 0})
+        if not before:
+            raise HTTPException(404, "Not found")
+        if not _insp_can_edit(current_user, before):
+            raise HTTPException(403, "Only the owner, an admin or someone named on this inspection can change it.")
+        if "editors" in updates and group_of(current_user) not in ("owner", "safety_manager"):
+            raise HTTPException(403, "Only the owner or an admin can choose who may edit this inspection.")
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
-    await db[f"safety_{module}"].update_one(
-        {"item_id": item_id, "user_id": current_user.user_id},
-        {"$set": updates},
-    )
-    doc = await db[f"safety_{module}"].find_one(
-        {"item_id": item_id, "user_id": current_user.user_id}, {"_id": 0}
-    )
+    await db[f"safety_{module}"].update_one(scope, {"$set": updates})
+    doc = await db[f"safety_{module}"].find_one(scope, {"_id": 0})
     if not doc:
         raise HTTPException(404, "Not found")
     return _enrich(module, doc)
@@ -1180,8 +1233,12 @@ async def update_safety_item(module: str, item_id: str, body: dict, current_user
 @api_router.delete("/safety/{module}/{item_id}")
 async def delete_safety_item(module: str, item_id: str, current_user: User = Depends(get_current_user)):
     _validate_module(module)
+    if module == "inspections":
+        doc = await db.safety_inspections.find_one({"$and": [{"item_id": item_id}, _insp_scope(current_user)]}, {"_id": 0})
+        if doc and not _insp_can_edit(current_user, doc):
+            raise HTTPException(403, "Only the owner, an admin or someone named on this inspection can remove it.")
     res = await db[f"safety_{module}"].delete_one(
-        {"item_id": item_id, "user_id": current_user.user_id}
+        {"$and": [{"item_id": item_id}, _safety_scope(module, current_user)]}
     )
     return {"deleted": res.deleted_count}
 
@@ -2891,6 +2948,8 @@ from routes.data_tools import register_data_tool_routes  # noqa: E402
 register_data_tool_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.ops_tools import register_ops_routes  # noqa: E402
 register_ops_routes(api_router, db=db, get_current_user_dep=get_current_user, admin_deps=_admin_deps, create_token=make_jwt)
+from routes.mfa_security import register_mfa_security_routes  # noqa: E402
+register_mfa_security_routes(api_router, db=db, get_current_user_dep=get_current_user, make_jwt=make_jwt, admin_deps=_admin_deps)
 from super_access import register_super_routes  # noqa: E402
 register_super_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.incident_v2 import register_incident_v2  # noqa: E402

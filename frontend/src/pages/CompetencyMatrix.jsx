@@ -81,8 +81,7 @@ export default function CompetencyMatrix() {
   return (
     <div className="space-y-6" data-testid="competency-matrix-page">
       <div className="border-b-2 border-border-strong pb-4">
-        <div className="label-eyebrow">Workers · competency matrix</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
+<h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
           Worker Competency Matrix
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">

@@ -85,8 +85,11 @@ export default function Settings() {
   useEffect(() => { load(); loadApiKeys(); /* eslint-disable-next-line */ }, []);
 
   const saveBiz = async () => {
+    const req = [["company_name", "Company name"], ["abn", "ABN"], ["trade_type", "Business type"], ["primary_state", "Primary state"], ["primary_contact_name", "Primary contact name"], ["primary_contact_phone", "Primary contact phone"], ["address", "Business address"], ["emergency_contact_name", "Emergency contact name"], ["emergency_contact_phone", "Emergency contact phone"], ["whs_rep_name", "WHS representative"]];
+    const miss = req.filter(([k]) => !String(biz[k] || "").trim()).map(([, l]) => l);
+    if (miss.length) { toast.error(`Complete the required fields: ${miss.join(", ")}`, { id: "required-fields" }); return; }
     try { await api.put("/settings/business", biz); toast.success("Business profile saved"); }
-    catch { toast.error("Save failed"); }
+    catch (e) { toast.error(e?.response?.data?.detail || "Save failed"); }
   };
   const saveIndustry = async (nextIndustry) => {
     setIndustry(nextIndustry);
@@ -144,8 +147,7 @@ export default function Settings() {
     <div className="space-y-6" data-testid="settings-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Settings</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Settings</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Settings</h1>
         </div>
       </div>
 
@@ -224,18 +226,18 @@ export default function Settings() {
             </div>
           </div>
           <div className="bg-background border border-border p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><Label className="label-eyebrow">Company name</Label><Input data-testid="biz-name" value={biz.company_name || ""} onChange={(e) => setBiz({ ...biz, company_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">ABN</Label><Input data-testid="biz-abn" value={biz.abn || ""} onChange={(e) => setBiz({ ...biz, abn: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">Trade type</Label><Input value={biz.trade_type || ""} onChange={(e) => setBiz({ ...biz, trade_type: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">Primary state</Label><Input value={biz.primary_state || ""} onChange={(e) => setBiz({ ...biz, primary_state: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">Primary contact name</Label><Input value={biz.primary_contact_name || ""} onChange={(e) => setBiz({ ...biz, primary_contact_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">Primary contact phone</Label><Input value={biz.primary_contact_phone || ""} onChange={(e) => setBiz({ ...biz, primary_contact_phone: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div className="md:col-span-2"><Label className="label-eyebrow">Business address</Label><div className="mt-2"><AddressAutocomplete value={biz.address || ""} onChange={(v) => setBiz((x) => ({ ...x, address: v }))} onState={(st) => setBiz((x) => ({ ...x, primary_state: st }))} testId="settings-address" /></div></div>
-            <div><Label className="label-eyebrow">Emergency contact name</Label><Input value={biz.emergency_contact_name || ""} onChange={(e) => setBiz({ ...biz, emergency_contact_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div><Label className="label-eyebrow">Emergency contact phone</Label><Input value={biz.emergency_contact_phone || ""} onChange={(e) => setBiz({ ...biz, emergency_contact_phone: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-            <div className="md:col-span-2"><Label className="label-eyebrow">WHS representative</Label><Input value={biz.whs_rep_name || ""} onChange={(e) => setBiz({ ...biz, whs_rep_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Company name<span className="req-tag">Required</span></Label><Input data-testid="biz-name" value={biz.company_name || ""} onChange={(e) => setBiz({ ...biz, company_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">ABN<span className="req-tag">Required</span></Label><Input data-testid="biz-abn" value={biz.abn || ""} onChange={(e) => setBiz({ ...biz, abn: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Business type<span className="req-tag">Required</span></Label><Input value={biz.trade_type || ""} onChange={(e) => setBiz({ ...biz, trade_type: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Primary state<span className="req-tag">Required</span></Label><Input value={biz.primary_state || ""} onChange={(e) => setBiz({ ...biz, primary_state: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Primary contact name<span className="req-tag">Required</span></Label><Input value={biz.primary_contact_name || ""} onChange={(e) => setBiz({ ...biz, primary_contact_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Primary contact phone<span className="req-tag">Required</span></Label><Input value={biz.primary_contact_phone || ""} onChange={(e) => setBiz({ ...biz, primary_contact_phone: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div className="md:col-span-2"><Label className="label-eyebrow">Business address<span className="req-tag">Required</span></Label><div className="mt-2"><AddressAutocomplete value={biz.address || ""} onChange={(v) => setBiz((x) => ({ ...x, address: v }))} onState={(st) => setBiz((x) => ({ ...x, primary_state: st }))} testId="settings-address" /></div></div>
+            <div><Label className="label-eyebrow">Emergency contact name<span className="req-tag">Required</span></Label><Input value={biz.emergency_contact_name || ""} onChange={(e) => setBiz({ ...biz, emergency_contact_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div><Label className="label-eyebrow">Emergency contact phone<span className="req-tag">Required</span></Label><Input value={biz.emergency_contact_phone || ""} onChange={(e) => setBiz({ ...biz, emergency_contact_phone: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+            <div className="md:col-span-2"><Label className="label-eyebrow">WHS representative<span className="req-tag">Required</span></Label><Input value={biz.whs_rep_name || ""} onChange={(e) => setBiz({ ...biz, whs_rep_name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
           </div>
-          <div className="flex justify-end"><Button onClick={saveBiz} className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="biz-save">Save changes</Button></div>
+          <div className="flex justify-end"><Button onClick={saveBiz} className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="biz-save">Submit Business Profile</Button></div>
         </TabsContent>
 
         {/* TEAM */}

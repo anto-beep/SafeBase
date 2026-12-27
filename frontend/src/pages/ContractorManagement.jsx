@@ -20,27 +20,53 @@ function Section({ title, children }) {
   return <section className="surface-card p-6 space-y-4"><h2 className="font-display text-[22px] font-semibold text-brand-800">{title}</h2>{children}</section>;
 }
 
+function JourneyNav({ view, go, c, onSave }) {
+  const i = STAGES.findIndex(([k]) => k === view);
+  const next = STAGES[i + 1];
+  const prev = STAGES[i - 1];
+  return (
+    <div className="sticky bottom-20 lg:bottom-4 z-10 rounded-xl border-2 border-brand-200 bg-surface p-4 flex flex-wrap items-center gap-3 shadow-md" data-testid="ctr-journey">
+      <p className="text-[15px] font-semibold">Step {i + 1} of {STAGES.length}: {STAGES[i][1]}</p>
+      <div className="ml-auto flex flex-wrap gap-2">
+        {prev && <Button variant="outline" onClick={() => go(prev[0])} data-testid="ctr-prev">Back: {prev[1]}</Button>}
+        {(view === "details" || view === "prequal") && <Button variant={c ? "outline" : "default"} onClick={onSave} data-testid="ctr-save">{c ? "Save" : "Submit Contractor"}</Button>}
+        {next && c && <Button onClick={async () => { if ((view === "details" || view === "prequal") && !(await onSave())) return; go(next[0]); }} data-testid="ctr-next">Next: {next[1]} →</Button>}
+      </div>
+    </div>
+  );
+}
+
 function Record({ c, onSaved, onClose }) {
   const [f, setF] = useState({ ...EMPTY, ...(c || {}) });
   const [pq, setPq] = useState(c?.prequal || {});
   const [other, setOther] = useState("");
   const stage = c?.stage || "details";
+  const [view, setView] = useState(c ? (stage === "details" ? "prequal" : stage) : "details");
+  const go = (v) => { setView(v); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async (next) => {
     try {
-      if (!c) { const r = await api.post("/contractors", f); notify("saved", `${f.business_name} added`, "Next, complete the pre-qualification."); onSaved(r.data); return; }
-      const r = await api.patch(`/contractors/${c.contractor_id}`, { ...f, prequal: pq, stage: next || stage }); notify("saved", "Contractor saved", "Required fields are complete."); onSaved(r.data);
-    } catch (e) { notify("gap", "Not saved", errText(e)); }
+      if (!c) { const r = await api.post("/contractors", f); notify("saved", `${f.business_name} added`, "Next, complete the pre-qualification."); onSaved(r.data); go("prequal"); return true; }
+      const r = await api.patch(`/contractors/${c.contractor_id}`, { ...f, prequal: pq, stage: next || stage }); notify("saved", next === "verification" ? "Sent for verification" : "Contractor saved", next === "verification" ? "Next, an approver verifies this contractor." : "Required fields are complete."); onSaved(r.data);
+      if (next) go(next);
+      return true;
+    } catch (e) { notify("gap", "Not saved", errText(e)); return false; }
   };
   const verify = async (decision) => {
     const note = decision === "rejected" ? window.prompt("Why is this contractor rejected?") : "";
-    try { await api.post(`/contractors/${c.contractor_id}/verify`, { decision, note }); notify("saved", `Contractor ${decision}`, ""); onSaved({ ...c, stage: "activity" }); } catch (e) { notify("gap", "Not verified", errText(e)); }
+    try { await api.post(`/contractors/${c.contractor_id}/verify`, { decision, note }); notify("saved", `Contractor ${decision}`, ""); onSaved({ ...c, stage: "activity" }); go("activity"); } catch (e) { notify("gap", "Not verified", errText(e)); }
   };
   const toggle = (t) => setF({ ...f, org_types: f.org_types.includes(t) ? f.org_types.filter((x) => x !== t) : [...f.org_types, t] });
   return (
     <div className="space-y-5" data-testid="contractor-record">
       <div className="rounded-xl bg-brand-800 text-white p-6 flex items-center"><div><p className="font-display text-[26px] font-semibold">{c ? c.business_name : "New Contractor Record"}</p><p className="text-[15px] text-brand-100">Contractor documents, pre-qualification and verification</p></div><button type="button" className="ml-auto text-[15px] font-semibold underline" onClick={onClose}>Back To List</button></div>
-      <ol className="flex flex-wrap gap-3" data-testid="contractor-stages">{STAGES.map(([k, l], i) => <li key={k} className={`flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border-2 text-[15px] font-semibold ${stage === k ? "border-brand-700 bg-brand-700 text-white" : "border-brand-200 bg-brand-50 text-brand-800"}`}><span className={`w-7 h-7 rounded-full inline-flex items-center justify-center ${stage === k ? "bg-white text-brand-800" : "bg-brand-700 text-white"}`}>{i + 1}</span>{l}</li>)}</ol>
+      <ol className="flex flex-wrap gap-3" data-testid="contractor-stages">{STAGES.map(([k, l], i) => {
+        const locked = !c && k !== "details";
+        const here = view === k;
+        const done = STAGES.findIndex(([x]) => x === stage) > i;
+        return <li key={k}><button type="button" disabled={locked} onClick={() => go(k)} aria-current={here ? "step" : undefined} title={locked ? "Create the contractor first" : `Go to ${l}`} className={`flex items-center gap-2 h-11 pl-2 pr-4 rounded-full border-2 text-[15px] font-semibold transition-colors ${here ? "border-brand-700 bg-brand-700 text-white" : locked ? "border-border-subtle bg-surface-sunken text-ink-muted cursor-not-allowed" : "border-brand-200 bg-brand-50 text-brand-800 hover:border-brand-600"}`} data-testid={`ctr-step-${k}`}><span className={`w-7 h-7 rounded-full inline-flex items-center justify-center ${here ? "bg-white text-brand-800" : "bg-brand-700 text-white"}`}>{done ? "✓" : i + 1}</span>{l}</button></li>;
+      })}</ol>
+      {view === "details" && <>
       <Section title="Location"><Field label="Location" required><input className={inputCls} value={f.location} onChange={set("location")} placeholder="e.g. Sydney, North Shore" data-testid="ctr-location" /></Field></Section>
       <Section title="Contractor Company Information">
         <Field label="Contractor organisation" required><input className={inputCls} value={f.business_name} onChange={set("business_name")} data-testid="ctr-org" /></Field>
@@ -64,16 +90,20 @@ function Record({ c, onSaved, onClose }) {
           <Field label="Main contact person (contractor)" required><input className={inputCls} value={f.main_contact} onChange={set("main_contact")} data-testid="ctr-main-contact" /></Field>
         </div>
       </Section>
-      {c && <Section title="Pre-qualification">
+      </>}
+      {view === "prequal" && c && <Section title="Pre-qualification">
         {PREQ.map(([k, l]) => <div key={k} className="flex flex-wrap items-center gap-3 border-b border-border-subtle pb-3"><span className="text-[15px] font-medium flex-1">{l}<span className="req-tag">Required</span></span>{["Yes", "No", "Not applicable"].map((o) => <label key={o} className="inline-flex items-center gap-1.5 text-[14.5px]"><input type="radio" name={k} checked={pq[k] === o} onChange={() => setPq({ ...pq, [k]: o })} data-testid={`pq-${k}-${o[0]}`} />{o}</label>)}</div>)}
       </Section>}
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => save()} data-testid="ctr-save">{c ? "Save" : "Create Contractor"}</Button>
-        {c && stage !== "verification" && stage !== "activity" && <Button variant="outline" onClick={() => save("verification")} data-testid="ctr-send-verify">Send For Verification</Button>}
-        {c && stage === "verification" && <><Button onClick={() => verify("approved")} data-testid="ctr-approve">Approve</Button><Button variant="outline" onClick={() => verify("rejected")}>Reject</Button></>}
-      </div>
-      {c?.activity && <Section title="Activity">{c.activity.slice().reverse().map((a, i) => <p key={i} className="text-[15px]">{fmtDate(a.at)} · {a.what} · {a.by}</p>)}</Section>}
-      {c?.contractor_id && <RecordHistoryLog id={c.contractor_id} />}
+      {view === "verification" && c && <Section title="Verification">
+        <p className="text-[15px]" data-testid="ctr-verify-status">{c.verification ? `${c.verification.decision === "approved" ? "Approved" : "Rejected"} by ${c.verification.by || "an approver"}${c.verification.note ? `: ${c.verification.note}` : ""}` : stage === "verification" ? "Waiting for an approver. Check the details and pre-qualification, then approve or reject." : "Not sent for verification yet. Finish the pre-qualification, then submit it for verification."}</p>
+        <div className="flex flex-wrap gap-3">
+          {stage !== "verification" && stage !== "activity" && <Button onClick={() => save("verification")} data-testid="ctr-send-verify">Submit For Verification</Button>}
+          {stage === "verification" && <><Button onClick={() => verify("approved")} data-testid="ctr-approve">Approve</Button><Button variant="outline" onClick={() => verify("rejected")} data-testid="ctr-reject">Reject</Button></>}
+        </div>
+      </Section>}
+      {view === "activity" && c && <Section title="Activity">{(c.activity || []).length ? c.activity.slice().reverse().map((a, i) => <p key={i} className="text-[15px]">{fmtDate(a.at)} · {a.what} · {a.by}</p>) : <p className="text-[15px] text-ink-secondary">No activity yet.</p>}</Section>}
+      <JourneyNav view={view} go={go} c={c} onSave={() => save()} />
+      {view === "activity" && c?.contractor_id && <RecordHistoryLog id={c.contractor_id} />}
     </div>
   );
 }

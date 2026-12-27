@@ -39,8 +39,7 @@ export default function WorkerDashboard() {
   return (
     <div className="space-y-5 max-w-2xl mx-auto" data-testid={`worker-dashboard-${slug}`}>
       <div className="border-b border-border pb-5">
-        <div className="label-eyebrow">My Day · {meta?.badge}</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1" data-testid="worker-greeting">
+<h1 className="font-display text-3xl md:text-4xl font-semibold mt-1" data-testid="worker-greeting">
           G'day, {user?.name?.split(" ")[0] || term.greeting}.
         </h1>
         <p className="text-sm text-muted-foreground mt-1">Your shift dashboard. Tap any tile to take action.</p>

@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
-import { ShieldCheck } from "phosphor-react-native";
+import { Eye, EyeSlash, ShieldCheck, UserPlus } from "phosphor-react-native";
 
 import { fonts } from "@/src/fonts";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -31,14 +31,28 @@ export function Label({ children, required }: { children: string; required?: boo
   return <View style={s.labelRow}><Text style={s.label}>{children}</Text>{required && <ReqTag />}</View>;
 }
 
-export function Field({ label, required, multiline, ...rest }: TextInputProps & { label: string; required?: boolean }) {
+type FieldProps = TextInputProps & { label: string; required?: boolean; secureToggle?: boolean; addMyself?: () => void };
+
+export function Field({ label, required, multiline, secureToggle, addMyself, ...rest }: FieldProps) {
   const s = useStyles();
   const { colors } = useTheme();
+  const [show, setShow] = useState(false);
+  const id = rest.testID || "field";
   return (
     <View style={s.field}>
-      <Label required={required}>{label}</Label>
-      <TextInput placeholderTextColor={colors.onSurfaceTertiary} multiline={multiline}
-        style={[s.input, multiline && s.inputMulti]} {...rest} />
+      <View style={s.fieldHead}>
+        <Label required={required}>{label}</Label>
+        {addMyself && <Pressable onPress={addMyself} style={({ pressed }) => [s.myself, pressed && s.pressed]} testID={`${id}-add-myself`} accessibilityRole="button">
+          <UserPlus size={16} weight="bold" color={colors.brand700} /><Text style={s.myselfText}>Add Myself</Text></Pressable>}
+      </View>
+      <View>
+        <TextInput placeholderTextColor={colors.onSurfaceTertiary} multiline={multiline}
+          style={[s.input, multiline && s.inputMulti, secureToggle && s.inputEye]} {...rest} secureTextEntry={secureToggle ? !show : rest.secureTextEntry} />
+        {secureToggle && <Pressable onPress={() => setShow((v) => !v)} style={s.eye} hitSlop={8} testID={`${id}-toggle`}
+          accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}>
+          {show ? <EyeSlash size={22} color={colors.onSurfaceSecondary} /> : <Eye size={22} color={colors.onSurfaceSecondary} />}
+        </Pressable>}
+      </View>
     </View>
   );
 }
@@ -82,6 +96,11 @@ const useStyles = makeStyles((c) => ({
   labelRow: { flexDirection: "row", alignItems: "center" },
   label: { color: c.onSurface, fontFamily: fonts.sansSemi, fontSize: 14, lineHeight: 18 },
   field: { gap: 8 },
+  fieldHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  myself: { minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.brand700, flexDirection: "row", alignItems: "center", gap: 6 },
+  myselfText: { fontFamily: fonts.sansSemi, fontSize: 13, color: c.brand700 },
+  inputEye: { paddingRight: 52 },
+  eye: { position: "absolute", right: 4, top: 0, bottom: 0, width: 44, alignItems: "center", justifyContent: "center" },
   input: { minHeight: 48, borderWidth: 1, borderColor: c.borderStrong, borderRadius: 10, paddingHorizontal: 12, color: c.onSurface, fontFamily: fonts.sans, fontSize: 15, backgroundColor: c.surface },
   inputMulti: { minHeight: 96, paddingTop: 12, textAlignVertical: "top" },
   eyebrow: { color: c.onSurfaceSecondary, fontFamily: fonts.sansSemi, fontSize: 14, lineHeight: 18 },

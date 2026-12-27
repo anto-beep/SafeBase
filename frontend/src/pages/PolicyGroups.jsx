@@ -9,22 +9,43 @@ import { DateInput } from "@/components/DateInput";
 
 const CH = { in_app: "In app", push: "Push", sms: "SMS", email: "Email", daily_digest: "Daily digest", weekly_digest: "Weekly digest" };
 
+function GroupCard({ g, all, canEdit, onSaved }) {
+  const [caps, setCaps] = useState(g.caps);
+  const [editing, setEditing] = useState(false);
+  const editable = canEdit && g.key !== "owner";
+  const save = async (body) => {
+    try { await api.put(`/policy/groups/${g.key}`, body); notify("saved", `${g.label} permissions saved`, "People in this group get the new permissions on their next request."); setEditing(false); onSaved(); }
+    catch (e) { notify("gap", "Not saved", errText(e)); }
+  };
+  return (
+    <li className="surface-card p-5" data-testid={`group-${g.key}`}>
+      <div className="flex items-start gap-2"><p className="font-semibold flex-1">{g.label}</p>{g.customised && <span className="text-[12px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900" data-testid={`group-custom-${g.key}`}>Customised</span>}</div>
+      <p className="mt-1 text-[13px] text-ink-secondary">{g.summary}</p>
+      {editing ? (
+        <div className="mt-3 space-y-1.5" data-testid={`group-edit-${g.key}`}>
+          {Object.entries(all).map(([k, l]) => <label key={k} className="flex items-center gap-2 text-[14px]"><input type="checkbox" checked={caps.includes(k)} onChange={() => setCaps(caps.includes(k) ? caps.filter((x) => x !== k) : [...caps, k])} data-testid={`group-cap-${g.key}-${k}`} />{l}</label>)}
+          <div className="pt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => save({ caps })} data-testid={`group-save-${g.key}`}>Save Permissions</Button><Button size="sm" variant="outline" onClick={() => { setCaps(g.caps); setEditing(false); }}>Cancel</Button>{g.customised && <Button size="sm" variant="outline" onClick={() => save({ reset: true })} data-testid={`group-reset-${g.key}`}>Reset to Default</Button>}</div>
+        </div>
+      ) : <>
+        <p className="mt-3 text-[12px] font-semibold text-ink-muted">Can</p>
+        <ul className="text-[13px] list-disc pl-5">{g.permissions.map((x) => <li key={x}>{x}</li>)}</ul>
+        {editable && <Button size="sm" variant="outline" className="mt-3" onClick={() => { setCaps(g.caps); setEditing(true); }} data-testid={`group-edit-btn-${g.key}`}>Edit Permissions</Button>}
+      </>}
+      <p className="mt-3 text-[12px] font-semibold text-ink-muted">People in this group ({g.audience.length})</p>
+      <p className="text-[13px]">{g.audience.map((a) => a.name).join(", ") || "Nobody yet"}</p>
+    </li>
+  );
+}
+
 function Groups() {
   const [d, setD] = useState(null);
-  useEffect(() => { api.get("/policy/groups").then((r) => setD(r.data)); }, []);
+  const load = () => api.get("/policy/groups").then((r) => setD(r.data));
+  useEffect(() => { load(); }, []);
   return (
     <div className="space-y-6">
+      {d?.can_edit && <p className="text-[14px] text-ink-secondary" data-testid="groups-edit-note">As the owner or an admin you can change what each group is allowed to do. The owner group always keeps every permission.</p>}
       <ul className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {d?.groups.map((g) => (
-          <li key={g.key} className="surface-card p-5" data-testid={`group-${g.key}`}>
-            <p className="font-semibold">{g.label}</p>
-            <p className="mt-1 text-[13px] text-ink-secondary">{g.summary}</p>
-            <p className="mt-3 text-[12px] font-semibold text-ink-muted">Can</p>
-            <ul className="text-[13px] list-disc pl-5">{g.permissions.map((x) => <li key={x}>{x}</li>)}</ul>
-            <p className="mt-3 text-[12px] font-semibold text-ink-muted">People in this group ({g.audience.length})</p>
-            <p className="text-[13px]">{g.audience.map((a) => a.name).join(", ") || "Nobody yet"}</p>
-          </li>
-        ))}
+        {d?.groups.map((g) => <GroupCard key={`${g.key}-${g.caps.join()}`} g={g} all={d.all_caps} canEdit={d.can_edit} onSaved={load} />)}
       </ul>
       {d && <div className="surface-card p-5" data-testid="separation-duties">
         <p className="font-semibold">Separation Of Duties, Always On</p>

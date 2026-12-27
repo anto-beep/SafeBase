@@ -37,8 +37,13 @@ def group_of(user) -> str:
     return ROLE_TO_GROUP.get((getattr(user, "role_variant", None) or "owner").lower(), "worker")
 
 
+def caps_of(user) -> list:
+    override = getattr(user, "group_caps", None)
+    return override if override is not None else GROUPS[group_of(user)]["caps"]
+
+
 def has_cap(user, cap: str) -> bool:
-    return cap in GROUPS[group_of(user)]["caps"]
+    return cap in caps_of(user)
 
 
 def require_cap(user, cap: str, message: str = None):

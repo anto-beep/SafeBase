@@ -1,6 +1,6 @@
 // Shows the real SafeBase web screens inside the phone app, signed in as the same user,
 // so every screen, colour, font and permission matches the web app exactly.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
@@ -10,6 +10,7 @@ import { WifiSlash } from "phosphor-react-native";
 
 import { BACKEND_URL } from "@/src/api";
 import { useAuth } from "@/src/auth";
+import { useTabTop } from "@/src/tab-top";
 import { Button } from "@/src/components/ui";
 import { fonts } from "@/src/fonts";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -29,13 +30,16 @@ const bootScript = (token: string) => `
   } catch (e) {}
 })(); true;`;
 
-export function WebScreen({ path, testID }: { path: string; testID: string }) {
+export function WebScreen({ path, testID, tab, home }: { path: string; testID: string; tab?: string; home?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const { token, logout } = useAuth();
   const ref = useRef<any>(null);
   const [canBack, setCanBack] = useState(false);
   const [failed, setFailed] = useState(false);
+  const toTop = useCallback(() => ref.current?.injectJavaScript(
+    `${home ? `if (location.pathname !== ${JSON.stringify(path)}) { location.assign(${JSON.stringify(path)}); } else ` : ""}window.scrollTo({top:0,behavior:'instant'});true;`), [home, path]);
+  useTabTop(tab, toTop);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;

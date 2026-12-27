@@ -63,8 +63,7 @@ export default function AdminSubscriptions() {
     <div data-testid="admin-subscriptions-page">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <div className="label-eyebrow text-red-500">Billing</div>
-          <h1 className="font-display text-3xl font-semibold mt-1">Subscriptions</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">Subscriptions</h1>
           <p className="text-sm text-slate-500 mt-1">Mocked Stripe billing across every owner account. Search and filter the active subscription base.</p>
         </div>
         <div className="text-[10px] font-mono bg-amber-100 text-amber-800 px-2 py-1" data-testid="admin-subs-mocked-flag">

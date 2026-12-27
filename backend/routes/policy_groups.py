@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException, Request
 
 from data_isolation import account_id_for, log_audit
-from policy import GROUPS, CAP_LABEL, GROUP_TO_ROLE, group_of, require_cap, has_cap, site_scope, account_users, assert_separation, now_iso
+from policy import caps_of, GROUPS, CAP_LABEL, GROUP_TO_ROLE, group_of, require_cap, has_cap, site_scope, account_users, assert_separation, now_iso
 
 CHANNELS = ["in_app", "push", "sms", "email", "daily_digest", "weekly_digest"]
 EVENTS = {
@@ -41,23 +41,44 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
     @api_router.get("/policy/me")
     async def me(current_user=Depends(get_current_user_dep)):
         g = group_of(current_user)
-        return {"policy_group": g, "label": GROUPS[g]["label"], "caps": GROUPS[g]["caps"], "site_ids": site_scope(current_user),
+        return {"policy_group": g, "label": GROUPS[g]["label"], "caps": caps_of(current_user), "site_ids": site_scope(current_user),
                 "can_edit": has_cap(current_user, "manage_records"), "access_expires_at": getattr(current_user, "access_expires_at", None)}
 
     @api_router.get("/policy/groups")
     async def groups(current_user=Depends(get_current_user_dep)):
         users = await account_users(db, current_user)
+        ov = ((await db.policy_overrides.find_one({"account_id": account_id_for(current_user)}, {"_id": 0})) or {}).get("caps") or {}
         out = []
         for k, g in GROUPS.items():
             members = [{"user_id": u["user_id"], "name": u.get("name"), "email": u.get("email")} for u in users if group_of(type("U", (), u)) == k]
-            out.append({"key": k, **g, "permissions": [CAP_LABEL[c] for c in g["caps"]],
-                        "not_allowed": [CAP_LABEL[c] for c in CAP_LABEL if c not in g["caps"]], "audience": members})
-        return {"groups": out, "separation_of_duties": [
+            caps = g["caps"] if k == "owner" else ov.get(k, g["caps"])
+            out.append({"key": k, **g, "caps": caps, "default_caps": g["caps"], "customised": k in ov and k != "owner",
+                        "permissions": [CAP_LABEL[c] for c in caps],
+                        "not_allowed": [CAP_LABEL[c] for c in CAP_LABEL if c not in caps], "audience": members})
+        return {"groups": out, "all_caps": CAP_LABEL, "can_edit": group_of(current_user) in ("owner", "safety_manager"), "separation_of_duties": [
             "The person who completes a corrective action cannot approve it.",
             "The person who closes an incident cannot approve the closure.",
             "The scheduler who allocates a run cannot clear a fatigue breach.",
             "The notifier who drafts a regulator submission cannot submit it."],
             "one_person_business": len(users) <= 1}
+
+    @api_router.put("/policy/groups/{key}")
+    async def set_group_caps(key: str, body: dict, request: Request, current_user=Depends(get_current_user_dep)):
+        if group_of(current_user) not in ("owner", "safety_manager"):
+            raise HTTPException(403, "Only the owner or an admin can change policy group permissions.")
+        if key not in GROUPS or key == "owner":
+            raise HTTPException(400, "The owner group always keeps every permission.")
+        acct = account_id_for(current_user)
+        if body.get("reset"):
+            await db.policy_overrides.update_one({"account_id": acct}, {"$unset": {f"caps.{key}": ""}}, upsert=True)
+            caps = GROUPS[key]["caps"]
+        else:
+            caps = [c for c in (body.get("caps") or []) if c in CAP_LABEL]
+            if key == "external" and "billing" in caps:
+                raise HTTPException(400, "External people cannot get billing access.")
+            await db.policy_overrides.update_one({"account_id": acct}, {"$set": {f"caps.{key}": caps, "updated_by": current_user.name, "updated_at": now_iso()}}, upsert=True)
+        await log_audit(db, user=current_user, action="set_group_permissions", record_type="policy_group", record_id=key, request=request, detail={"caps": caps})
+        return {"key": key, "caps": caps}
 
     @api_router.get("/policy/users")
     async def users(current_user=Depends(get_current_user_dep)):

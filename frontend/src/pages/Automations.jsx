@@ -170,8 +170,7 @@ export default function Automations() {
     <div className="space-y-8" data-testid="automations-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Automations</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Native integrations.<br />Zero middleman.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Native integrations.<br />Zero middleman.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">One-click recipes that connect SafeBase to Slack, email, Google Sheets (via Zapier) and more. No subscription to Zapier needed for the common cases.</p>
         </div>
         <Button onClick={testAll} disabled={testingAll} className="btn-sharp h-12 bg-highlight-tint text-ink hover:bg-highlight-tint/90" data-testid="automation-test-all-btn">

@@ -80,8 +80,7 @@ export default function TransportOwnerDashboard() {
         {/* Top header */}
         <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border-subtle pb-5">
           <div>
-            <div className="label-eyebrow" style={{ color: TEAL }}>Overview · {new Date().toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</div>
-            <h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="transport-greeting">
+<h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="transport-greeting">
               {user?.name?.split(" ")[0] || "Operator"} · Fleet Control
             </h1>
           </div>

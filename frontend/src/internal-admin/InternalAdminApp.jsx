@@ -16,6 +16,7 @@ import AdminPlans from "./pages/AdminPlans";
 import AdminFeatureFlags from "./pages/AdminFeatureFlags";
 import { AdminTrials, AdminDemos, AdminUsers, AdminAuditLogs } from "./pages/AdminLists";
 import AdminSupport from "./pages/AdminSupport";
+import AdminSecurity from "./pages/AdminSecurity";
 
 function AdminProtected({ children }) {
   const { admin, loading } = useAdminAuth();
@@ -41,6 +42,7 @@ export default function InternalAdminApp() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="audit-logs" element={<AdminAuditLogs />} />
           <Route path="support" element={<AdminSupport />} />
+          <Route path="security" element={<AdminSecurity />} />
         </Route>
       </Routes>
     </AdminAuthProvider>

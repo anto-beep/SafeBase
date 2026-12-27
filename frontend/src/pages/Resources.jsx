@@ -96,8 +96,7 @@ export default function Resources() {
 
       <section className="border-b border-border py-12 lg:py-20">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="label-eyebrow">Resources hub</div>
-          <h1 className="font-display text-5xl lg:text-7xl font-semibold mt-3 max-w-4xl" data-testid="resources-headline">
+<h1 className="font-display text-5xl lg:text-7xl font-semibold mt-3 max-w-4xl" data-testid="resources-headline">
             Compliance resources for every<br />Australian industry.
           </h1>
           <p className="text-lg text-muted-foreground mt-5 max-w-2xl">

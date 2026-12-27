@@ -5,7 +5,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Buildings, Plus, MapPin, Trash, PencilSimple, X } from "@phosphor-icons/react";
+import { Plus, MapPin, Trash, PencilSimple, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { RecordHistoryButton, RecordHistoryLog } from "@/components/RecordHistory";
@@ -62,8 +62,7 @@ export default function Sites() {
     <div className="space-y-6" data-testid="sites-page">
       <div className="border-b-2 border-border-strong pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label-eyebrow flex items-center gap-2"><Buildings size={16} /><span>{prof?.label || "Sites"} Register</span></div>
-          <h1 className="font-display text-4xl font-semibold mt-2" data-testid="sites-title">Your {prof?.label || "Sites"}</h1>
+<h1 className="font-display text-4xl font-semibold mt-2" data-testid="sites-title">Your {prof?.label || "Sites"}</h1>
           <p className="text-ink-secondary mt-2 text-[15px]">Every {S.toLowerCase()} in the account, with its contacts and the details your obligations depend on. Used by incidents, inspections, rosters and evidence packs.</p>
         </div>
         <Button onClick={() => setEditing({ ...EMPTY })} className="h-11" data-testid="add-site-btn"><Plus className="mr-2" weight="bold" /> Add {S}</Button>

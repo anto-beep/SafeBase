@@ -55,8 +55,7 @@ export default function Tradeinduct() {
     <div className="space-y-6" data-testid="tradeinduct-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">TradeInduct</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Induction Portal.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Induction Portal.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Create a site induction once, share a code, and any worker or subbie can complete it in 5 minutes, with a signed certificate emailed instantly.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

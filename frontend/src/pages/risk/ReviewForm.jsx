@@ -485,8 +485,7 @@ export default function ReviewForm() {
     <div className="space-y-6" data-testid="review-form">
       <div className="flex items-end justify-between flex-wrap gap-3 border-b-2 border-border-strong pb-4">
         <div>
-          <div className="label-eyebrow">Risk Review {form.review_id && `· ${form.review_id}`}</div>
-          <h1 className="font-display text-3xl font-semibold mt-1">{form.title || "New risk review"}</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">{form.title || "New risk review"}</h1>
           <div className="text-xs text-muted-foreground mt-1">Status: <strong>{(form.status || "").replace("_", " ").toUpperCase()}</strong></div>
         </div>
         <div className="flex gap-2">

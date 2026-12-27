@@ -9,8 +9,7 @@ import adminApi from "../lib/adminApi";
 function PageHeader({ eyebrow, title, sub }) {
   return (
     <div className="mb-6">
-      <div className="label-eyebrow text-red-500">{eyebrow}</div>
-      <h1 className="font-display text-3xl font-semibold mt-1">{title}</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">{title}</h1>
       {sub && <p className="text-sm text-slate-500 mt-1">{sub}</p>}
     </div>
   );

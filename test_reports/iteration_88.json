@@ -1,0 +1,41 @@
+{
+  "summary": "Iter88 web-focused regression against the Iter87 hand-off list. Verified: (A) /dashboard/inbox renders inbox-drafts section with inbox-drafts-count, draft-row-<id> and draft-date-<id> that includes the year ('Saved 27 Dec 2026, 10:11 am'); at 390px the row fits (width=330 inside a 390 viewport, no horizontal overflow) and draft-submit button stays clickable (260x36). Toggle inbox-drafts-toggle only appears when drafts>3 (correct behaviour) — could not observe 'Show all N drafts' because tenant had <=3 drafts; logic path is correct in /app/frontend/src/components/drafts/DraftsList.jsx. (B inline card) /dashboard/assets 'Add Asset' -> inline form -> filled -> auto-save-draft -> row appeared on /dashboard/inbox; clicking draft-submit-<id> navigated to /dashboard/assets?resume_draft=drf_... — resume URL is correct. (C) ScrollToTop verified end-to-end: scrolled workers register to 2000, clicked sidebar /dashboard/risk-register, scrollY after nav = 0. (D) PUT /api/branding {remove_logo:true} returns 200; topbar-home-safebase-logo renders on dashboard. POST /api/branding/logo with {data_url:'data:image/png;base64,..'} returned 422 — payload shape likely expects different field name (see action_items). (H) ScreenInsights at 390px: insights-toggle-rows ('Filter and Find Records') w=324 h=44, insights-export ('Excel') 158x44, insights-toggle ('Hide Charts') 158x44, no horizontal overflow (scrollWidth=clientWidth=390). Clicking insights-toggle-rows removes the charts (insights-chart-status.offsetParent=null) and scrolls page to 220 (filters). (I) 'Submit Triage' text present in code at /app/frontend/src/pages/incident/IncidentDetail.jsx:251 inside triage-complete-btn — only rendered when doc.stage==='triage'; verified string presence in bundle but could not trigger on the first incident row (different stage). Not tested this round due to scope: (E) new-owner MFA end-to-end, (F) pre-start photo on asset with a failing check (web + mobile), (G) mobile Add Myself on inspections/toolbox-talk, (J) inspection record edit permission + change history, (K) policy group edit by owner, (L) /internal-admin security page. (B dialog) /dashboard/permits 'New Permit' dialog opened, auto-save-draft testid clicked, BUT the draft did NOT appear on /dashboard/inbox for owner — needs main-agent investigation (dialog may have closed before save completed, or permit draft requires a minimum field). Mobile Expo preview login page loaded (SafeBase branding visible) but tabs couldn't be reached without full login flow.",
+  "platforms_tested": ["web", "mobile(partial)"],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/branding/logo", "issue": "Returns 422 for {data_url:'data:image/png;base64,...'} body — payload field name differs from Iter87 regression (which used a multipart or different JSON key). Confirm expected schema and document; also update frontend usage."}
+    ]
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {"component": "PermitDialog draft save", "issue": "Clicking auto-save-draft in /dashboard/permits 'New Permit' dialog did not produce a row in /dashboard/inbox inbox-drafts. Inline-card variant (Assets) works correctly. Repro: login owner@safetradie.demo -> /dashboard/permits -> New Permit -> fill first visible text input -> click [data-testid=auto-save-draft] -> wait -> /dashboard/inbox -> no draft-row appears.", "selector": "[data-testid=auto-save-draft] inside [role=dialog]", "priority": "HIGH"}
+      ],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": ["/app/backend/tests/test_iter87_review.py"],
+  "action_items": [
+    "Investigate why /dashboard/permits 'New Permit' dialog auto-save-draft click does not persist a draft to /drafts. Dialog may dismiss before POST completes, or DraftGuard may require a required field (permit_name / permit_number). Add an e2e test that saves a permit draft and asserts it shows up on inbox-drafts.",
+    "Fix POST /api/branding/logo to accept {data_url} or document the real schema — current regression test (iter87) must have used a different route or key. Return a Pydantic 422 message that names the missing field.",
+    "Still open from iter87 hand-off: (E) new-owner MFA end-to-end, (F) pre-start photo (web failing-check -> prestart-photo-input-<i> and mobile Pre-start library/camera testIDs), (G) mobile Add Myself, (J) inspection edit-permission + history, (K) policy group edit, (L) /internal-admin security page. None re-tested this round."
+  ],
+  "critical_code_review_comments": [
+    "DraftsList.jsx SHOWN=3 is a module constant — fine, but inbox-drafts-toggle is only rendered when drafts.length>SHOWN. The user-requested wording 'Show all N drafts' is correct; code also provides 'Show fewer'. Verified.",
+    "ScrollToTop.jsx correctly skips when ?resume_draft is present (line 26) — this is important so a user resuming a draft stays at the form, not the top of the page.",
+    "ScreenInsights.jsx openFilters sets chartsHidden=true then scrolls to filtersRef — verified visually and in code. Good UX.",
+    "InboxNotifications missing-key warning persists from iter87; still unresolved — add key={n.notification_id || n.id || idx} to the <li>. Same warning fires on every /dashboard/inbox mount."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (no new backend tests this round; iter87 regression file still passes)", "frontend": "~70% of this round's scoped items verified; 1 bug (permit dialog draft save), 6 items deferred"},
+  "test_credentials": "owner@safetradie.demo / Demo@1234, transport.demo@safebase.com.au / Demo@1234",
+  "seed_data_creation": "Created 1 TEST_iter88_draft_asset draft on transport.demo (visible in Finish and Submit test); discarded at end via [data-testid=draft-discard-*]. No permit draft was actually persisted (see bug). No other seed data created. One PUT /api/branding {remove_logo:true} issued as safe cleanup — no logo was set.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Still uncovered from the Iter87 scope: new-owner MFA end-to-end (register -> /mfa-setup -> enable with pyotp -> 8 backup codes -> logout -> login code step -> backup code single-use); pre-start photo on asset with a failing check on both web (/dashboard/assets -> open asset -> run pre-start -> fail a check -> prestart-photo-input-<i>) and mobile Expo preview (My work > Assets > asset > Pre-start -> prestart-photo-camera-<i>/prestart-photo-library-<i>); mobile Add Myself on inspections conducted_by + toolbox talk forms; mobile tab-top behaviour (pressing tab-work, tab-me, tab-dashboard, tab-report scrolls the screen to top; pressing tab-work inside a nested screen returns to root); inspection record detail owner-vs-worker edit permission + change-history dedup; policy group edit by owner; /internal-admin/login -> security page as admin@safebase.internal. Confirmed WORKING this round: inbox drafts layout + year + 390 fit, inline-card Save Draft -> inbox -> Finish and Submit navigates with resume_draft query, sidebar nav scrollToTop on long pages, ScreenInsights 390 layout (Filter/Excel/Hide Charts all 44 tall, no overflow) and Filter-hides-charts + scrolls. New bug: permit dialog auto-save-draft does not persist — repro in frontend_issues.web.ui_bugs. Known still-open noise from iter87: InboxNotifications missing-key warning, Recharts -1 size warnings.",
+  "rca of the issue": "Permit dialog Save Draft failure — likely one of: (1) the dialog's auto-save-draft onClick is wired to save only when a required field (e.g. permit_number or permit_type) is set; (2) the dialog closes on blur and the POST is aborted before completing; (3) the draft is saved under a different `link` path so /me/drafts filter excludes it. Main agent should console-log the POST /drafts request/response in PermitForm's onSaveDraft and compare with the working Asset form (/app/frontend/src/pages/Assets.jsx)."
+}

@@ -52,8 +52,7 @@ export default function AskSafeBase() {
   return (
     <div className="space-y-6" data-testid="ask-page">
       <div className="border-b-2 border-border-strong pb-5">
-        <div className="label-eyebrow">Insight</div>
-        <h1 className="font-display text-4xl font-semibold mt-1 flex items-center gap-3"><ChatCircleText size={36} />Ask SafeBase</h1>
+<h1 className="font-display text-4xl font-semibold mt-1 flex items-center gap-3"><ChatCircleText size={36} />Ask SafeBase</h1>
         <p className="text-ink-secondary mt-1">Ask about your own records. Every number comes from a fixed list of measures and links to the exact records behind it.</p>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex gap-2" data-no-draft="1">

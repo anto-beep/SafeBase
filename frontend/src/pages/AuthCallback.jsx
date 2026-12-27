@@ -21,6 +21,7 @@ export default function AuthCallback() {
     (async () => {
       try {
         const r = await api.post("/auth/google-session", { session_id });
+        if (r.data.mfa_required) { navigate("/login", { replace: true, state: { mfa: r.data } }); return; }
         setUser(r.data.user);
         window.history.replaceState(null, "", "/dashboard");
         navigate("/dashboard", { replace: true, state: { user: r.data.user } });

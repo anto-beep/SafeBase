@@ -102,8 +102,7 @@ export default function HospitalityOwnerDashboard() {
         {/* Top header */}
         <div className="flex items-end justify-between flex-wrap gap-4 border-b border-[var(--brand)]/30 pb-5">
           <div>
-            <div className="label-eyebrow text-[var(--brand)]">Overview · {new Date().toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}</div>
-            <h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="hospitality-greeting">
+<h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="hospitality-greeting">
               G'day {user?.name?.split(" ")[0] || "Chef"}.
             </h1>
           </div>

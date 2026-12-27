@@ -7,6 +7,31 @@ import {
   Tray as Inbox, Warning, ListChecks, ShieldWarning, ArrowSquareOut, Clock,
 } from "@phosphor-icons/react";
 import { personLabel } from "@/components/PeoplePicker";
+import { DraftsSection, useDrafts } from "@/components/drafts/DraftsList";
+
+function InboxNotifications() {
+  const [rows, setRows] = useState(null);
+  const load = () => api.get("/notifications").then((r) => setRows((r.data || []).filter((n) => !n.read))).catch(() => setRows([]));
+  useEffect(() => { load(); }, []);
+  const read = async (n) => { if (!String(n.notification_id).startsWith("synth_")) await api.post(`/notifications/${n.notification_id}/read`, null, { silent: true }).catch(() => {}); load(); };
+  const readAll = async () => { await api.post("/notifications/read-all", null, { silent: true }).catch(() => {}); load(); };
+  if (!rows || !rows.length) return null;
+  return (
+    <section className="rounded-2xl border border-brand-200 bg-brand-50 p-4 md:p-5" data-testid="inbox-notifications">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-display text-[20px] font-semibold">Unread Notifications</h2>
+        <span className="min-w-[26px] h-[26px] px-2 rounded-full bg-danger text-white text-[13px] font-bold inline-flex items-center justify-center" data-testid="inbox-notifications-count">{rows.length}</span>
+        <button type="button" onClick={readAll} className="ml-auto h-9 px-3 rounded-md border border-border-strong bg-surface text-[14px] font-semibold" data-testid="inbox-read-all">Mark All Read</button>
+      </div>
+      <ul className="mt-3 space-y-2">{rows.map((n, i) => (
+        <li key={n.notification_id || n.id || `n-${i}`} className="rounded-lg border border-border-subtle bg-surface p-3 flex flex-wrap items-center gap-3" data-testid={`inbox-notification-${n.notification_id}`}>
+          <div className="min-w-0 flex-1"><p className="font-semibold text-[15px]">{n.title}</p>{n.body && <p className="text-[14px] text-ink-secondary">{n.body}</p>}</div>
+          {n.link && <Link to={n.link} onClick={() => read(n)} className="h-9 px-3 rounded-md bg-brand-800 text-white text-[14px] font-semibold inline-flex items-center">Open</Link>}
+          <button type="button" onClick={() => read(n)} className="h-9 px-3 rounded-md border border-border-strong text-[14px] font-semibold" data-testid={`inbox-notification-read-${n.notification_id}`}>Mark Read</button>
+        </li>))}</ul>
+    </section>
+  );
+}
 
 /**
  * "Mentioned me" inbox, single "what's mine?" view that aggregates CAPA,
@@ -16,6 +41,7 @@ export default function MyInbox() {
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState({ total: 0, open: 0, overdue: 0, by_kind: {} });
   const [filter, setFilter] = useState("all");
+  const drafts = useDrafts();
 
   const load = async () => {
     try {
@@ -45,9 +71,12 @@ export default function MyInbox() {
           <Inbox size={30} className="text-warning" aria-hidden="true" />My Inbox
         </h1>
         <p className="text-muted-foreground mt-2 text-[15px]">
-          Every CAPA, risk and incident action assigned to you across this account, in one view.
+          Your drafts to finish, unread notifications, and every CAPA, risk and incident action assigned to you, in one view.
         </p>
       </div>
+
+      <DraftsSection drafts={drafts} title="Drafts to Finish" testid="inbox-drafts" empty="No drafts. Everything you started has been submitted." />
+      <InboxNotifications />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="inbox-stats">

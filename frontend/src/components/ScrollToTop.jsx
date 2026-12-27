@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 /**
@@ -7,7 +7,10 @@ import { useLocation } from "react-router-dom";
  * scroll to that element instead. Mounted once at the App root.
  */
 export default function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
+  const prev = useRef({ pathname, search });
+
+  useEffect(() => { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; }, []);
 
   useEffect(() => {
     if (hash) {
@@ -17,8 +20,13 @@ export default function ScrollToTop() {
         return;
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [pathname, hash]);
+    const p = prev.current;
+    prev.current = { pathname, search };
+    if (p.pathname === pathname && p.search !== search) return;
+    if (new URLSearchParams(search).get("resume_draft")) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.querySelectorAll("[data-scroll-top]").forEach((el) => el.scrollTo({ top: 0 }));
+  }, [pathname, search, hash, key]);
 
   return null;
 }

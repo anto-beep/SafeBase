@@ -48,8 +48,7 @@ export default function SwmsRevisionsPage() {
   return (
     <div className="space-y-6" data-testid="swms-revisions-page">
       <div className="border-b-2 border-border-strong pb-4">
-        <div className="label-eyebrow">Safety · SWMS revision tasks</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
+<h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">
           SWMS Revisions
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">

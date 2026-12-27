@@ -47,8 +47,7 @@ export default function AdminAccounts() {
     <div data-testid="admin-accounts-page">
       <div className="mb-6 flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <div className="label-eyebrow text-red-500">Customers</div>
-          <h1 className="font-display text-3xl font-semibold mt-1">All accounts</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">All accounts</h1>
           <p className="text-sm text-slate-500 mt-1">{data.total} total · showing page {page} of {totalPages}</p>
         </div>
       </div>

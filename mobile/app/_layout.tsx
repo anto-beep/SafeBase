@@ -21,12 +21,15 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   const onLogin = segments[0] === "login";
+  const onMfa = segments[0] === "mfa-setup";
+  const needsMfa = !!user?.mfa_setup_required;
 
   useEffect(() => {
     if (user === undefined) return;
     if (!user && !onLogin) router.replace("/login");
-    if (user && onLogin) router.replace("/");
-  }, [user, onLogin, router]);
+    else if (user && needsMfa && !onMfa) router.replace("/mfa-setup");
+    else if (user && !needsMfa && (onLogin || onMfa)) router.replace("/");
+  }, [user, onLogin, onMfa, needsMfa, router]);
 
   if (user === undefined) {
     return <View style={styles.splash} testID="app-loading"><ActivityIndicator color="#4338CA" size="large" /></View>;

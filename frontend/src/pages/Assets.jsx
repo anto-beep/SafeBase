@@ -15,15 +15,29 @@ const blank = { name: "", asset_type: "", asset_number: "", site: "", next_servi
 
 function Action({ a, kind, onDone, onClose }) {
   const [f, setF] = useState({ items: Object.fromEntries(CHECKS.map((c) => [c, ""])), description: "", severity: "", name: "", repair: "", next_service_date: "" });
+  const [photos, setPhotos] = useState({});
+  const pickPhoto = (c, file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast.error("Choose a JPG, PNG or WebP photo");
+    if (file.size > 4 * 1024 * 1024) return toast.error("Each pre-start photo must be 4 MB or smaller");
+    const r = new FileReader();
+    r.onload = () => setPhotos((p) => ({ ...p, [c]: r.result }));
+    r.readAsDataURL(file);
+  };
   const go = () => {
-    const req = kind === "prestart" ? api.post(`/assets/${a.asset_id}/prestart`, { items: f.items }) : kind === "defect" ? api.post(`/assets/${a.asset_id}/defects`, f) : api.post(`/assets/${a.asset_id}/clear`, f);
+    const req = kind === "prestart" ? api.post(`/assets/${a.asset_id}/prestart`, { items: f.items, photos: Object.fromEntries(Object.entries(photos).filter(([k]) => f.items[k] === "fail")) }) : kind === "defect" ? api.post(`/assets/${a.asset_id}/defects`, f) : api.post(`/assets/${a.asset_id}/clear`, f);
     req.then(() => { toast.success(kind === "clear" ? "Tag cleared. The asset is back in service." : kind === "defect" ? "Defect recorded" : "Pre-start saved"); onDone(); }).catch((e) => toast.error(err(e, "Not saved")));
   };
   return (
     <div className="mt-3 rounded-lg border-2 border-brand-200 p-4 space-y-3" data-testid={`asset-action-${kind}`} data-no-draft="1">
       {kind === "prestart" && CHECKS.map((c) => (
-        <div key={c} className="flex items-center gap-2 text-[14px]"><span className="flex-1">{c}</span>
-          {["pass", "fail"].map((v) => <button key={v} type="button" aria-pressed={f.items[c] === v} onClick={() => setF({ ...f, items: { ...f.items, [c]: v } })} className={`h-8 px-3 rounded-md border font-semibold ${f.items[c] === v ? (v === "pass" ? "bg-emerald-700 text-white" : "bg-red-700 text-white") : "border-border-strong"}`} data-testid={`prestart-${CHECKS.indexOf(c)}-${v}`}>{v === "pass" ? "Pass" : "Fail"}</button>)}</div>))}
+        <div key={c} className="flex flex-wrap items-center gap-2 text-[14px]"><span className="flex-1">{c}</span>
+          {["pass", "fail"].map((v) => <button key={v} type="button" aria-pressed={f.items[c] === v} onClick={() => setF({ ...f, items: { ...f.items, [c]: v } })} className={`h-8 px-3 rounded-md border font-semibold ${f.items[c] === v ? (v === "pass" ? "bg-emerald-700 text-white" : "bg-red-700 text-white") : "border-border-strong"}`} data-testid={`prestart-${CHECKS.indexOf(c)}-${v}`}>{v === "pass" ? "Pass" : "Fail"}</button>)}
+          {f.items[c] === "fail" && <label className="basis-full flex items-center gap-3 mt-1 text-[13px] text-ink-secondary cursor-pointer" data-testid={`prestart-photo-${CHECKS.indexOf(c)}`}>
+            {photos[c] ? <img src={photos[c]} alt={`Photo of ${c}`} className="h-14 w-14 rounded-md object-cover border border-border" /> : <span>Add a photo so the defect is clear before repair</span>}
+            <span className="h-9 px-3 inline-flex items-center rounded-full border border-brand text-brand font-semibold">{photos[c] ? "Change Photo" : "Add Photo"}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => pickPhoto(c, e.target.files?.[0])} data-testid={`prestart-photo-input-${CHECKS.indexOf(c)}`} />
+          </label>}</div>))}
       {kind === "defect" && <>
         <Field label="Defect description" required><textarea className={`${inputCls} h-20 py-2`} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="defect-description" /></Field>
         <Field label="Severity" required><Select value={f.severity} onValueChange={(v) => setF({ ...f, severity: v })}><SelectTrigger data-testid="defect-severity"><SelectValue placeholder="Choose" /></SelectTrigger>
@@ -34,7 +48,7 @@ function Action({ a, kind, onDone, onClose }) {
         <Field label="Your full name" required><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="clear-name" /></Field>
         <Field label="Next service date" required={a.lock_kind === "service"} optional={a.lock_kind !== "service"}><DateInput value={f.next_service_date} onChange={(e) => setF({ ...f, next_service_date: e.target.value })} data-testid="clear-next-service" /></Field>
       </>}
-      <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="h-10 px-4 rounded-md border border-border-strong font-semibold">Cancel</button><button type="button" onClick={go} className="h-10 px-5 rounded-md bg-brand text-white font-semibold" data-testid={`asset-action-save-${kind}`}>Save</button></div>
+      <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="h-10 px-4 rounded-md border border-border-strong font-semibold">Cancel</button><button type="button" onClick={go} className="h-10 px-5 rounded-md bg-brand text-white font-semibold" data-testid={`asset-action-save-${kind}`}>Submit</button></div>
     </div>
   );
 }
@@ -52,7 +66,7 @@ export default function Assets() {
   return (
     <div className="space-y-6" data-testid="assets-page">
       <div className="flex items-end flex-wrap md:flex-nowrap gap-4 border-b-2 border-border-strong pb-5">
-        <div className="flex-1 min-w-0"><div className="label-eyebrow">Site Work</div><h1 className="font-display text-4xl font-semibold mt-1">Assets and Plant</h1>
+        <div className="flex-1 min-w-0"><h1 className="font-display text-4xl font-semibold mt-1">Assets and Plant</h1>
           <p className="text-ink-secondary mt-1">Plant, vehicles and equipment. A failed pre-start, a major defect or an overdue service tags the asset Do Not Operate until a named person clears it. Reminders go out 14 days before each service.</p></div>
         <button type="button" onClick={check} className="ml-auto shrink-0 h-11 px-4 rounded-md border border-border-strong font-semibold" data-testid="asset-service-check">Run Service Check</button>
         <button type="button" onClick={() => setF({ ...blank })} className="shrink-0 h-11 px-5 rounded-md bg-brand text-white font-semibold inline-flex items-center gap-2" data-testid="asset-add"><Plus size={18} />Add Asset</button>

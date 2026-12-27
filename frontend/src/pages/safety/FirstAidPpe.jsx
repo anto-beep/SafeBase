@@ -33,8 +33,7 @@ export default function FirstAidPpe() {
   return (
     <div className="space-y-6" data-testid="first-aid-ppe-page">
       <div className="border-b border-border pb-4">
-        <div className="label-eyebrow">First aid & PPE</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">First Aid & PPE Registers</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">First Aid & PPE Registers</h1>
         <p className="text-muted-foreground mt-2 max-w-2xl">Lightweight first-aid treatment log and PPE issuance tracker. Required for compliance and insurance.</p>
       </div>
       <Tabs defaultValue="first_aid" className="space-y-4">

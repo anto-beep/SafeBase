@@ -1125,3 +1125,17 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Backend offline idempotency added to POST /safety/{module}; CAPA PATCH strips client_event_id.
 - Security (backend/security.py): failed sign-in limits (5/5 min per IP, 10/h per email), account lock 5 fails → 15 min, same "Invalid email or password" message, leaked-password check (HIBP k-anonymity, fails open) on sign-up/reset, disposable email block, honeypot `website` field on sign-up, signup IP + last login IP/time, login_events history, security_alerts for >20 IP fails / >50 email fails in 5 min, suspended accounts blocked, security headers on API, reset limit 5/h per IP.
 - Security NOT yet done (backlog): customer 2-step (authenticator) sign-in + backup codes, magic links, 60-min sessions with rotating refresh, admin IP allow-list / hidden-door key / new-device email, tamper-evident chained audit log, admin Security Alerts page + signups page, file upload virus scan/real-type check, CSP for the web app, data export/deletion flows, Sentry, Dependabot.
+
+## 28/12/2026 — Security + workflow batch and mobile polish (iterations 87–90)
+- Mandatory authenticator MFA for Owners/Admins (8 single-use backup codes, encrypted secrets), web /mfa-setup + login code step, native login code step + /mfa-setup screen. Seeded demo/test accounts are mfa_exempt.
+- Security Alerts: business owner page /dashboard/security-alerts (alerts, locked accounts, unlock) + internal admin /internal-admin/security. Lockout and malware alerts.
+- Safe uploads (backend/safe_upload.py): real content-type sniffing, 8 MB images / 15 MB audio / 20 MB other, random safe filenames, built-in virus checks (EICAR, executables, Office macros, PDF scripts, SVG scripts) + ClamAV when CLAMD_HOST is set (fail closed). Malware creates a critical alert. ClamAV daemon itself NOT installed.
+- Pre-start photos for failed checks on web and mobile; photos validated as real images and attached to the defect.
+- Drafts: Inbox Drafts section (compact rows, year in date, 3 shown then Show all), Finish and Submit reopens the form (dialogs or inline cards) and restores values at the last edited field. Permit button now "Submit Permit".
+- Report tab on mobile = web /dashboard/incidents/new form (native offline form when no signal). Drawer header shows SafeBase brand instead of "Menu". Tabs scroll to top / return to root. Web scrolls to top on every screen change.
+- Brand mark: SafeBase shield + "SafeBase" + uploaded company logo (web header, drawer, mobile My work header via GET /api/branding/logo-data).
+- Inspection detail with Owner/Admin + named editors and change history; Policy Group permission editing; merged Business Profile with required fields; password eye + rules on all auth forms; mobile Add Myself; ScreenInsights mobile layout; Submit/Submit Triage wording.
+
+### Backlog
+- P1: Install/point to a real ClamAV service (CLAMD_HOST) for production scanning.
+- P2: Configurable PDF cover, voice-note consultations, psychosocial survey comparison, automation version history, read-only AI API access, Resend test-mode delivery restriction, toolbox-talk required-field mismatch.

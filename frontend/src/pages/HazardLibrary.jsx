@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { Input } from "@/components/ui/input";
-import { Warning, MagnifyingGlass, ShieldWarning, Plus } from "@phosphor-icons/react";
+import { Warning, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 
 /**
  * Hazard Library, industry-specific catalogue of common workplace hazards.
@@ -36,11 +36,7 @@ export default function HazardLibrary() {
     <div className="space-y-6" data-testid="hazard-library-page">
       <div className="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label-eyebrow flex items-center gap-2">
-            <ShieldWarning size={14} className="text-warning" />
-            <span>Hazard Library · {data.industry}</span>
-          </div>
-          <h1 className="font-display text-4xl font-semibold mt-2">Industry Hazards.</h1>
+<h1 className="font-display text-4xl font-semibold mt-2">Industry Hazards.</h1>
           <p className="text-muted-foreground mt-2 text-sm">
             {data.total} common {data.industry} hazards, each mapped to typical consequences, controls, and the Australian regulation. Click any hazard to drill in.
           </p>

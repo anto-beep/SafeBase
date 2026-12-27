@@ -72,11 +72,7 @@ export function RoleVariantDashboard({ variant_key }) {
   return (
     <div className="space-y-6 p-6 lg:p-10" data-testid={`variant-dashboard-${variant_key}`} style={{ minHeight: "100vh" }}>
       <header className="border-b-4 pb-4" style={{ borderColor: cfg.accent }}>
-        <div className="label-eyebrow flex items-center gap-2">
-          <span style={{ color: cfg.accent }}>{cfg.icon}</span>
-          <span>{cfg.label} · {user?.industry}</span>
-        </div>
-        <h1 className="font-display text-4xl font-semibold mt-2">G'day, {user?.name?.split(" ")[0]}.</h1>
+<h1 className="font-display text-4xl font-semibold mt-2">G'day, {user?.name?.split(" ")[0]}.</h1>
         <p className="text-muted-foreground mt-1">Today's focus is {cfg.score_label.toLowerCase()}.</p>
       </header>
 

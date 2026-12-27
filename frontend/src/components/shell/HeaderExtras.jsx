@@ -18,7 +18,7 @@ export function useFileUrl(fileId) {
   return url;
 }
 
-export function BrandMark() {
+export function BrandMark({ link = true, testid = "topbar-home", alwaysName = false }) {
   const [b, setB] = useState(null);
   useEffect(() => {
     const load = () => api.get("/branding").then((r) => setB(r.data)).catch(() => {});
@@ -27,13 +27,18 @@ export function BrandMark() {
     return () => window.removeEventListener("sb-branding", load);
   }, []);
   const logo = useFileUrl(b?.logo_file_id);
-  return (
-    <Link to="/dashboard" className="flex items-center gap-2 min-w-0 shrink-0 rounded-md px-1 h-10" data-testid="topbar-home">
-      {logo ? <img src={logo} alt={`${b?.company_name || "Company"} logo`} className="h-9 max-w-[140px] object-contain" data-testid="topbar-logo" />
-        : <span className="w-8 h-8 rounded-md bg-gradient-to-br from-brand-500 to-brand-800 text-ink-inverse inline-flex items-center justify-center"><ShieldCheck size={18} weight="fill" aria-hidden="true" /></span>}
-      <span className="font-display font-semibold text-[16px]">SafeBase</span>
-    </Link>
+  const inner = (
+    <>
+      <span className="w-8 h-8 shrink-0 rounded-md bg-gradient-to-br from-brand-500 to-brand-800 text-ink-inverse inline-flex items-center justify-center" data-testid={`${testid}-safebase-logo`}><ShieldCheck size={18} weight="fill" aria-hidden="true" /></span>
+      <span className={`font-display font-semibold text-[16px] ${alwaysName ? "" : "hidden min-[400px]:inline"}`}>SafeBase</span>
+      {logo && <>
+        <span className="w-px h-6 bg-border-strong shrink-0" aria-hidden="true" />
+        <img src={logo} alt={`${b?.company_name || "Company"} logo`} className="h-7 sm:h-9 max-w-[72px] sm:max-w-[140px] object-contain" data-testid={`${testid}-company-logo`} />
+      </>}
+    </>
   );
+  const cls = "flex items-center gap-2 min-w-0 shrink-0 rounded-md px-1 h-10";
+  return link ? <Link to="/dashboard" className={cls} data-testid={testid}>{inner}</Link> : <span className={cls} data-testid={testid}>{inner}</span>;
 }
 
 export function SupportButton() {
@@ -108,7 +113,8 @@ export function InboxButton() {
     load();
     const t = setInterval(load, 30000);
     window.addEventListener("focus", load);
-    return () => { clearInterval(t); window.removeEventListener("focus", load); };
+    window.addEventListener("sb:drafts-changed", load);
+    return () => { clearInterval(t); window.removeEventListener("focus", load); window.removeEventListener("sb:drafts-changed", load); };
   }, []);
   const total = n?.total || 0;
   return (

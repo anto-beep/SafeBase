@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
-import { ListChecks, Plus, Check, Warning, Clock, Archive, PencilSimple, Trash } from "@phosphor-icons/react";
+import { Plus, Check, Warning, Clock, Archive, PencilSimple, Trash } from "@phosphor-icons/react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { PeoplePicker, personLabel } from "@/components/PeoplePicker";
@@ -59,11 +59,7 @@ export default function CapaRegister() {
     <div className="space-y-6" data-testid="capa-page">
       <div className="border-b border-border pb-4 flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <div className="label-eyebrow flex items-center gap-2">
-            <ListChecks size={14} className="text-warning" />
-            <span>CAPA register</span>
-          </div>
-          <h1 className="font-display text-4xl font-semibold mt-2">
+<h1 className="font-display text-4xl font-semibold mt-2">
             Corrective &amp; Preventive Actions.
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">

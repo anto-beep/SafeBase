@@ -231,8 +231,7 @@ export default function Reports() {
   return (
     <div className="space-y-6" data-testid="reports-page">
       <div className="border-b border-border pb-6">
-        <div className="label-eyebrow">Reporting</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">Reports.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Reports.</h1>
         <p className="text-muted-foreground mt-2 max-w-xl">Ten pre-built reports, computed live from your data. Click any to generate. Print-ready for WorkSafe and principal contractors.</p>
       </div>
 

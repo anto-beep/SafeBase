@@ -1,4 +1,5 @@
-import { Tabs } from "expo-router";
+import { router, Tabs } from "expo-router";
+import { emitTabTop } from "@/src/tab-top";
 import { HardHat, SquaresFour, UserCircle, Warning } from "phosphor-react-native";
 
 import { fonts } from "@/src/fonts";
@@ -10,6 +11,13 @@ export default function TabsLayout() {
   const icon = (Icon: any) => ({ color, focused }: { color: any; focused: boolean }) => <Icon size={24} color={color as string} weight={focused ? "fill" : "regular"} />;
   return (
     <Tabs
+      screenListeners={({ navigation, route }) => ({
+        tabPress: (e) => {
+          const nested: any = navigation.getState().routes.find((r: any) => r.key === route.key)?.state;
+          if (nested?.index > 0) { e.preventDefault(); router.dismissTo(`/${route.name}` as any); }
+          emitTabTop(route.name);
+        },
+      })}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.brandPrimary,

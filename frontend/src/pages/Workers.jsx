@@ -111,8 +111,7 @@ export default function Workers() {
     <div className="space-y-6" data-testid="workers-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">People</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Workers</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Workers</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Track every worker's role, contact details and licences.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -171,7 +170,7 @@ export default function Workers() {
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" className="btn-sharp bg-brand text-white hover:opacity-90" data-testid="wrk-submit">Add</Button>
+                <Button type="submit" className="btn-sharp bg-brand text-white hover:opacity-90" data-testid="wrk-submit">Submit</Button>
               </div>
             </form>
           </DialogContent>

@@ -68,8 +68,7 @@ export default function RetailOwnerDashboard() {
         {/* Top header */}
         <div className="flex items-end justify-between flex-wrap gap-4 border-b-4 border-[var(--brand)] pb-5">
           <div>
-            <div className="label-eyebrow" style={{ color: PURPLE }}>Overview · {new Date().toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}</div>
-            <h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="retail-greeting">G'day, {user?.name?.split(" ")[0] || "boss"}.</h1>
+<h1 className="font-display text-4xl md:text-5xl font-semibold mt-1" data-testid="retail-greeting">G'day, {user?.name?.split(" ")[0] || "boss"}.</h1>
           </div>
           <Link to="/dashboard/document-library">
             <Button className="btn-sharp h-12 hover:opacity-90 text-ink-inverse" style={{ background: PINK }} data-testid="retail-quick-induct">

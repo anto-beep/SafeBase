@@ -154,8 +154,7 @@ export default function LibraryPage({ kind }) {
     <div className="space-y-6" data-testid={`library-${kind}-page`}>
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Library</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">{meta.title}</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">{meta.title}</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
             {kind === "process" && "Broad work categories your business undertakes. Activities and tasks roll up here."}
             {kind === "activity" && "Specific work activities within a Process. Tasks and risks reference these."}
@@ -400,7 +399,7 @@ export default function LibraryPage({ kind }) {
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="lib-submit">Save</Button>
+              <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="lib-submit">Submit</Button>
             </div>
           </form>
         </DialogContent>

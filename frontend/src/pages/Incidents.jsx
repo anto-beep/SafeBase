@@ -76,8 +76,7 @@ export default function Incidents() {
     <div className="space-y-6" data-testid="incidents-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Incidents & near-miss</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Incident Register</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Incident Register</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Mobile-first capture from the job site. Auto-flag for regulatory notification.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -122,7 +121,7 @@ export default function Incidents() {
               </div>
               <div className="md:col-span-2 flex justify-end gap-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="inc-submit">Log incident</Button>
+                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="inc-submit">Submit Incident</Button>
               </div>
             </form>
           </DialogContent>

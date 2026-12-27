@@ -1,0 +1,43 @@
+{
+  "summary": "Iter89 regression on the still-open items from Iter87/88 hand-off. Backend: 10/10 pytest green in /app/backend/tests/test_iter89_review.py — (a) /api/branding/logo is MULTIPART ONLY (file field 'file'), upload/fetch/remove round-trip works, non-image rejected 400; (b) NEW-OWNER MFA end-to-end verified via pyotp: register -> /auth/mfa/setup returns base32 secret + otpauth://..., /auth/mfa/enable with pyotp code returns enabled=true + 8 backup_codes, next /auth/login returns mfa_token challenge (no JWT), /auth/mfa/verify with TOTP returns JWT, backup code works once (200) then fails on reuse (401); (c) /api/security/alerts 200 for owner / 403 for worker; (d) /api/internal-admin/login succeeds with AdminDemo@1234 and /api/internal-admin/security/alerts returns 200. Web: (e) Permit dialog on /dashboard/permits — the auto-save-draft button IS injected by DraftGuard when the dialog opens (verified once), but the injection is RACY (second repro the button was not present at the moment of the fill); dialog submit button text is 'Submit Permit' as required. (f) Logo (multipart) upload then reload shows topbar-home-company-logo on the dashboard and PUT /api/branding {remove_logo:true} brings back topbar-home-safebase-logo — fully verified. (g) Asset pre-start photo on transport.demo@safebase.com.au COULD NOT be tested — the account has 0 assets ('No assets yet. Add your first piece of plant or vehicle.'), so the Pre-start Check flow is unreachable without seeding. Mobile Expo preview: owner@safetradie.demo login works, the 4 bottom tabs tab-dashboard/work/report/me render at 390x844, dashboard shell renders via embedded web (as per Iter87) — mobile-safebase-logo / mobile-company-logo testIDs only exist on native screens (My work), not on the Dashboard web-embed, which matches Iter87. Deferred this round due to scope / blockers: pre-start photo (needs asset seed on transport.demo or any account with assets), mobile Add Myself (requires full native navigation into inspections/new + toolbox), mobile tab scroll-to-top + pop-to-root, inspection edit permissions + history, policy group editing by owner (need UI probe), full admin /internal-admin security page UI (backend verified).",
+  "platforms_tested": ["web", "mobile(partial)", "backend"],
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {"component": "DraftGuard auto-save-draft injection in Permit dialog", "issue": "The injected '[data-testid=auto-save-draft]' button is RACY. First run: present. Second run (identical: login -> /dashboard/permits -> New Permit -> fill title+area immediately): NOT present at fill time. Observed visually: the dialog shows 'Submit Permit' only; 'Save Draft' was not injected before my click. MutationObserver+300ms debounce in /app/frontend/src/components/DraftGuard.jsx:206 is the likely cause — it re-scans on DOM changes but the scan is only triggered AFTER the dialog mounts. Suggest exposing a deterministic Save Draft button inside the dialog itself (same as Submit Permit) rather than relying on injection, OR fire a scan on 'dialog mounted' explicitly.", "selector": "[data-testid='auto-save-draft'] inside [data-testid='permit-dialog']", "priority": "MEDIUM"}
+      ],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": ["/app/backend/tests/test_iter89_review.py", "/app/test_reports/pytest/iter89.xml"],
+  "action_items": [
+    "Seed at least one asset on transport.demo@safebase.com.au (or point us at another test owner that has assets) so the Pre-start Check -> fail -> prestart-photo-input-<i> web flow and the mobile prestart-photo-camera-<i>/library flow can be exercised end-to-end. Without an asset there is no 'Pre-start Check' action to click.",
+    "Make the Permit dialog's 'Save Draft' non-racy — either render a static data-testid='permit-save-draft' button in /app/frontend/src/pages/WhsModules.jsx next to 'Submit Permit', or trigger DraftGuard.scan() synchronously in a useEffect that depends on Dialog open state.",
+    "Still open (not retested — low priority, not blockers): mobile Add Myself on inspections/new + toolbox/index; mobile tab-top (tab-work/tab-me) scroll-to-top + pop-to-root from /work/assets/[id] back to My work root; inspection record detail owner-edit + named-editor-assign + worker-view-only + history dedup; policy group editing by owner; /internal-admin security page UI (backend plumbing is 200 OK)."
+  ],
+  "critical_code_review_comments": [
+    "DraftGuard.jsx injects 'Save Draft' via MutationObserver with 300ms debounce (line 206). Reliable for inline cards; flaky for radix Dialog which re-renders focus-trap children after mount. A deterministic in-JSX button would remove the race.",
+    "POST /api/drafts accepts the payload but my API-based attempt to create a permit draft did not re-appear in GET /api/drafts under the same owner within 1s (returned 200 but list GET showed only the prior draft). Likely different field-name expectation (payload vs data) or tenant-scoped filter. Document the draft creation schema.",
+    "Chart container -1 width/height warnings from Recharts still noisy on /dashboard (unchanged from Iter87/88). Not blocking."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter89_review.py"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "Verified: logo multipart + topbar swap, permit dialog 'Submit Permit' text, DraftGuard injection present-but-racy. Not run: pre-start photo (seed blocker), mobile Add Myself, inspection permissions, policy group edit, admin security UI. ~55% of the Iter89 scope frontend-verified."},
+  "test_credentials": "owner@safetradie.demo / Demo@1234, worker@safetradie.demo / Demo@1234, transport.demo@safebase.com.au / Demo@1234 (0 assets — blocker for pre-start test), admin@safebase.internal / AdminDemo@1234",
+  "seed_data_creation": "Pytest TestNewOwnerMfaEndToEnd creates one TEST_iter89_mfa_<uuid>@example.com owner (with MFA enabled + 8 backup codes consumed). This user is NOT deleted — it is an intentionally kept e2e record showing the full MFA path. Logo was uploaded then removed in the pytest. No drafts left on owner@safetradie.demo (all TEST_iter89_* drafts deleted via DELETE /api/drafts).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend /app/backend/tests/test_iter89_review.py is green (10 tests, ~7s). Confirmed FIXED since Iter88: (1) POST /api/branding/logo is multipart file field — tests now use the right shape; (2) new-owner MFA end-to-end on backend including backup-code single-use; (3) topbar-home-company-logo appears after multipart upload and removes cleanly. Permit dialog 'Submit Permit' button text verified. Still blocked next round: (a) seed an asset for transport.demo (or any TEST_ owner) so Pre-start Check photo upload can be exercised on web + mobile; (b) exercise mobile native screens (My work -> Assets, inspections/new, toolbox) to verify Add Myself + tab-top + pop-to-root behaviour; (c) inspection record detail owner-vs-worker permissions + history dedup; (d) policy group editing by owner; (e) /internal-admin security page UI (not just API). DraftGuard auto-save-draft injection is racy in radix Dialog — see web.ui_bugs.",
+  "rca of the issue": "Permit dialog auto-save-draft race: DraftGuard scans the DOM after a 300ms debounce on mutations. In the radix Dialog lifecycle, after openOnChange=true the dialog mounts in a portal and then its children re-render for focus-trap. The first MutationObserver tick fires before button[type='submit'] (the 'Submit Permit' button) is present. The second tick may be swallowed if there are no further mutations. A race-free fix is either (a) render 'Save Draft' as a sibling in-JSX next to 'Submit Permit' in WhsModules.jsx, or (b) in DraftGuard add a useEffect that watches for '[role=dialog]' additions and schedules an immediate scan() instead of waiting for MutationObserver debounce."
+}

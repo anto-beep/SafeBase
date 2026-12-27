@@ -60,8 +60,7 @@ export default function AdminFeatureFlags() {
     <div data-testid="admin-flags-page">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <div className="label-eyebrow text-red-500">Platform</div>
-          <h1 className="font-display text-3xl font-semibold mt-1">Feature flags</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">Feature flags</h1>
           <p className="text-sm text-slate-500 mt-1">Global on/off switches for platform capabilities. Per-account overrides take precedence over the global state.</p>
         </div>
         <div className="text-[10px] font-mono bg-slate-900 text-white px-2 py-1" data-testid="admin-flags-role-pill">

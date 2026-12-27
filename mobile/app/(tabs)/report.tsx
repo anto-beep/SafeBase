@@ -4,7 +4,9 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, ImageSquare, Trash, X } from "phosphor-react-native";
 
+import { useNetInfo } from "@react-native-community/netinfo";
 import { api } from "@/src/api";
+import { WebScreen } from "@/src/components/web-screen";
 import { Screen } from "@/src/components/screen";
 import { toast } from "@/src/components/toast";
 import { Button, Chip, Eyebrow, Field, Label } from "@/src/components/ui";
@@ -21,6 +23,7 @@ const SEV = [
 ];
 const TYPES = ["injury", "near_miss", "property_damage", "environmental"];
 const SITES_KEY = "sb_cache_sites";
+const REPORT_PATH = "/dashboard/incidents/new";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const nowAu = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -35,7 +38,18 @@ const toIso = (v: string) => {
 
 const blank = () => ({ title: "", description: "", severity: "near_miss", incident_type: "near_miss", location: "", site: "", site_id: "", occurred_at: nowAu(), corrective_actions: "" });
 
-export default function LogIncident() {
+// Report opens the same new-incident form as Incidents on the web. With no signal, the phone form saves it until signal returns.
+export default function ReportTab() {
+  const net = useNetInfo();
+  if (net.isConnected === false || net.isInternetReachable === false) return <OfflineIncident />;
+  return (
+    <Screen testID="report-screen">
+      <WebScreen path={REPORT_PATH} testID="report-web" tab="report" home />
+    </Screen>
+  );
+}
+
+function OfflineIncident() {
   const s = useStyles();
   const { colors } = useTheme();
   const { items, remove, flush } = useOutbox();
@@ -93,7 +107,7 @@ export default function LogIncident() {
         <View style={s.head}>
           <Eyebrow>Incidents & near-miss</Eyebrow>
           <Text style={s.h1}>Log incident</Text>
-          <Text style={s.lead}>Mobile-first capture from the job site. Auto-flag for regulatory notification.</Text>
+          <Text style={s.lead}>You are offline. Save the incident on this phone and it sends to Incidents when signal returns.</Text>
         </View>
 
         {queued.length > 0 && (
@@ -159,7 +173,7 @@ export default function LogIncident() {
           )}
         </View>
 
-        <Button title="Log incident" onPress={submit} loading={saving} testID="inc-submit" />
+        <Button title="Submit Incident" onPress={submit} loading={saving} testID="inc-submit" />
       </KeyboardAwareScrollView>
     </Screen>
   );

@@ -195,8 +195,7 @@ export default function SubmitIncident() {
   return (
     <div className="max-w-3xl mx-auto space-y-6" data-testid="incident-submit">
       <div className="border-b-2 border-border-strong pb-4">
-        <div className="label-eyebrow">Incidents</div>
-        <h1 className="font-display text-3xl font-semibold mt-1">Report an Incident</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">Report an Incident</h1>
         <p className="text-muted-foreground mt-1 text-sm">Step {step} of 6 · takes about 3 minutes · plain language, no jargon.</p>
       </div>
       <div className="flex gap-1">

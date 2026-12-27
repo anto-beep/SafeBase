@@ -1,5 +1,5 @@
 import { usePolicy } from "@/lib/usePolicy";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { LockSimple } from "@phosphor-icons/react";
 import { CapabilitiesProvider, findModule, useCapabilities } from "@/context/CapabilitiesContext";
@@ -12,6 +12,8 @@ import { AppFooter, MobileTabBar } from "@/components/shell/AppFooter";
 import ViewOnlyBanner from "@/components/shell/ViewOnlyBanner";
 import ScreenInsights from "@/components/shell/ScreenInsights";
 import { TrainingBanner } from "@/components/shell/HeaderExtras";
+import { PageDrafts } from "@/components/drafts/DraftsList";
+import useStartOfForm from "@/lib/useStartOfForm";
 
 function PlanLocked({ item, current }) {
   return (
@@ -43,6 +45,8 @@ function Shell() {
   const { caps } = useCapabilities();
   const { pathname } = useLocation();
   const readOnly = caps?.account?.state === "view_only" && !pathname.startsWith("/dashboard/settings");
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useStartOfForm();
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -54,6 +58,7 @@ function Shell() {
         <ViewOnlyBanner />
         <div className="px-4 lg:px-8 2xl:px-12 py-6 pb-28 lg:pb-16 w-full">
           <ScreenInsights />
+          <PageDrafts pathname={pathname} />
           <GatedOutlet />
         </div>
       </main>

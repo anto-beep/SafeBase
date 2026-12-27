@@ -116,11 +116,11 @@ MODULES = [
     M("ai_log", "AI decision log", "/dashboard/governance/ai-log", "Robot", "settings", desc="Every AI assisted output with its inputs, model and review.", roles_min=2),
     M("speak_up", "Confidential reports", "/dashboard/confidential-reports", "ChatCircleDots", "records", desc="Named, confidential and anonymous reports.", roles_min=3),
     # settings (owner + safety manager only)
-    M("business", "Business", "/dashboard/settings", "Gear", "settings", "settings_business", desc="Business details, logo and sites.", roles_min=2),
-    M("setup", "Business profile", "/dashboard/settings?tab=business", "Buildings", "settings", desc="Business, site and crew fields, with what each one unlocks.", industries=["trades"], roles_min=2),
+    M("setup", "Business profile", "/dashboard/settings?tab=business", "Buildings", "settings", "settings_business", desc="Business details, logo, industry and contacts in one place.", roles_min=2),
     M("team", "Team", "/dashboard/settings?tab=team", "Users", "settings", "settings_users", desc="Invite people and set their roles.", roles_min=2),
     M("people_access", "People access", "/dashboard/people-access", "UserPlus", "settings", desc="Invite by email, QR self registration, contractors and overrides.", roles_min=2),
     M("policy_groups", "Access and alerts", "/dashboard/policy-groups", "LockKey", "settings", desc="Policy groups, site scope, alert routing and escalation."),
+    M("security_alerts", "Security alerts", "/dashboard/security-alerts", "ShieldWarning", "settings", desc="Failed sign-in floods, locked accounts and sign-in activity for your people.", roles_min=2),
     M("site_policies", "Site policies", "/dashboard/site-policies", "TreeStructure", "settings", desc="Business policies, site overrides with reasons, site managers.", roles_min=2),
     M("billing", "Billing", "/dashboard/settings?tab=billing", "CreditCard", "settings", "settings_billing", desc="Plan, invoices and payment method.", roles_min=2),
     M("capabilities", "Capabilities", "/dashboard/capabilities", "Plug", "settings", desc="Turn on optional capabilities for your account.", roles_min=2),

@@ -110,8 +110,7 @@ export default function HealthcareOwnerDashboard() {
         {/* Top header */}
         <div className="flex items-end justify-between flex-wrap gap-4 border-b border-zinc-200 pb-5">
           <div>
-            <div className="label-eyebrow" style={{ color: TEAL }}>Overview · {new Date().toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}</div>
-            <h1 className="font-display text-4xl md:text-5xl font-semibold mt-1 leading-tight" data-testid="healthcare-greeting">Welcome, {user?.name?.split(" ")[0] || "Practitioner"}.</h1>
+<h1 className="font-display text-4xl md:text-5xl font-semibold mt-1 leading-tight" data-testid="healthcare-greeting">Welcome, {user?.name?.split(" ")[0] || "Practitioner"}.</h1>
             <p className="text-sm text-zinc-500 mt-1">Care quality + credential compliance, at a glance.</p>
           </div>
           <Link to="/dashboard/document-library">

@@ -71,7 +71,7 @@ function Edit({ item, onDone, onCancel }: { item: any; onDone: (patch: any, queu
         <View style={s.closeBox}>
           <Text style={s.h3}>Close CAPA</Text>
           <Field label="Closure notes" multiline value={notes} onChangeText={setNotes} placeholder="Evidence / how it was resolved" testID="capa-close-notes" />
-          <Button title="Confirm close" onPress={close} loading={busy} testID="capa-close-submit" style={s.green} />
+          <Button title="Submit Close Out" onPress={close} loading={busy} testID="capa-close-submit" style={s.green} />
         </View>
       )}
       <Button variant="ghost" title="Delete action" onPress={remove} testID="capa-delete" />

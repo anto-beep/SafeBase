@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { ensurePhotoPermission } from "@/src/permissions";
+import { Image, Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams } from "expo-router";
-import { Prohibit } from "phosphor-react-native";
+import { Camera, Image as ImageIcon, Prohibit } from "phosphor-react-native";
 
 import { useCached } from "@/src/cache";
 import { Screen } from "@/src/components/screen";
@@ -27,10 +29,18 @@ export default function AssetDetail() {
   const a = data?.assets?.find((x: any) => x.asset_id === id);
   const [kind, setKind] = useState<Kind>(null);
   const [items, setItems] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const addPhoto = async (check: string, src: "camera" | "library") => {
+    if (!(await ensurePhotoPermission(src))) return;
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.4, base64: true };
+    const res = src === "camera" ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    const asset = !res.canceled && res.assets?.[0];
+    if (asset && asset.base64) setPhotos((p) => ({ ...p, [check]: `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` }));
+  };
   const [f, setF] = useState({ description: "", severity: "", name: "", repair: "", next_service_date: "" });
   const [busy, setBusy] = useState(false);
 
-  const open = (k: Kind) => { setKind(k); setItems({}); setF({ description: "", severity: "", name: "", repair: "", next_service_date: "" }); };
+  const open = (k: Kind) => { setKind(k); setItems({}); setPhotos({}); setF({ description: "", severity: "", name: "", repair: "", next_service_date: "" }); };
 
   const save = async () => {
     let path = "", payload: any, title = "", okMsg = "";
@@ -39,7 +49,7 @@ export default function AssetDetail() {
       if (missing.length) { toast.error("Answer every check as pass or fail"); return; }
       const failed = CHECKS.filter((c) => items[c] === "fail");
       if (a.locked && !failed.length) { toast.error("This asset is tagged Do Not Operate. A named person must clear the defect before it is used."); return; }
-      path = `/assets/${id}/prestart`; payload = { items }; title = `Pre-start: ${a.name}`; okMsg = failed.length ? "Pre-start failed. The asset is now tagged Do Not Operate." : "Pre-start saved";
+      path = `/assets/${id}/prestart`; payload = { items, photos: Object.fromEntries(Object.entries(photos).filter(([k]) => items[k] === "fail")) }; title = `Pre-start: ${a.name}`; okMsg = failed.length ? "Pre-start failed. The asset is now tagged Do Not Operate." : "Pre-start saved";
     } else if (kind === "defect") {
       const miss = [!f.description.trim() && "Defect description", !f.severity && "Severity"].filter(Boolean);
       if (miss.length) { toast.error(`Complete the required fields: ${miss.join(", ")}`); return; }
@@ -101,6 +111,13 @@ export default function AssetDetail() {
                       </Pressable>
                     ))}
                   </View>
+                  {items[c] === "fail" && (
+                    <View style={s.photoRow} testID={`prestart-photo-${i}`}>
+                      {photos[c] ? <Image source={{ uri: photos[c] }} style={s.thumb} accessibilityLabel={`Photo of ${c}`} /> : <Text style={s.photoHint}>Add a photo so the defect is clear before repair</Text>}
+                      <Pressable onPress={() => addPhoto(c, "camera")} style={s.photoBtn} testID={`prestart-photo-camera-${i}`} accessibilityRole="button"><Camera size={18} color={colors.brand700} /><Text style={s.photoBtnText}>{photos[c] ? "Retake" : "Take Photo"}</Text></Pressable>
+                      <Pressable onPress={() => addPhoto(c, "library")} style={s.photoBtn} testID={`prestart-photo-library-${i}`} accessibilityRole="button"><ImageIcon size={18} color={colors.brand700} /><Text style={s.photoBtnText}>Gallery</Text></Pressable>
+                    </View>
+                  )}
                 </View>
               ))}
               {kind === "defect" && <>
@@ -116,7 +133,7 @@ export default function AssetDetail() {
               </>}
               <View style={s.actions}>
                 <Button variant="outline" title="Cancel" onPress={() => setKind(null)} testID="asset-action-cancel" style={s.flex} />
-                <Button title="Save" onPress={save} loading={busy} testID={`asset-action-save-${kind}`} style={s.flex} />
+                <Button title="Submit" onPress={save} loading={busy} testID={`asset-action-save-${kind}`} style={s.flex} />
               </View>
             </View>
           )}
@@ -154,6 +171,11 @@ const useStyles = makeStyles((c) => ({
   pfBtn: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
   pass: { backgroundColor: "#047857", borderColor: "#047857" },
   fail: { backgroundColor: "#B91C1C", borderColor: "#B91C1C" },
+  photoRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8, width: "100%" },
+  photoHint: { fontFamily: fonts.sans, fontSize: 13, color: c.onSurfaceSecondary, flexBasis: "100%" },
+  thumb: { width: 56, height: 56, borderRadius: 8, backgroundColor: c.surfaceTertiary },
+  photoBtn: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.brand700, flexDirection: "row", alignItems: "center", gap: 6 },
+  photoBtnText: { fontFamily: fonts.sansSemi, fontSize: 13, color: c.brand700 },
   pfText: { fontFamily: fonts.sansSemi, fontSize: 15, color: c.onSurface },
   pfTextOn: { color: "#FFFFFF" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

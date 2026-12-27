@@ -48,8 +48,7 @@ export default function SupervisorDashboard() {
   return (
     <div className="space-y-6" data-testid="supervisor-dashboard">
       <div className="border-b border-border pb-5">
-        <div className="label-eyebrow">Supervisor view · {meta?.badge}</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">Today's brief, {user?.name?.split(" ")[0] || term.greeting}.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Today's brief, {user?.name?.split(" ")[0] || term.greeting}.</h1>
         <p className="text-sm text-muted-foreground mt-1">Your {term.worker_plural}, today's tasks, and compliance status at a glance.</p>
       </div>
 

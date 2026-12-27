@@ -55,8 +55,7 @@ export default function AdminDashboard() {
   return (
     <div data-testid="admin-dashboard">
       <div className="mb-6">
-        <div className="label-eyebrow text-red-500">Operations</div>
-        <h1 className="font-display text-3xl font-semibold mt-1">SafeBase platform health</h1>
+<h1 className="font-display text-3xl font-semibold mt-1">SafeBase platform health</h1>
         <p className="text-sm text-slate-500 mt-1">Live snapshot of accounts, revenue, trials, and alerts. <span className="text-amber-600 font-mono text-xs">MRR figures are MOCKED until Stripe is wired.</span></p>
       </div>
 

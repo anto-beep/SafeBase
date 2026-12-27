@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkle, Robot, FileText } from "@phosphor-icons/react";
+import { Sparkle, FileText } from "@phosphor-icons/react";
 
 /**
  * AI document generator UI (Part 2). Lists the available doc types for the
@@ -66,11 +66,7 @@ export default function AIDocsPage() {
   return (
     <div className="space-y-6" data-testid="ai-docs-page">
       <div className="border-b border-border pb-4">
-        <div className="label-eyebrow flex items-center gap-2">
-          <Robot size={14} className="text-warning" />
-          <span>AI Documents · {industry}</span>
-        </div>
-        <h1 className="font-display text-4xl font-semibold mt-2">Generate Compliance Documents.</h1>
+<h1 className="font-display text-4xl font-semibold mt-2">Generate Compliance Documents.</h1>
         <p className="text-muted-foreground mt-2">Industry-specific AI document generation powered by Claude Sonnet 4.5. Each generated doc is saved to your Document Library with a unique reference.</p>
       </div>
 

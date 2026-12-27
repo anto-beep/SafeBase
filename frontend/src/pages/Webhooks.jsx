@@ -55,8 +55,7 @@ export default function Webhooks() {
     <div className="space-y-6" data-testid="webhooks-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Outbound webhooks</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Integrate Anything.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Integrate Anything.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">Subscribe a URL to SafeBase events and we'll POST JSON when they fire, connect to Zapier, Make, n8n or your own API. {events.length} events available.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

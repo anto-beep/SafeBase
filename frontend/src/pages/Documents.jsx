@@ -57,8 +57,7 @@ export default function Documents() {
     <div className="space-y-6" data-testid="documents-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Documents</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Compliance Documents</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Compliance Documents</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">AI-generated SWMS, risk assessments and procedures aligned to Australian WHS standards.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

@@ -115,8 +115,7 @@ export default function SwmsLibraryPage() {
     <div className="space-y-5" data-testid="swms-library-page">
       <div className="border-b-2 border-border-strong pb-4 flex items-end justify-between flex-wrap gap-2">
         <div>
-          <div className="label-eyebrow">Documents · SWMS library</div>
-          <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">Safe Work Method Statements</h1>
+<h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">Safe Work Method Statements</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
             All SWMS you've generated. Legal retention is enforced, notifiable-incident-linked
             SWMS cannot be deleted for 2 years from incident date.

@@ -44,7 +44,7 @@ export default function Consultation() {
   const make = (s) => api.post(`/consultations/from/${s.source}/${s.source_id}`).then(() => { toast.success("Consultation record created. Complete it and sign off."); load(); }).catch((e) => toast.error(err(e, "Not created")));
   return (
     <div className="space-y-6" data-testid="consultation-page">
-      <div className="border-b-2 border-border-strong pb-5"><div className="label-eyebrow">People</div><h1 className="font-display text-4xl font-semibold mt-1">Consultation Records</h1>
+      <div className="border-b-2 border-border-strong pb-5"><h1 className="font-display text-4xl font-semibold mt-1">Consultation Records</h1>
         <p className="text-ink-secondary mt-1">Turn a toolbox talk or meeting into a signed record of consulting workers, as the WHS Act expects. Signed records are included in evidence packs.</p></div>
       <section className="surface-card p-5" data-testid="consult-sources">
         <h2 className="font-display text-[20px] font-semibold">Toolbox Talks and Meetings</h2>

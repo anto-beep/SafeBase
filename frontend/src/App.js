@@ -77,6 +77,9 @@ import ToolboxTalks from "@/pages/safety/ToolboxTalks";
 import Plant from "@/pages/safety/Plant";
 import Substances from "@/pages/safety/Substances";
 import Inspections from "@/pages/safety/Inspections";
+import InspectionDetail from "@/pages/safety/InspectionDetail";
+import SecurityAlerts from "@/pages/SecurityAlerts";
+import MfaSetup from "@/pages/MfaSetup";
 import RiskRegister from "@/pages/safety/RiskRegister";
 import FirstAidPpe from "@/pages/safety/FirstAidPpe";
 import Reports from "@/pages/Reports";
@@ -217,6 +220,7 @@ function AppRouter() {
       <Route path="/resources/:industry/:slug" element={<ResourceArticle />} />
       <Route path="/about" element={<About />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/mfa-setup" element={<MfaSetup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/forgot-email" element={<ForgotEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -264,6 +268,8 @@ function AppRouter() {
         <Route path="plant" element={<Plant />} />
         <Route path="substances" element={<Substances />} />
         <Route path="inspections" element={<Inspections />} />
+        <Route path="inspections/:item_id" element={<InspectionDetail />} />
+        <Route path="security-alerts" element={<SecurityAlerts />} />
         <Route path="risks" element={<RiskRegister />} />
         <Route path="first-aid-ppe" element={<FirstAidPpe />} />
         <Route path="reports" element={<Reports />} />

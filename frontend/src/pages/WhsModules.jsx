@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
@@ -171,7 +172,7 @@ export function Permits() {
   const [f, setF] = useState({ permit_type: "", title: "", site_id: "", area: "", conditions: "", start: loc(now), end: loc(end) });
   const workers = useWorkers(); const sites = useSites();
   const me = useAuth()?.user || {};
-  const create = () => api.post("/permits", { ...f, start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString() }).then(() => { setOpen(false); load(); }).catch(fail("Permit not created"));
+  const create = () => api.post("/permits", { ...f, start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString() }).then(() => { setOpen(false); toast.success("Permit submitted"); load(); }).catch(fail("Permit not created"));
   return (
     <div data-testid="permits-page">
       <PageHeader title="Permits To Work" context="A permit is a live object: it moves through states, cannot be issued with an unverified pre-condition, and expires on its own." action={<Button onClick={() => setOpen(true)} data-testid="permit-new">New Permit</Button>} />
@@ -182,7 +183,7 @@ export function Permits() {
         <div className="grid grid-cols-2 gap-3"><Field label="Site"><Sel value={f.site_id} onChange={(v) => setF({ ...f, site_id: v })} empty="No site" opts={sites.map((s) => [s.site_id, s.name])} testid="permit-site" /></Field><Field label="Area"><input className={inputCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} data-testid="permit-area" /></Field>
           <Field label="Start" required><DateTimeInput value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} data-testid="permit-start" /></Field><Field label="End" required><DateTimeInput value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} data-testid="permit-end" /></Field></div>
         <Field label="Conditions"><textarea rows={2} className={`${inputCls} h-auto py-2`} value={f.conditions} onChange={(e) => setF({ ...f, conditions: e.target.value })} /></Field>
-        <Button onClick={create} data-testid="permit-save">Create Draft</Button></DialogContent></Dialog>
+        <Button onClick={create} data-testid="permit-save">Submit Permit</Button></DialogContent></Dialog>
     </div>
   );
 }

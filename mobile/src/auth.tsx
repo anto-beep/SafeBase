@@ -19,6 +19,10 @@ type AuthState = {
   user: User | null | undefined; // undefined = loading
   token: string | null;
   loginEmail: (email: string, password: string) => Promise<void>;
+  pendingMfa: { mfa_token: string; message?: string } | null;
+  verifyMfa: (code: string) => Promise<void>;
+  cancelMfa: () => void;
+  refreshUser: () => Promise<void>;
   loginGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -34,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const [token, setToken] = useState<string | null>(null);
   const usedSessions = useRef(new Set<string>());
+  const [pendingMfa, setPendingMfa] = useState<{ mfa_token: string; message?: string } | null>(null);
 
   const saveToken = async (t: string | null) => {
     setApiToken(t);
@@ -46,7 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const m = url?.match(SESSION_RE);
     if (!m || usedSessions.current.has(m[1])) return false;
     usedSessions.current.add(m[1]);
-    const r = await api<{ session_token: string; user: User }>("/auth/google-session", { method: "POST", body: { session_id: m[1] } });
+    const r = await api<{ session_token: string; user: User; mfa_required?: boolean; mfa_token?: string }>("/auth/google-session", { method: "POST", body: { session_id: m[1] } });
+    if (r.mfa_required && r.mfa_token) { setPendingMfa({ mfa_token: r.mfa_token }); setUser(null); return true; }
     await saveToken(r.session_token);
     setUser(await api<User>("/auth/me"));
     return true;
@@ -80,10 +86,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [exchangeSession]);
 
   const loginEmail = async (email: string, password: string) => {
-    const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email: email.trim().toLowerCase(), password } });
+    const r = await api<{ token: string; user: User; mfa_required?: boolean; mfa_token?: string; message?: string }>("/auth/login", { method: "POST", body: { email: email.trim().toLowerCase(), password } });
+    if (r.mfa_required && r.mfa_token) { setPendingMfa({ mfa_token: r.mfa_token, message: r.message }); return; }
     await saveToken(r.token);
     setUser(await api<User>("/auth/me"));
   };
+
+  const verifyMfa = async (code: string) => {
+    if (!pendingMfa) return;
+    const r = await api<{ token: string }>("/auth/mfa/verify", { method: "POST", body: { mfa_token: pendingMfa.mfa_token, code: code.trim() } });
+    await saveToken(r.token);
+    setPendingMfa(null);
+    setUser(await api<User>("/auth/me"));
+  };
+  const cancelMfa = () => setPendingMfa(null);
+  const refreshUser = async () => { setUser(await api<User>("/auth/me")); };
 
   const loginGoogle = async () => {
     if (Platform.OS === "web") {
@@ -109,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, token, loginEmail, loginGoogle, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, token, loginEmail, loginGoogle, logout, pendingMfa, verifyMfa, cancelMfa, refreshUser }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext) as AuthState;

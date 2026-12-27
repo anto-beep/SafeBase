@@ -3,7 +3,7 @@ import { titleCase } from "@/lib/titleCase";
 import { ClipboardText } from "@phosphor-icons/react";
 import { ChecklistTemplates } from "@/components/safety/ChecklistTemplates";
 
-const TEMPLATES = [
+export const TEMPLATES = [
   "Site Safety, General Construction", "Pre-Start Vehicle Check",
   "Pre-Start EWP / Boom Lift Check", "Electrical Installation Inspection",
   "Plumbing Work Inspection", "Working at Heights Setup Check",
@@ -11,7 +11,7 @@ const TEMPLATES = [
   "Emergency Equipment Check", "Office / Workshop Safety",
 ].map((t) => ({ v: t, l: t }));
 
-const STATUS = [
+export const STATUS = [
   { v: "scheduled", l: "Scheduled" },
   { v: "passed", l: "Passed" },
   { v: "failed", l: "Failed" },
@@ -29,6 +29,7 @@ export default function Inspections() {
       lead="Pre-start equipment checks, site safety inspections, scaffold and electrical checks, logged and trackable."
       icon={ClipboardText}
       emptyMessage="Log your first inspection or schedule a recurring one."
+      openHref={(i) => `/dashboard/inspections/${i.item_id}`}
       fields={[
         { key: "template_name", label: "Template", type: "select", options: TEMPLATES, required: true, span: 2 },
         { key: "site", label: "Site", type: "text" },

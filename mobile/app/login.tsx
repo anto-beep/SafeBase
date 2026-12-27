@@ -22,11 +22,12 @@ const openWeb = (path: string) => {
 export default function Login() {
   const s = useStyles();
   const { colors } = useTheme();
-  const { loginEmail, loginGoogle } = useAuth();
+  const { loginEmail, loginGoogle, pendingMfa, verifyMfa, cancelMfa } = useAuth();
+  const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(true);
 
   const submit = async () => {
     if (!email.trim() || !password) { toast.error("Email and password are required"); return; }
@@ -41,6 +42,14 @@ export default function Login() {
     }
   };
 
+  const submitCode = async () => {
+    if (!code.trim()) { toast.error("Enter the 6-digit code"); return; }
+    setLoading(true);
+    try { await verifyMfa(code); toast.success("Logged in"); }
+    catch (e) { toast.error(e instanceof Error && e.message ? e.message : "That code did not match"); }
+    finally { setLoading(false); }
+  };
+
   const google = async () => {
     try { await loginGoogle(); } catch { toast.error("Google sign-in did not finish. Please try again."); }
   };
@@ -52,6 +61,18 @@ export default function Login() {
         <Text style={s.h2}>Welcome Back</Text>
         <Text style={s.lead}>Log in to your SafeBase account.</Text>
 
+        {pendingMfa ? (
+          <View style={s.form} testID="mfa-form">
+            <View style={s.rules}>
+              <Text style={s.rulesTitle}>Two-Step Sign-In</Text>
+              <Text style={s.rulesItem}>Open your authenticator app and enter the 6-digit code for SafeBase. Lost your phone? Enter one of your backup codes.</Text>
+            </View>
+            <Field label="Code" required testID="mfa-code-input" value={code} onChangeText={setCode} keyboardType="number-pad"
+              autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={submitCode} returnKeyType="go" />
+            <Button title={loading ? "Checking" : "Submit Code"} onPress={submitCode} loading={loading} testID="mfa-submit-btn" />
+            <Pressable onPress={() => { cancelMfa(); setCode(""); }} testID="mfa-back" hitSlop={10}><Text style={s.link}>Use a different account</Text></Pressable>
+          </View>
+        ) : <>
         <Button variant="outline" title="Continue with Google" onPress={google} testID="google-login-btn"
           icon={<GoogleLogo size={18} weight="bold" color={colors.onSurface} />} />
         <View style={s.orRow}><View style={s.rule} /><Text style={s.or}>or</Text><View style={s.rule} /></View>
@@ -61,7 +82,7 @@ export default function Login() {
             keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username" />
           <View style={s.gap8}>
             <Field label="Password" required testID="login-password-input" value={password} onChangeText={setPassword}
-              secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" />
+              secureToggle autoComplete="current-password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" />
             <Pressable style={s.rules} onPress={() => setRulesOpen((v) => !v)} testID="login-password-rules">
               <View style={s.rulesHead}>
                 <Text style={s.rulesTitle}>Password requirements</Text>
@@ -76,6 +97,7 @@ export default function Login() {
           </View>
           <Button title={loading ? "Signing in" : "Sign In"} onPress={submit} loading={loading} testID="login-submit-btn" />
         </View>
+        </>}
         <Text style={s.foot}>Australian data. AWS Sydney. Privacy Act compliant.</Text>
       </KeyboardAwareScrollView>
     </SafeAreaView>

@@ -54,8 +54,7 @@ export default function TradecheckMy() {
   return (
     <div className="space-y-6" data-testid="tradecheck-my-page">
       <div className="border-b border-border pb-6">
-        <div className="label-eyebrow">TradeCheck</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">My Marketplace Listing.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">My Marketplace Listing.</h1>
         <p className="text-muted-foreground mt-2 max-w-xl">Showcase your compliance to principal contractors and homeowners. Verified businesses get premium placement on <a href="/tradecheck" className="underline">tradecheck</a>.</p>
       </div>
 

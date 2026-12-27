@@ -59,8 +59,7 @@ export default function PartnerPortal() {
     <div className="space-y-6" data-testid="partner-portal-page">
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">Consultant workspace</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Your Client Book.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">Your Client Book.</h1>
           <p className="text-muted-foreground mt-2 max-w-xl">White-label WHS for every trade business you service. Live compliance snapshots, MRR visibility, at-risk early warnings, all in one portal.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

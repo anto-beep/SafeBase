@@ -248,7 +248,7 @@ function TriageForm({ doc, onSaved, regulators }) {
         <div className="flex justify-end gap-2">
           <Button variant="outline" className="btn-sharp border-border-strong h-11" onClick={() => save(true)} data-testid="triage-save-draft">Save as draft</Button>
           <Button className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" onClick={() => save(false)} disabled={!f.signed_off_by} data-testid="triage-complete-btn">
-            Complete triage <ArrowRight className="ml-2" />
+            Submit Triage <ArrowRight className="ml-2" />
           </Button>
         </div>
       </section>
@@ -1073,7 +1073,7 @@ export default function IncidentDetail() {
 
         <TabsContent value="investigation">
           {doc.stage === "investigation" && <InvestigationForm doc={doc} onSaved={setDoc} />}
-          {doc.stage === "reported" || doc.stage === "triage" ? <div className="p-5 text-sm text-muted-foreground">Complete triage first.</div> : null}
+          {doc.stage === "reported" || doc.stage === "triage" ? <div className="p-5 text-sm text-muted-foreground">Submit triage first.</div> : null}
           {["actions", "closed"].includes(doc.stage) && (
             <div className="bg-background border border-border p-5 text-sm">
               <div className="flex items-center justify-between">

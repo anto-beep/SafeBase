@@ -50,8 +50,7 @@ export default function SafetyLeadDashboard() {
   return (
     <div className="space-y-6" data-testid="safety-lead-dashboard">
       <div className="border-b border-border pb-5">
-        <div className="label-eyebrow">Compliance lead view · {meta?.badge}</div>
-        <h1 className="font-display text-4xl font-semibold mt-1">G'day, {user?.name?.split(" ")[0]}.</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">G'day, {user?.name?.split(" ")[0]}.</h1>
         <p className="text-sm text-muted-foreground mt-1">Score, incidents, risk register, corrective actions, your daily focus.</p>
       </div>
 

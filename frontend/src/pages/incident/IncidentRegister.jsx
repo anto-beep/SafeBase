@@ -73,13 +73,12 @@ export default function IncidentRegister() {
   return (
     <div className="space-y-6" data-testid="incident-register">
       <div className="flex items-end justify-between flex-wrap md:flex-nowrap gap-4 border-b-2 border-border-strong pb-6">
-        <div className="min-w-0 flex-1">
-          <div className="label-eyebrow">Safety</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">Incidents</h1>
-          <p className="text-muted-foreground mt-2 max-w-xl">Every incident moves through Lodgement, Triage, Manager Response, WHS Response, TOOCS Coding when needed, and Close Out. AI-assisted notifiability detection, root cause analysis, and lessons learned.</p>
+        <div className="min-w-0 w-full md:w-auto md:flex-1">
+          <h1 className="font-display text-4xl font-semibold">Incidents</h1>
+          <p className="text-muted-foreground mt-2 w-full md:max-w-xl" data-testid="incident-register-intro">Every incident moves through Lodgement, Triage, Manager Response, WHS Response, TOOCS Coding when needed, and Close Out. AI-assisted notifiability detection, root cause analysis, and lessons learned.</p>
         </div>
-        <Link to="/dashboard/incidents/new" className="ml-auto shrink-0">
-          <Button className="btn-sharp bg-red-700 text-white hover:bg-red-800 h-12" data-testid="report-incident-btn">
+        <Link to="/dashboard/incidents/new" className="w-full md:w-auto md:ml-auto shrink-0">
+          <Button className="btn-sharp bg-red-700 text-white hover:bg-red-800 h-12 w-full md:w-auto" data-testid="report-incident-btn">
             <Siren className="mr-2" weight="fill" />Report an Incident
           </Button>
         </Link>

@@ -98,7 +98,7 @@ export default function SwmsDetail() {
             <Field label="Worker" required value={who} onChangeText={setWho} placeholder="Worker's full name" testID="swms-sign-worker" />
             <Field label="Signature" required value={sig} onChangeText={setSig} placeholder="Type initials or full name" testID="swms-sign-text" />
             <Text style={s.sub}>By signing, the worker confirms they have read and understood this SWMS.</Text>
-            <Button title="Sign SWMS" onPress={sign} loading={busy} testID="swms-sign-submit" />
+            <Button title="Submit Signature" onPress={sign} loading={busy} testID="swms-sign-submit" />
           </View>
         </KeyboardAwareScrollView>
       )}

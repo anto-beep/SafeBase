@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { DRAFTS_CHANGED } from "@/components/drafts/DraftsList";
 
 // Global draft and unsaved-changes guard for every dashboard form and dialog.
 const SKIP_TYPES = ["password", "file", "hidden", "submit", "button", "search", "reset", "image"];
 const SAVE_TXT = /(save|submit|create|add|finish|complete|log |lodge|record|send|update|confirm|start|apply|upload|sign|approve|publish|generate)/i;
-const DRAFT_TXT = /(draft|save progress)/i;
+const DRAFT_TXT = /(save( as)? draft|save progress)/i;
 
 const CARD = "section, .surface-card, [data-testid$='-form'], [data-testid$='-card']";
 const containerOf = (el) => el.closest("[role='dialog']") || el.closest("form") || (el.closest("#main") && el.closest(CARD)) || el.closest("#main");
@@ -70,7 +71,52 @@ export default function DraftGuard() {
   const drafts = useRef(null);
   const bypass = useRef(false);
   const [prompt, setPrompt] = useState(null);
+  const lastClick = useRef(null);
+  const resumed = useRef(null);
   const active = pathname.startsWith("/dashboard");
+
+  // Remember the button that opened a dialog, so a draft can reopen the same form.
+  useEffect(() => {
+    const h = (e) => { const b = e.target.closest?.("button[data-testid]"); if (b && !b.closest("[role='dialog']")) { lastClick.current = b.dataset.testid; lastClick.at = Date.now(); } };
+    document.addEventListener("click", h, true);
+    return () => document.removeEventListener("click", h, true);
+  }, []);
+
+  // "Finish and Submit" on a draft: open its form at the start and fill it back in.
+  useEffect(() => {
+    const id = new URLSearchParams(search).get("resume_draft");
+    if (!active || !id || resumed.current === id) return;
+    resumed.current = id;
+    (async () => {
+      let d;
+      try { d = (await api.get(`/drafts/${id}`)).data; } catch { return; }
+      const full = d.data || {};
+      const matches = () => [...document.querySelectorAll(`#main form, [role='dialog'], #main ${CARD.split(", ").join(", #main ")}`)]
+        .filter((x) => formKey(x, pathname) === d.form_key && fieldsOf(x).length);
+      let c = null;
+      let clicked = false;
+      for (let i = 0; i < 40 && !c; i += 1) {
+        await wait(250);
+        c = matches().pop() || null;
+        if (!c && !clicked && full.__opener && i >= 2) {
+          const opener = document.querySelector(`[data-testid="${CSS.escape(full.__opener)}"]`);
+          if (opener) { opener.click(); clicked = true; }
+        }
+      }
+      if (!c) { toast.error("This draft's form could not be opened automatically. Open the form and press Restore Draft."); return; }
+      c.dataset.sbResumed = "1";
+      c.querySelector(".sb-draft-banner")?.remove();
+      bypass.current = true;
+      await restoreInto(c, full);
+      c.querySelector(".sb-draft-banner")?.remove();
+      bypass.current = false;
+      const last = full.__focus && [...fieldsOf(c)].find((el) => fieldKey(el) === full.__focus);
+      (last || c).scrollIntoView?.({ block: last ? "center" : "start", behavior: "smooth" });
+      if (last) setTimeout(() => last.focus({ preventScroll: true }), 400);
+      dirty.current.add(c);
+      toast.success("Draft opened where you left it. Complete the required fields and press Submit.");
+    })();
+  }, [active, search, pathname]);
 
   const loadDrafts = useCallback(async () => {
     if (drafts.current) return drafts.current;
@@ -80,6 +126,8 @@ export default function DraftGuard() {
 
   const saveDraft = useCallback(async (c, quiet) => {
     const data = {};
+    if (c.dataset.sbOpener) data.__opener = c.dataset.sbOpener;
+    if (c.dataset.sbFocus) data.__focus = c.dataset.sbFocus;
     fieldsOf(c).forEach((el) => { data[fieldKey(el)] = el.type === "checkbox" || el.type === "radio" ? el.checked : el.value; });
     combosOf(c).forEach((b) => { if (!b.hasAttribute("data-placeholder") && !b.querySelector("[data-placeholder]")) data[`__combo:${comboId(c, b)}`] = b.textContent.trim(); });
     const key = formKey(c, pathname);
@@ -88,6 +136,7 @@ export default function DraftGuard() {
     try {
       const r = await api.post("/drafts", { draft_id: existing?.draft_id, form_key: key, title: titleOf(c), link: pathname + search, data });
       if (!existing) list.push({ draft_id: r.data.draft_id, form_key: key });
+      window.dispatchEvent(new Event(DRAFTS_CHANGED));
       dirty.current.delete(c);
       if (!quiet) toast.success("Draft saved. Required fields are only checked when you submit.");
       return true;
@@ -101,7 +150,7 @@ export default function DraftGuard() {
     const key = formKey(c, pathname);
     const list = await loadDrafts();
     const d = list.find((x) => x.form_key === key);
-    if (d) { drafts.current = list.filter((x) => x !== d); api.delete(`/drafts/${d.draft_id}`, { silent: true }).catch(() => {}); }
+    if (d) { drafts.current = list.filter((x) => x !== d); api.delete(`/drafts/${d.draft_id}`, { silent: true }).then(() => window.dispatchEvent(new Event(DRAFTS_CHANGED))).catch(() => {}); }
   }, [pathname, loadDrafts]);
 
   // Add Save Draft buttons and offer to restore saved drafts.
@@ -117,6 +166,8 @@ export default function DraftGuard() {
         if (c && c.id !== "main") cands.add(c);
       });
       cands.forEach((c) => {
+        const fresh = lastClick.current && Date.now() - (lastClick.at || 0) < 4000 && !c.querySelector(`[data-testid="${CSS.escape(lastClick.current)}"]`);
+        if (!c.dataset.sbOpener && !c.dataset.sbDraft && (c.getAttribute("role") === "dialog" ? lastClick.current : fresh)) c.dataset.sbOpener = lastClick.current;
         if (c.dataset.sbDraft || c.closest("[data-no-draft], [data-testid='screen-insights']") || (c.tagName === "FORM" && c.closest("[role='dialog']")) || [...cands].some((o) => o !== c && c.contains(o))) return;
         if (!fieldsOf(c).some((el) => el.type !== "checkbox" && el.type !== "radio")) return;
         c.dataset.sbDraft = "1";
@@ -134,7 +185,7 @@ export default function DraftGuard() {
           }
         }
         const d = list.find((x) => x.form_key === formKey(c, pathname));
-        if (d && !c.querySelector(".sb-draft-banner")) {
+        if (d && !c.dataset.sbResumed && !c.querySelector(".sb-draft-banner")) {
           const bar = document.createElement("div");
           bar.className = "sb-draft-banner";
           bar.dataset.testid = "draft-restore-banner";
@@ -152,10 +203,10 @@ export default function DraftGuard() {
         }
       });
     };
-    const mo = new MutationObserver(() => { clearTimeout(mo.t); mo.t = setTimeout(scan, 300); });
+    const mo = new MutationObserver(() => { if (!mo.t) mo.t = setTimeout(() => { mo.t = null; scan(); }, 250); });
     mo.observe(document.body, { childList: true, subtree: true });
     scan();
-    return () => mo.disconnect();
+    return () => { mo.disconnect(); clearTimeout(mo.t); };
   }, [active, pathname, loadDrafts, saveDraft, clearDraft]);
 
   // Track unsaved changes; clear them on save or submit.
@@ -167,7 +218,7 @@ export default function DraftGuard() {
       if (!el.matches?.("input, textarea, select") || SKIP_TYPES.includes(el.type) || !e.isTrusted) return;
       if (/insights-|search|filter/i.test(el.dataset.testid || "") || el.closest("[data-no-draft], header, nav, aside")) return;
       const c = containerOf(el);
-      if (c) dirty.current.add(c);
+      if (c) { dirty.current.add(c); c.dataset.sbFocus = fieldKey(el); }
     };
     const settle = async (c, isDraft) => {
       const r = await nextToast(4000);

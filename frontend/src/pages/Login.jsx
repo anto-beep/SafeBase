@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { PasswordInput } from "@/components/PasswordInput";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,8 +23,11 @@ export function SafeBaseLogo({ size = "md", testid = "brand-back" }) {
 }
 
 export default function Login() {
-  const { loginEmail } = useAuth();
+  const { loginEmail, verifyMfa } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [mfa, setMfa] = useState(location.state?.mfa || null);
+  const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,7 +36,12 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      await loginEmail(email, password);
+      if (mfa) {
+        await verifyMfa(mfa.mfa_token, code);
+      } else {
+        const res = await loginEmail(email, password);
+        if (res?.mfa) { setMfa(res.mfa); setCode(""); return; }
+      }
       toast.success("Logged in");
       navigate("/dashboard");
     } catch (err) {
@@ -82,15 +91,26 @@ export default function Login() {
           </Button>
           <div className="flex items-center gap-3 my-6"><div className="flex-1 h-px bg-border" /><span className="label-eyebrow">or</span><div className="flex-1 h-px bg-border" /></div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" data-testid="login-form">
+          {mfa ? <form onSubmit={handleSubmit} className="space-y-4" data-testid="mfa-form">
+            <div className="rounded-lg border-2 border-brand-200 bg-brand-50 p-4">
+              <p className="font-semibold text-[16px]">Two-Step Sign-In</p>
+              <p className="text-[14px] text-ink-secondary mt-1">Open your authenticator app and enter the 6-digit code for SafeBase. Lost your phone? Enter one of your backup codes.</p>
+            </div>
+            <div>
+              <Label htmlFor="mfa-code" className="label-eyebrow">Code <span className="req-tag">Required</span></Label>
+              <Input id="mfa-code" autoFocus inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required className="mt-2 h-12 rounded-md border-border-strong text-[20px] tracking-[0.3em] font-mono" data-testid="mfa-code-input" />
+            </div>
+            <Button type="submit" disabled={loading} className="w-full h-12" data-testid="mfa-submit-btn">{loading ? "Checking" : "Submit Code"}</Button>
+            <button type="button" onClick={() => { setMfa(null); setCode(""); }} className="text-[14px] font-semibold text-brand-700 underline" data-testid="mfa-back">Use a different account</button>
+          </form> : <form onSubmit={handleSubmit} className="space-y-4" data-testid="login-form">
             <div>
               <Label htmlFor="email" className="label-eyebrow">Email <span className="req-tag">Required</span></Label>
               <Input id="email" data-testid="login-email-input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className="mt-2 h-12 rounded-md border-border-strong" />
             </div>
             <div>
               <Label htmlFor="password" className="label-eyebrow">Password <span className="req-tag">Required</span></Label>
-              <Input id="password" data-testid="login-password-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-2 h-12 rounded-md border-border-strong" />
-              <details className="mt-2 rounded-md border border-border-subtle bg-surface-sunken px-3 py-2" data-testid="login-password-rules">
+              <PasswordInput as={Input} id="password" data-testid="login-password-input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-2 h-12 rounded-md border-border-strong" />
+              <details open className="mt-2 rounded-md border border-border-subtle bg-surface-sunken px-3 py-2" data-testid="login-password-rules">
                 <summary className="cursor-pointer text-[14px] font-semibold text-ink">Password requirements</summary>
                 <ul className="mt-2 space-y-1 text-[14px] text-ink-secondary">{PASSWORD_RULES.map(([l]) => <li key={l}>• {l}</li>)}</ul>
               </details>
@@ -102,7 +122,7 @@ export default function Login() {
             <Button type="submit" disabled={loading} className="w-full h-12" data-testid="login-submit-btn">
               {loading ? "Signing in" : "Sign In"}
             </Button>
-          </form>
+          </form>}
           <div className="mt-6 text-[14px] text-ink-secondary">Australian data. AWS Sydney. Privacy Act compliant.</div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useSearchParams } from "react-router-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -318,7 +319,7 @@ export default function Register() {
             </div>
             <div className="md:col-span-2">
               <Label className="label-eyebrow">Password <span className="req-tag">Required</span></Label>
-              <Input data-testid="reg-password" type="password" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-2 h-12 rounded-md border-border-strong" />
+              <PasswordInput as={Input} data-testid="reg-password" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-2 h-12 rounded-md border-border-strong" />
               <PasswordRules value={form.password} testid="reg-password-rules" />
             </div>
 

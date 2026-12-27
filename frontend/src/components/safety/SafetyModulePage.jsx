@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import OtherSelect from "@/components/OtherSelect";
 import { isRequired } from "@/lib/fieldRules";
 import PersonField, { isPersonKey } from "@/components/PersonField";
@@ -31,8 +32,9 @@ import { AddressAutocomplete } from "@/components/AddressAutocomplete";
  */
 export default function SafetyModulePage({
   module, title, eyebrow, lead, icon: Icon,
-  fields, columns, emptyMessage, dataTestid, rowActions,
+  fields, columns, emptyMessage, dataTestid, rowActions, openHref,
 }) {
+  const nav = useNavigate();
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({});
@@ -61,7 +63,7 @@ export default function SafetyModulePage({
         }
       });
       await api.post(`/safety/${module}`, payload);
-      toast.success(`${title} added`);
+      toast.success(`${title} submitted`);
       setOpen(false);
       load();
     } catch (e2) { toast.error(e2?.response?.data?.detail || "Failed"); }
@@ -77,8 +79,7 @@ export default function SafetyModulePage({
     <div className="space-y-6" data-testid={dataTestid || `${module}-page`}>
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
-          <div className="label-eyebrow">{eyebrow}</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
+<h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
           {lead && <p className="text-muted-foreground mt-2 max-w-xl">{lead}</p>}
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -126,7 +127,7 @@ export default function SafetyModulePage({
               ))}
               <div className="md:col-span-2 flex justify-end gap-2">
                 <Button type="button" variant="outline" className="btn-sharp border-border-strong" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid={`${module}-submit-btn`}>Add</Button>
+                <Button type="submit" className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid={`${module}-submit-btn`}>Submit</Button>
               </div>
             </form>
           </DialogContent>
@@ -150,7 +151,7 @@ export default function SafetyModulePage({
             </thead>
             <tbody>
               {items.map((it) => (
-                <tr key={it.item_id} className="border-t border-border" data-testid={`${module}-row-${it.item_id}`}>
+                <tr key={it.item_id} className={`border-t border-border ${openHref ? "cursor-pointer hover:bg-brand-50" : ""}`} onClick={openHref ? (e) => { if (!e.target.closest("button, a")) nav(openHref(it)); } : undefined} data-testid={`${module}-row-${it.item_id}`}>
                   {columns.map((c) => {
                     const raw = it[c.key];
                     const isPerson = raw && typeof raw === "object" && ("display_name" in raw);
@@ -162,7 +163,8 @@ export default function SafetyModulePage({
                   })}
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {rowActions && rowActions(it, load)}
-                    <Button variant="ghost" size="sm" onClick={() => remove(it.item_id)} className="text-destructive ml-1" data-testid={`${module}-del-${it.item_id}`}><Trash /></Button>
+                    {openHref && <Button variant="outline" size="sm" onClick={() => nav(openHref(it))} className="ml-1" data-testid={`${module}-open-${it.item_id}`}>Open</Button>}
+                    {it.can_edit !== false && <Button variant="ghost" size="sm" onClick={() => remove(it.item_id)} className="text-destructive ml-1" data-testid={`${module}-del-${it.item_id}`}><Trash /></Button>}
                   </td>
                 </tr>
               ))}

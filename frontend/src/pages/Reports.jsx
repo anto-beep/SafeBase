@@ -19,7 +19,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  ChartLineUp, Download, ArrowUp, ArrowDown, ArrowRight, Buildings, MagicWand,
+  Download, ArrowUp, ArrowDown, ArrowRight, Buildings, MagicWand,
 } from "@phosphor-icons/react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
@@ -260,8 +260,7 @@ export default function Reports() {
       {/* Header */}
       <div className="border-b-2 border-border-strong pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label-eyebrow flex items-center gap-2"><ChartLineUp size={14} /><span>Analytics &amp; Reporting</span></div>
-          <h1 className="font-display text-4xl font-semibold mt-2">Reports.</h1>
+<h1 className="font-display text-4xl font-semibold mt-2">Reports.</h1>
           <p className="text-muted-foreground mt-2 text-sm">Operational analytics across incidents, credentials, training, risk, audits, documents and compliance. Industry-specific. Multi-site. Time-period aware.</p>
         </div>
         <div className="flex gap-2">

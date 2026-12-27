@@ -76,6 +76,13 @@ class ResetIn(BaseModel):
     new_password: str
 
 
+def _mfa_setup_needed(user_doc: dict) -> bool:
+    from types import SimpleNamespace
+    from routes.mfa_security import mfa_required_for
+    u = SimpleNamespace(policy_group=user_doc.get("policy_group"), role_variant=user_doc.get("role_variant"), is_super=user_doc.get("is_super"))
+    return mfa_required_for(u) and not user_doc.get("mfa_enabled") and not user_doc.get("mfa_exempt")
+
+
 def register_auth_routes(api_router: APIRouter, *, db, User,
                          get_current_user, hash_password, verify_password,
                          make_jwt, trial_length_days: int = 14):
@@ -138,6 +145,9 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             await security.login_failed(db, request, email, user_doc)
             raise HTTPException(401, "Invalid email or password")
         await security.login_succeeded(db, request, user_doc)
+        from routes.mfa_security import start_challenge
+        if user_doc.get("mfa_enabled"):
+            return await start_challenge(db, user_doc)
         token = make_jwt(user_doc["user_id"])
         # Build a lightweight User-shaped object so we can compute feature flags
         from permissions import compute_user_features  # local import
@@ -167,6 +177,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
                 "is_super": bool(user_doc.get("is_super")),
                 "timezone": user_doc.get("timezone"),
             },
+            "mfa_setup_required": _mfa_setup_needed(user_doc),
         }
 
     @api_router.post("/auth/google-session")
@@ -207,6 +218,9 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
                           "name": data.get("name", user_doc["name"])}},
             )
 
+        if user_doc.get("mfa_enabled"):
+            from routes.mfa_security import start_challenge
+            return await start_challenge(db, user_doc)
         session_token = data["session_token"]
         expires_at = datetime.now(timezone.utc) + timedelta(days=7)
         await db.user_sessions.insert_one({
@@ -249,6 +263,8 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             data["role_variant"] = user_doc.get("role_variant") or "owner"
             data["active_industries"] = user_doc.get("active_industries") or [data["industry"]]
             data["primary_industry"] = user_doc.get("primary_industry") or data["industry"]
+            data["mfa_setup_required"] = _mfa_setup_needed(user_doc)
+        data.pop("group_caps", None)
         # Embed the feature flag set so the SPA can hide nav items + cards
         # without an extra round-trip. The 403 hard-block on the API side
         # remains the source of truth.

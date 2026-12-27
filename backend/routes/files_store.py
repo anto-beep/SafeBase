@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime, timezone
 
 import jwt
+import safe_upload
 import requests
 from fastapi import Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
@@ -14,10 +15,15 @@ from data_isolation import account_id_for, role_tier
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
 APP = "safebase"
-MAX_BYTES = 15 * 1024 * 1024
 ALLOWED = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml", "application/pdf", "text/plain", "text/csv",
            "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
            "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "video/mp4", "video/quicktime"}
+ALLOWED |= {"audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"}
+EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "application/pdf": "pdf",
+       "text/plain": "txt", "text/csv": "csv", "application/msword": "doc", "application/vnd.ms-excel": "xls",
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "video/mp4": "mp4", "video/quicktime": "mov",
+       "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/wav": "wav", "audio/ogg": "ogg"}
 _key = {"v": None}
 
 
@@ -54,14 +60,19 @@ def public_file(doc):
 
 def register_file_routes(api_router, *, db, get_current_user_dep, jwt_secret, jwt_algo):
     async def save(file: UploadFile, user, record_type, record_id, purpose):
-        ctype = (file.content_type or "application/octet-stream").split(";")[0]
-        if ctype not in ALLOWED:
-            raise HTTPException(400, "That file type is not supported. Use an image, PDF, Word, Excel, text or video file.")
-        data = await file.read()
-        if len(data) > MAX_BYTES:
-            raise HTTPException(400, "Files must be 15 MB or smaller.")
+        data = await file.read(safe_upload.LIMITS["other"] + 1)
+        if len(data) > safe_upload.LIMITS["other"]:
+            raise HTTPException(400, "Files must be 20 MB or smaller.")
+        try:
+            ctype = safe_upload.check(data, file.filename or "file", ALLOWED)
+        except safe_upload.MalwareFound as e:
+            from security import alert
+            who = getattr(user, "email", None) or f"public:{account_id_for(user)}"
+            await alert(db, "malware_upload", f"Blocked upload '{file.filename}' from {who} ({getattr(user, 'name', '')}): {e}", who)
+            await db.security_alerts.update_one({"kind": "malware_upload", "key": who, "resolved": False}, {"$set": {"severity": "critical", "account_id": account_id_for(user)}})
+            raise HTTPException(400, "This file failed our virus check and was not saved. Your administrator has been told.")
         acct = account_id_for(user)
-        ext = file.filename.rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else "bin"
+        ext = EXT.get(ctype, "bin")
         res = await asyncio.to_thread(_put, f"{APP}/{acct}/{uuid.uuid4().hex}.{ext}", data, ctype)
         doc = {"file_id": f"fil_{uuid.uuid4().hex[:12]}", "account_id": acct, "storage_path": res["path"], "filename": file.filename,
                "content_type": ctype, "size": len(data), "record_type": record_type or None, "record_id": record_id or None,
@@ -183,6 +194,19 @@ def register_file_routes(api_router, *, db, get_current_user_dep, jwt_secret, jw
             upd["logo_file_id"] = None
         await db.users.update_one({"user_id": account_id_for(current_user)}, {"$set": upd})
         return {"ok": True, **upd}
+
+    @api_router.get("/branding/logo-data")
+    async def logo_data(current_user=Depends(get_current_user_dep)):
+        """The business logo as a data URL, for the phone app header."""
+        import base64
+        owner = await db.users.find_one({"user_id": account_id_for(current_user)}, {"_id": 0, "logo_file_id": 1, "company_name": 1, "business_name": 1})
+        fid = (owner or {}).get("logo_file_id")
+        doc = await db.files.find_one({"file_id": fid, "is_deleted": False}, {"_id": 0}) if fid else None
+        if not doc:
+            return {"data_url": None, "file_id": None}
+        data = await asyncio.to_thread(_get, doc["storage_path"])
+        return {"file_id": fid, "data_url": f"data:{doc['content_type']};base64,{base64.b64encode(data).decode()}",
+                "company_name": (owner or {}).get("business_name") or (owner or {}).get("company_name")}
 
     @api_router.get("/branding")
     async def get_branding(current_user=Depends(get_current_user_dep)):

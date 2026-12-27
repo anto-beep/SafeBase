@@ -60,8 +60,7 @@ export default function RegulatorPipelinePage() {
   return (
     <div className="space-y-6" data-testid="regulator-page">
       <div>
-        <div className="label-eyebrow">Regulator pipeline automation</div>
-        <h1 className="font-display font-semibold text-3xl mt-1">Triage Every Incident. Never Miss a Deadline.</h1>
+<h1 className="font-display font-semibold text-3xl mt-1">Triage Every Incident. Never Miss a Deadline.</h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">SafeBase evaluates each incident against SIRS (Aged Care), NDIS Reportable Incidents, and NHVR Notifiable Occurrence matrices, and gives you a 24-hour clock you cannot miss.</p>
       </div>
 

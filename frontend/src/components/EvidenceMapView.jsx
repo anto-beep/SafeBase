@@ -43,8 +43,7 @@ export function EvidenceMapView({ endpoint, markBase, eyebrow, title, packLabel,
   return (
     <div className="space-y-6" data-testid={testid}>
       <div className="border-b-2 border-border-strong pb-5 flex flex-wrap items-end gap-4">
-        <div className="flex-1 min-w-0"><div className="label-eyebrow">{eyebrow}</div>
-          <h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
+        <div className="flex-1 min-w-0"><h1 className="font-display text-4xl font-semibold mt-1">{title}</h1>
           <p className="text-ink-secondary mt-1">{d.standard}. Each element is checked by the {d.method} method against your own records, so you see the gaps before the inspector does.</p></div>
         <Link to={`/dashboard/governance/evidence-packs${d.pack ? `?pack=${d.pack}` : ""}`} className="h-11 px-5 inline-flex items-center rounded-md bg-brand text-white font-semibold" data-testid="map-build-pack">{packLabel}</Link>
       </div>

@@ -93,6 +93,7 @@ async def login_failed(db, request: Request, email: str, user_doc):
         upd = {"failed_logins": fails}
         if fails >= LOCK_ATTEMPTS:
             upd.update({"failed_logins": 0, "locked_until": (_now() + timedelta(minutes=LOCK_MINUTES)).isoformat()})
+            await alert(db, "account_locked", f"{email} was locked for {LOCK_MINUTES} minutes after {LOCK_ATTEMPTS} failed sign-ins", email)
         await db.users.update_one({"user_id": user_doc["user_id"]}, {"$set": upd})
     if await hits(db, "login_fail_ip", ip, 300) > ALERT_IP_FAILS:
         await alert(db, "failed_logins_ip", f"More than {ALERT_IP_FAILS} failed sign-ins from {ip} in 5 minutes", ip)
