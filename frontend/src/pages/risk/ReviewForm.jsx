@@ -18,6 +18,7 @@ import {
 } from "./constants";
 import { PeoplePicker } from "@/components/PeoplePicker";
 import { DateInput } from "@/components/DateInput";
+import { RecordHistoryLog } from "@/components/RecordHistory";
 
 const SECTIONS = ["Identification", "Evidence", "Control Effectiveness", "Re-evaluation", "New Actions", "Summary and Sign-off"];
 export const STATUS_LABEL = { in_progress: "Draft", pending_approval: "Waiting for Approval", approved: "Approved", rejected: "Rejected" };
@@ -802,6 +803,8 @@ export default function ReviewForm() {
         </div>
       </section>
       </fieldset>
+
+      {editing && <section className="bg-background border border-border p-6" data-testid="review-history"><RecordHistoryLog type="risk_review" id={review_id} title="Review History" /></section>}
 
       {!locked && (
         <div className="sticky bottom-0 z-10 bg-background/95 backdrop-blur border-t-2 border-border-strong py-3 flex flex-wrap items-center justify-end gap-2" data-testid="review-actions">

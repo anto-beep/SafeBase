@@ -93,7 +93,7 @@ export function NavGroups({ rail = false, onNavigate }) {
 export default function Sidebar({ rail, onToggleRail }) {
   return (
     <aside
-      className={`fixed left-0 top-14 bottom-10 hidden lg:flex flex-col bg-surface border-r border-border-subtle transition-[width] duration-200 ${rail ? "w-16" : "w-60"}`}
+      className={`fixed left-0 top-14 bottom-0 hidden lg:flex flex-col bg-surface border-r border-border-subtle transition-[width] duration-200 ${rail ? "w-16" : "w-60"}`}
       data-testid="dashboard-sidebar"
       aria-label="Main navigation"
     >

@@ -68,6 +68,28 @@ def review_missing(r: dict) -> list:
     return miss
 
 
+HIST_FIELDS = ("title", "status", "target_completion_date", "assigned_to", "approver", "risk_nature_changed", "work_changed",
+               "updated_likelihood", "updated_consequence", "conclusion", "summary", "reason_detail", "observations")
+
+
+def _flat(v):
+    return (v.get("display_name") or v.get("name") or "") if isinstance(v, dict) else ("" if v is None else str(v))
+
+
+async def review_history(db, user, rid, before: dict, after: dict, action="edit"):
+    from routes.record_history import record_change
+    await record_change(db, user, "risk_review", rid, {k: _flat(before.get(k)) for k in HIST_FIELDS},
+                        {k: _flat(after.get(k)) for k in HIST_FIELDS if k in after}, action)
+
+
+def review_perms(user, r: dict) -> dict:
+    from policy import group_of
+    admin = group_of(user) in ("owner", "safety_manager")
+    mine = r.get("user_id") == user.user_id
+    draft = r.get("status") == "in_progress"
+    return {"can_edit": draft and (admin or mine), "can_delete": admin or (mine and draft)}
+
+
 def _approver_ok(user_doc: dict) -> bool:
     from types import SimpleNamespace
     from policy import group_of
@@ -1240,15 +1262,28 @@ def register_library_routes(app_db, get_current_user):
     @risk_router.get("/risk-reviews")
     async def list_reviews(current_user=Depends(get_current_user)):
         rows = await app_db.risk_reviews.find({**_review_scope(current_user), "deleted_at": None}, {"_id": 0}).sort("updated_at", -1).to_list(2000)
-        return rows
+        return [{**r, **review_perms(current_user, r)} for r in rows]
+
+    @risk_router.delete("/risk-reviews/{review_id}")
+    async def delete_review(review_id: str, current_user=Depends(get_current_user)):
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, "deleted_at": None, **_review_scope(current_user)}, {"_id": 0})
+        if not r:
+            raise HTTPException(404, "not found")
+        if not review_perms(current_user, r)["can_delete"]:
+            raise HTTPException(403, "Only an Owner or Admin, or the person who started this draft, can delete it")
+        now = datetime.now(timezone.utc).isoformat()
+        await app_db.risk_reviews.update_one({"review_id": review_id}, {"$set": {"deleted_at": now, "deleted_by": current_user.user_id}})
+        await review_history(app_db, current_user, review_id, {"status": r.get("status")}, {"status": "deleted"}, "delete")
+        return {"deleted": True}
 
     @risk_router.get("/risk-reviews/{review_id}")
     async def get_review(review_id: str, current_user=Depends(get_current_user)):
-        r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0})
+        r = await app_db.risk_reviews.find_one({"review_id": review_id, "deleted_at": None, **_review_scope(current_user)}, {"_id": 0})
         if not r:
             raise HTTPException(404, "not found")
         ap = r.get("approver") or {}
         from policy import group_of
+        r.update(review_perms(current_user, r))
         r["can_approve"] = r.get("status") == "pending_approval" and (ap.get("user_id") == current_user.user_id or group_of(current_user) == "owner")
         return r
 
@@ -1298,17 +1333,22 @@ def register_library_routes(app_db, get_current_user):
         }
         await app_db.risk_reviews.insert_one({**doc})
         doc.pop("_id", None)
+        from routes.record_history import record_change
+        await record_change(app_db, current_user, "risk_review", doc["review_id"], {}, {"status": "Draft started", "title": doc["title"]}, "create")
         return doc
 
     @risk_router.patch("/risk-reviews/{review_id}")
     async def update_review(review_id: str, body: dict, current_user=Depends(get_current_user)):
         for k in ("_id", "user_id", "review_id", "account_id", "status", "submitted_at", "approved_at", "approved_by", "can_approve"):
             body.pop(k, None)
-        cur = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0, "status": 1})
+        cur = await app_db.risk_reviews.find_one({"review_id": review_id, "deleted_at": None, **_review_scope(current_user)}, {"_id": 0})
         if not cur:
             raise HTTPException(404, "not found")
         if cur.get("status") in ("approved", "rejected", "pending_approval"):
             raise HTTPException(409, "This review has been submitted and can no longer be edited")
+        if not review_perms(current_user, cur)["can_edit"]:
+            raise HTTPException(403, "Only an Owner or Admin, or the person who started this review, can edit it")
+        await review_history(app_db, current_user, review_id, cur, body)
         body["updated_at"] = datetime.now(timezone.utc).isoformat()
         await app_db.risk_reviews.update_one({"review_id": review_id, **_review_scope(current_user)}, {"$set": body})
         r = await app_db.risk_reviews.find_one({"review_id": review_id, **_review_scope(current_user)}, {"_id": 0})
@@ -1521,6 +1561,7 @@ def register_library_routes(app_db, get_current_user):
         if not ap or (ap.get("account_id") or ap.get("user_id")) != account_id_for(current_user) or not _approver_ok(ap):
             raise HTTPException(400, "Choose an Owner, Admin or Manager in your business as the approver")
         await app_db.risk_reviews.update_one({"review_id": review_id}, {"$set": {"status": "pending_approval", "submitted_at": now, "submitted_by_name": current_user.name, "updated_at": now}})
+        await review_history(app_db, current_user, review_id, {"status": r.get("status")}, {"status": "pending_approval"}, "status")
         await app_db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": ap["user_id"], "tone": "task", "tag": "Risk review", "type": "risk_review_approval",
                                                "title": f"Approve risk review: {r.get('title')}", "body": f"{current_user.name} nominated you to approve this review.",
                                                "link": f"/dashboard/risk-register/reviews/{review_id}", "read": False, "created_at": now})
@@ -1539,6 +1580,8 @@ def register_library_routes(app_db, get_current_user):
             raise HTTPException(409, "This review is not waiting for approval")
         if (r.get("approver") or {}).get("user_id") != current_user.user_id and group_of(current_user) != "owner":
             raise HTTPException(403, "Only the nominated approver or an Owner can decide this review")
+        await review_history(app_db, current_user, review_id, {"status": r.get("status")},
+                             {"status": {"approve": "approved", "request_changes": "in_progress"}.get(decision, "rejected")}, "status")
         if decision == "approve":
             # Write updated likelihood/consequence back onto the risk record
             updates = {

@@ -8,7 +8,7 @@ import Sidebar from "@/components/shell/Sidebar";
 import TopHeader from "@/components/shell/TopHeader";
 import CommandPalette, { useCommandPalette } from "@/components/shell/CommandPalette";
 import CapabilityGate from "@/components/shell/CapabilityGate";
-import { AppFooter, MobileTabBar } from "@/components/shell/AppFooter";
+import { MobileTabBar } from "@/components/shell/AppFooter";
 import ViewOnlyBanner from "@/components/shell/ViewOnlyBanner";
 import ScreenInsights from "@/components/shell/ScreenInsights";
 import { TrainingBanner } from "@/components/shell/HeaderExtras";
@@ -63,7 +63,6 @@ function Shell() {
         </div>
       </main>
       {pol.can_edit && <SetupChecklist />}
-      <AppFooter />
       <MobileTabBar />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>

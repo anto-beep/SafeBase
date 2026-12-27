@@ -9,6 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { STATUS_LABEL } from "./ReviewForm";
+import { RecordHistoryLog } from "@/components/RecordHistory";
+import { confirmAction } from "@/components/ConfirmDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ClockCounterClockwise, Trash } from "@phosphor-icons/react";
 import { Plus, ArrowRight, Sparkle, MagnifyingGlass, SquaresFour, FileText, Clock, Gauge, ShieldWarning } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { riskLevel, MatrixCellClass } from "./constants";
@@ -294,6 +298,12 @@ function ReviewsTab() {
     } catch (e) { toast.error(e?.response?.data?.detail || "Failed"); }
   };
 
+  const [hist, setHist] = useState(null);
+  const remove = async (r) => {
+    if (!(await confirmAction({ title: "Delete this risk review?", description: `${r.title || r.review_id} will be removed from the list. Its history is kept.`, confirmLabel: "Delete Review", danger: true }))) return;
+    try { await api.delete(`/risk-reviews/${r.review_id}`); toast.success("Risk review deleted"); load(); } catch (e) { toast.error(e?.response?.data?.detail || "Not deleted"); }
+  };
+
   const filtered = useMemo(() => {
     return reviews.filter((r) => statusFilter === "__all__" || r.status === statusFilter);
   }, [reviews, statusFilter]);
@@ -353,7 +363,13 @@ function ReviewsTab() {
                   <td className="px-4 py-3 whitespace-nowrap"><span className={`inline-flex px-2.5 py-1 rounded-full text-[12px] font-semibold ${STATUS_TONE[r.status] || STATUS_TONE.in_progress}`} data-testid={`review-status-${r.review_id}`}>{STATUS_LABEL[r.status] || "Draft"}</span>{overdue && <span className="ml-1 inline-flex px-2 py-1 rounded-full text-[12px] font-semibold bg-red-100 text-red-800">Overdue</span>}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{r.target_completion_date ? new Date(r.target_completion_date).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "Not set"}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{r.updated_at ? new Date(r.updated_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : ""}</td>
-                  <td className="px-4 py-3 text-right"><Link to={`/dashboard/risk-register/reviews/${r.review_id}`} className="h-9 px-3 rounded-md border border-border-strong inline-flex items-center font-semibold whitespace-nowrap" data-testid={`review-open-${r.review_id}`}>Open</Link></td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Link to={`/dashboard/risk-register/reviews/${r.review_id}`} className="h-9 px-3 rounded-md border border-border-strong inline-flex items-center font-semibold whitespace-nowrap" data-testid={`review-open-${r.review_id}`}>{r.can_edit ? "Edit" : "Open"}</Link>
+                      <button type="button" onClick={() => setHist(r)} className="h-9 px-3 rounded-md border border-border-strong inline-flex items-center gap-1 font-semibold" data-testid={`review-history-${r.review_id}`}><ClockCounterClockwise size={16} aria-hidden="true" />History</button>
+                      {r.can_delete && <button type="button" onClick={() => remove(r)} aria-label={`Delete ${r.title}`} className="h-9 w-9 rounded-md border border-destructive text-destructive inline-flex items-center justify-center" data-testid={`review-delete-${r.review_id}`}><Trash size={16} aria-hidden="true" /></button>}
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -361,6 +377,12 @@ function ReviewsTab() {
           </tbody>
         </table>
       </div>
+      <Dialog open={!!hist} onOpenChange={(o) => !o && setHist(null)}>
+        <DialogContent className="max-w-2xl bg-surface max-h-[85vh] overflow-y-auto" data-testid="review-history-dialog">
+          <DialogHeader><DialogTitle>History: {hist?.title || hist?.review_id}</DialogTitle></DialogHeader>
+          {hist && <RecordHistoryLog type="risk_review" id={hist.review_id} title="Changes to this review" />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,19 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
 import { House, Files, Plus, Tray, UserCircle } from "@phosphor-icons/react";
-import { useCapabilities } from "@/context/CapabilitiesContext";
-
-export function AppFooter() {
-  const { caps } = useCapabilities();
-  const plan = caps?.account?.state === "paid" ? caps.account.plan : caps?.account?.state === "view_only" ? "view only" : "trial";
-  return (
-    <footer className="hidden lg:flex fixed bottom-0 inset-x-0 h-10 z-30 items-center gap-4 px-4 bg-surface border-t border-border-subtle text-[12px] text-ink-muted" data-testid="app-footer">
-      <span>{caps?.business_name || "Your business"} · {plan}</span>
-      <Link to="/resources" className="hover:text-ink" data-testid="footer-changes">What changed this month</Link>
-      <a href="/security" className="hover:text-ink" data-testid="footer-status">Status</a>
-      <Link to="/resources" className="ml-auto mr-[34rem] hover:text-ink" data-testid="footer-help">Help</Link>
-    </footer>
-  );
-}
 
 const tab = (isActive) => `flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] ${isActive ? "text-brand font-semibold" : "text-ink-muted"}`;
 
