@@ -69,7 +69,7 @@ export default function Register() {
   // or from localStorage saved by the Plan Right-sizer wizard.
   //
   // NOTE: We intentionally always land the user on step 1 (industry select) so
-  // every "Start Free Trial" CTA across the marketing site is a consistent
+  // every "Start 14 Day Free Trial" CTA across the marketing site is a consistent
   // experience. The hint values are still captured and shown as a soft
   // recommendation on step 2 once the user confirms their industry pick.
   useEffect(() => {

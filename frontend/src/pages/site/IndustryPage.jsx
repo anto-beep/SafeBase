@@ -31,7 +31,7 @@ export default function IndustryPage({ slug }) {
             <div className="mt-6 h-1.5 w-20 rounded-full bg-gradient-to-r from-brand to-[#0284c7]" aria-hidden="true" />
             <p className="mt-6 text-[18px] leading-[29px] text-ink">{p.lede}</p>
             <div className="mt-8 flex flex-wrap gap-3 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
-              <PrimaryCta to={`/register?industry=${slug}`} testid="industry-start-trial">Start 14 day trial</PrimaryCta>
+              <PrimaryCta to={`/register?industry=${slug}`} testid="industry-start-trial">Start 14 Day Free Trial</PrimaryCta>
               <SecondaryCta to="#screen" testid="industry-secondary">{siteCase(p.secondary)}</SecondaryCta>
             </div>
             <ul className="mt-8 grid sm:grid-cols-3 gap-3" data-testid="industry-hero-points">
@@ -103,7 +103,7 @@ export default function IndustryPage({ slug }) {
           </div>
           <div className="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end items-end">
             <SecondaryCta to={`/pricing?industry=${slug}`} testid="industry-see-pricing">See {siteCase(p.name)} pricing</SecondaryCta>
-            <PrimaryCta to={`/register?industry=${slug}`} testid="industry-bottom-trial">Start 14 day trial</PrimaryCta>
+            <PrimaryCta to={`/register?industry=${slug}`} testid="industry-bottom-trial">Start 14 Day Free Trial</PrimaryCta>
           </div>
         </div>
         <div className="mt-12"><PlanPriceChart segKey={INDUSTRY_SEGMENT[slug] || "trades"} testid="industry-price-chart" title={`What ${siteCase(p.name).toLowerCase()} pricing looks like as you grow`} /></div>

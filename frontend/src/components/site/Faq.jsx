@@ -19,7 +19,7 @@ export default function Faq({ title = "Questions people actually ask", items, te
             <ChatCircleText size={26} className="text-brand-300" aria-hidden="true" />
             <p className="mt-3 font-semibold text-[17px]">Still have a question?</p>
             <p className="mt-1 text-[14px] text-brand-200">Send us a message and we reply within one business day.</p>
-            <Link to="/contact" className="mt-4 inline-flex items-center h-10 px-4 rounded-md bg-surface text-brand-800 text-[14px] font-semibold hover:bg-brand-50" data-testid={`${testid}-contact`}>Contact us</Link>
+            <Link to="/contact" className="mt-4 inline-flex items-center h-10 px-4 rounded-md bg-surface text-brand-800 text-[14px] font-semibold hover:bg-brand-50" data-testid={`${testid}-contact`}>Contact Us</Link>
           </div>
         </div>
         <Accordion type="single" collapsible className="lg:col-span-8 space-y-3">

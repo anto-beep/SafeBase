@@ -5,7 +5,7 @@ const Help = () => (
   <div className="sticky top-24 rounded-xl bg-brand-900 text-ink-inverse p-6">
     <p className="font-semibold">Need This in Writing?</p>
     <p className="mt-1 text-[14px] text-brand-200">Procurement teams can request our security answers as a document.</p>
-    <Link to="/contact" className="mt-4 inline-flex h-10 px-4 items-center rounded-md bg-surface text-brand-800 text-[14px] font-semibold">Contact us</Link>
+    <Link to="/contact" className="mt-4 inline-flex h-10 px-4 items-center rounded-md bg-surface text-brand-800 text-[14px] font-semibold">Contact Us</Link>
   </div>
 );
 

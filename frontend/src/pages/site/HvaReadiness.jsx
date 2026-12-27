@@ -60,7 +60,7 @@ export default function HvaReadiness() {
               </fieldset>
             ))}
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" disabled={answered < total} onClick={() => setDone(true)} className="h-12 px-6 rounded-md bg-brand text-ink-inverse text-[16px] font-semibold disabled:opacity-50 hover:bg-brand-hover" data-testid="hva-see-results">See where I stand</button>
+              <button type="button" disabled={answered < total} onClick={() => setDone(true)} className="h-12 px-6 rounded-md bg-brand text-ink-inverse text-[16px] font-semibold disabled:opacity-50 hover:bg-brand-hover" data-testid="hva-see-results">See Where I Stand</button>
               <p className="text-[15px] text-ink-secondary" data-testid="hva-progress">{answered} of {total} answered</p>
             </div>
           </div>
@@ -77,8 +77,8 @@ export default function HvaReadiness() {
             </ul>
             <p className="mt-6 text-[15px] text-ink-secondary">Auditors assess each element as Present, Suitable, Operating and Effective. A document alone answers the first of those four. SafeBase loads the safety management system structured to the standard, attaches your evidence and names the gaps.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/register?industry=transport" className="inline-flex items-center gap-2 h-12 px-6 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="hva-start-trial">Load this into SafeBase <ArrowRight size={16} aria-hidden="true" /></Link>
-              <button type="button" onClick={() => { setA({}); setDone(false); }} className="h-12 px-6 rounded-md border border-border-strong font-semibold" data-testid="hva-restart">Start again</button>
+              <Link to="/register?industry=transport" className="inline-flex items-center gap-2 h-12 px-6 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="hva-start-trial">Load This Into SafeBase <ArrowRight size={16} aria-hidden="true" /></Link>
+              <button type="button" onClick={() => { setA({}); setDone(false); }} className="h-12 px-6 rounded-md border border-border-strong font-semibold" data-testid="hva-restart">Start Again</button>
             </div>
             <p className="mt-6 text-[14px] text-ink-muted">Structure checked against the NHVR's published Safety Management System Standard 2026 material on 7 December 2026.</p>
           </div>

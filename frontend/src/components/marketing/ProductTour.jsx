@@ -99,7 +99,7 @@ function FixedTour({ industry, accent, label }) {
         <div className="mt-12 flex flex-wrap gap-3">
           <Link to={`/register?industry=${industry}`}>
             <Button className="btn-sharp h-12 bg-brand text-white hover:bg-brand-hover" data-testid={`tour-${industry}-cta`}>
-              Start free 14-day trial <ArrowRight className="ml-2" />
+              Start 14 Day Free Trial <ArrowRight className="ml-2" />
             </Button>
           </Link>
           <Link to="/pricing">

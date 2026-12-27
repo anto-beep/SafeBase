@@ -65,7 +65,7 @@ export default function Landing() {
               SWMS in 3 minutes. Incidents reported by voice. Licences tracked automatically. Built for electricians, plumbers and builders, not paperwork.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link to="/register"><Button size="lg" className="btn-sharp bg-brand text-white hover:bg-brand-hover h-14 px-8 text-base" data-testid="hero-start-trial-btn">Start free trial <ArrowRight className="ml-2" /></Button></Link>
+              <Link to="/register"><Button size="lg" className="btn-sharp bg-brand text-white hover:bg-brand-hover h-14 px-8 text-base" data-testid="hero-start-trial-btn">Start 14 Day Free Trial <ArrowRight className="ml-2" /></Button></Link>
               <a href="mailto:hello@safebase.com.au?subject=Book a demo"><Button size="lg" variant="outline" className="btn-sharp h-14 px-8 text-base border-border-strong" data-testid="hero-demo-btn">Book a demo</Button></a>
             </div>
             <div className="mt-10 flex items-center gap-6 text-sm text-muted-foreground flex-wrap">
@@ -266,7 +266,7 @@ export default function Landing() {
             <h2 className="font-display text-4xl lg:text-6xl font-semibold text-ink">Stop chasing paperwork.<br />Start running the site.</h2>
           </div>
           <div className="lg:col-span-4 lg:text-right">
-            <Link to="/register"><Button size="lg" className="btn-sharp bg-brand text-white hover:bg-brand-hover h-14 px-8 text-base" data-testid="footer-cta-btn">Start free trial <ArrowRight className="ml-2" /></Button></Link>
+            <Link to="/register"><Button size="lg" className="btn-sharp bg-brand text-white hover:bg-brand-hover h-14 px-8 text-base" data-testid="footer-cta-btn">Start 14 Day Free Trial <ArrowRight className="ml-2" /></Button></Link>
           </div>
         </div>
       </section>

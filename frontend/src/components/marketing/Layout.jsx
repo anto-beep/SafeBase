@@ -33,7 +33,7 @@ function MobileMenu({ user }) {
           <Link to="/pricing" className={link}>Pricing</Link>
           <Link to="/resources" className={link}>Resources</Link>
           <Link to={user ? "/dashboard" : "/login"} className={link}>{user ? "Dashboard" : "Log In"}</Link>
-          <Link to="/register" className="mt-4 flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold">Start Free Trial</Link>
+          <Link to="/register" className="mt-4 flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold">Start 14 Day Free Trial</Link>
         </nav>
       </SheetContent>
     </Sheet>
@@ -62,7 +62,7 @@ export function MarketingNav() {
           ) : (
             <>
               <Link to="/login" className="hidden md:inline-flex items-center h-12 px-5 rounded-md border-2 border-brand-600 text-brand-800 text-[16px] font-bold hover:bg-brand-50 transition-colors duration-150" data-testid="nav-login-btn">Log In</Link>
-              <Link to="/register" className="hidden md:inline-flex items-center h-12 px-6 rounded-md bg-brand text-ink-inverse text-[16px] font-bold shadow-md hover:bg-brand-hover hover:shadow-lg transition-[background-color,box-shadow] duration-150" data-testid="nav-start-trial-btn">Start Free Trial</Link>
+              <Link to="/register" className="hidden md:inline-flex items-center h-12 px-6 rounded-md bg-brand text-ink-inverse text-[16px] font-bold shadow-md hover:bg-brand-hover hover:shadow-lg transition-[background-color,box-shadow] duration-150" data-testid="nav-start-trial-btn">Start 14 Day Free Trial</Link>
             </>
           )}
           <MobileMenu user={user} />

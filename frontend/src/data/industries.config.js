@@ -28,7 +28,7 @@ export const INDUSTRIES = {
       headline: ["Australia's WHS Platform", "Built For Trades. Finally."],
       subheadline:
         "SWMS in 60 seconds. Incidents reported by voice. Licences tracked automatically. WorkSafe visits? Audit pack ready in 2 minutes.",
-      ctaPrimary: "Start free 14-day trial",
+      ctaPrimary: "Start 14 Day Free Trial",
       ctaSecondary: "See how it works",
     },
     statBar: [
@@ -98,7 +98,7 @@ export const INDUSTRIES = {
       ],
       footnote: "All plans include SWMS generation, incident management, and licence tracking. 14-day free trial. No credit card required.",
       roi: "SafeBase for a solo tradie costs A$7,990/year + GST. The average WorkSafe fine is A$116,979. You do the maths, that's 6.9% of one fine, with compliance running every single day.",
-      cta: "Start free trial",
+      cta: "Start 14 Day Free Trial",
     },
     testimonials: [
       { quote: "Before SafeBase I was spending 45 minutes writing a SWMS for every new job. Now it takes 60 seconds and I know it's compliant. First time I've felt ready for a WorkSafe visit in 15 years of business.", who: "Electrician, Melbourne, VIC" },
@@ -108,7 +108,7 @@ export const INDUSTRIES = {
     finalCta: {
       headline: "Every Tradie Deserves A System That Works.",
       body: "Stop managing compliance with folders, spreadsheets, and hope. Start your free trial today, no credit card, no setup fees, no lock-in. Your first SWMS is ready in 60 seconds.",
-      cta: "Start my free trial",
+      cta: "Start 14 Day Free Trial",
       subtext: "14-day free trial · Cancel anytime · Australian data hosting",
     },
   },
@@ -129,7 +129,7 @@ export const INDUSTRIES = {
       headline: ["WHS and Food Safety Compliance", "for Hospitality. Done."],
       subheadline:
         "From kitchen hazards and food handler tracking to RSA certificates and temperature logs, SafeBase manages every compliance obligation your venue has. All in one place.",
-      ctaPrimary: "Start free trial for hospitality",
+      ctaPrimary: "Start 14 Day Free Trial",
       ctaSecondary: "See food safety features",
     },
     statBar: [
@@ -190,12 +190,12 @@ export const INDUSTRIES = {
       headline: "One System for WHS and Food Safety",
       tiers: [],
       footnote: "Most venues pay separately for a WHS tool and a food safety tool, if they pay for anything at all. SafeBase includes both. From A$1,499/month + GST.",
-      cta: "Start free trial for hospitality",
+      cta: "Start 14 Day Free Trial",
     },
     finalCta: {
       headline: "Every Venue Deserves A Compliance System That Works.",
       body: "Start your free trial today, no credit card, no setup fees, no lock-in.",
-      cta: "Start free trial for hospitality",
+      cta: "Start 14 Day Free Trial",
       subtext: "14-day free trial · No credit card · Australian data hosting",
     },
   },
@@ -216,7 +216,7 @@ export const INDUSTRIES = {
       headline: ["WHS and Chain of Responsibility", "Compliance for Transport. All In One."],
       subheadline:
         "Fatigue management, vehicle inspections, driver credentials, load restraint records, and your CoR Management Plan, tracked, documented, and audit-ready.",
-      ctaPrimary: "Start free trial for transport",
+      ctaPrimary: "Start 14 Day Free Trial",
       ctaSecondary: "See CoR features",
     },
     statBar: [
@@ -284,12 +284,12 @@ export const INDUSTRIES = {
       headline: "WHS and CoR Compliance. One Subscription.",
       tiers: [],
       footnote: "Every party in the chain needs to demonstrate compliance. SafeBase gives drivers, schedulers, operators, and managers the tools to do that, without multiple systems, without paperwork, and without hoping nobody checks. From A$1,499/month + GST.",
-      cta: "Start free trial for transport",
+      cta: "Start 14 Day Free Trial",
     },
     finalCta: {
       headline: "Every Operator. Every Party In The Chain.",
       body: "Start your free trial today and document your compliance, before NHVR comes knocking.",
-      cta: "Start free trial for transport",
+      cta: "Start 14 Day Free Trial",
       subtext: "14-day free trial · No credit card · Australian data hosting",
     },
   },
@@ -310,7 +310,7 @@ export const INDUSTRIES = {
       headline: ["WHS and Care Quality Compliance", "for Healthcare. Simplified."],
       subheadline:
         "AHPRA registration tracking, Aged Care Quality Standards documentation, NDIS Practice Standards compliance, worker screening records, and incident management, all in one platform.",
-      ctaPrimary: "Start free trial for healthcare",
+      ctaPrimary: "Start 14 Day Free Trial",
       ctaSecondary: "See care quality features",
     },
     statBar: [
@@ -373,12 +373,12 @@ export const INDUSTRIES = {
       headline: "Compliance That Moves As Fast As Your Team Does.",
       tiers: [],
       footnote: "Healthcare providers cannot afford compliance gaps. The ACQSC has stronger enforcement powers than ever before. SafeBase gives you the documentation infrastructure to demonstrate compliance, continuously, not just at audit time. From A$2,499/month + GST.",
-      cta: "Start free trial for healthcare",
+      cta: "Start 14 Day Free Trial",
     },
     finalCta: {
       headline: "Care Quality. WHS. AHPRA. All In One Place.",
       body: "Start your free trial today, no credit card, no setup fees, Privacy Act compliant.",
-      cta: "Start free trial for healthcare",
+      cta: "Start 14 Day Free Trial",
       subtext: "14-day free trial · No credit card · Australian data hosting · Privacy Act compliant",
     },
   },
@@ -399,7 +399,7 @@ export const INDUSTRIES = {
       headline: ["WHS Compliance for Retail.", "Simple Enough For Every Shift."],
       subheadline:
         "High staff turnover, casual workforces, and multiple locations, retail compliance is hard. SafeBase makes it simple. Induct a casual worker in 3 minutes. Track every certificate. Keep lone workers safe.",
-      ctaPrimary: "Start free trial for retail",
+      ctaPrimary: "Start 14 Day Free Trial",
       ctaSecondary: "See retail features",
     },
     statBar: [
@@ -468,12 +468,12 @@ export const INDUSTRIES = {
       headline: "Simple Enough for Any Shift. Powerful Enough for Any Network.",
       tiers: [],
       footnote: "From a single store to a 200-location franchise network, SafeBase scales with you. Every team member inducted. Every certificate tracked. Every lone worker safe. From A$999/month + GST.",
-      cta: "Start free trial for retail",
+      cta: "Start 14 Day Free Trial",
     },
     finalCta: {
       headline: "Every Shift. Every Store. Every Worker.",
       body: "Start your free trial today and bring retail compliance into one system.",
-      cta: "Start free trial for retail",
+      cta: "Start 14 Day Free Trial",
       subtext: "14-day free trial · No credit card · Australian data hosting",
     },
   },

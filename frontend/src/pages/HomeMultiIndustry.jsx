@@ -133,7 +133,7 @@ export default function Landing() {
             <div className="flex flex-wrap gap-3 mt-10">
               <Link to={isAuthenticated ? "/pricing" : "/register"}>
                 <Button size="lg" className="btn-sharp bg-highlight-tint text-ink hover:opacity-90 font-bold h-12 px-6" data-testid="home-cta-primary">
-                  {isAuthenticated ? "Choose Plan" : "Start Free Trial"} <ArrowRight className="ml-2" />
+                  {isAuthenticated ? "Choose Plan" : "Start 14 Day Free Trial"} <ArrowRight className="ml-2" />
                 </Button>
               </Link>
               <a href="#industries">
@@ -319,7 +319,7 @@ export default function Landing() {
             <p className="text-lg text-ink-secondary mt-6 leading-relaxed">{isAuthenticated ? "Pick a plan for every industry you operate in. Monthly or annual, your choice." : "Start your free trial today. Select your industry on signup and SafeBase configures everything in under ten minutes."}</p>
             <Link to={isAuthenticated ? "/pricing" : "/register"}>
               <Button size="lg" className="btn-sharp bg-highlight-tint text-ink hover:opacity-90 font-bold mt-8 h-14 px-8 text-base" data-testid="home-final-cta">
-                {isAuthenticated ? "Choose Plan" : "Start Free Trial"} <ArrowRight className="ml-2" />
+                {isAuthenticated ? "Choose Plan" : "Start 14 Day Free Trial"} <ArrowRight className="ml-2" />
               </Button>
             </Link>
             <p className="text-xs font-mono text-ink-secondary mt-6">{isAuthenticated ? "Monthly or annual · Per-industry billing · Manage from your dashboard" : "14-day free trial · No credit card required · Australian data hosting · Cancel anytime"}</p>

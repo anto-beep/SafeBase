@@ -48,7 +48,7 @@ export default function BlogPost() {
             <div className="label-eyebrow text-ink">Put it into practice</div>
             <div className="font-display text-2xl font-semibold mt-1">SafeBase does all of this for you.</div>
             <p className="text-sm text-ink/80 mt-2">AI-generated SWMS, licence expiry tracking, risk register, toolbox talks and 20+ more modules, from A$799/mo + GST.</p>
-            <Link to="/register"><Button className="btn-sharp mt-4 bg-brand text-white hover:bg-brand-hover">Start 14-day free trial <ArrowRight className="ml-1" /></Button></Link>
+            <Link to="/register"><Button className="btn-sharp mt-4 bg-brand text-white hover:bg-brand-hover">Start 14 Day Free Trial <ArrowRight className="ml-1" /></Button></Link>
           </div>
 
           {related.length > 0 && (

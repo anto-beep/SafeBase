@@ -75,7 +75,7 @@ export default function ResourceArticle() {
               <p className="text-sm mt-2">Per-industry templates, AI-generated documents, expiry alerts, audit-ready evidence. 14-day free trial.</p>
               <Link to={`/register?industry=${industry}`}>
                 <Button className="mt-4 btn-sharp h-12 bg-brand text-white hover:bg-brand-hover" data-testid="article-cta-btn">
-                  Start free trial → {industry}
+                  Start 14 Day Free Trial
                 </Button>
               </Link>
             </div>

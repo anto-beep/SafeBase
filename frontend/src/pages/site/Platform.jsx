@@ -33,7 +33,7 @@ export default function Platform() {
             <p className="text-[13.5px] font-semibold text-brand-600">The SafeBase Platform</p>
             <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[40px] lg:text-[36px] leading-[1.1] tracking-[-0.03em]">One record, from the moment it happens to the day an auditor asks.</h1>
             <p className="mt-5 text-[17px] text-ink-secondary max-w-[56ch]">Everything is versioned, everything is attributed, and nothing important can be quietly deleted.</p>
-            <div className="mt-8 flex flex-wrap gap-3"><PrimaryCta to="/register" testid="platform-trial">Start 14 Day Trial</PrimaryCta><SecondaryCta to="/pricing" testid="platform-pricing">See pricing</SecondaryCta></div>
+            <div className="mt-8 flex flex-wrap gap-3"><PrimaryCta to="/register" testid="platform-trial">Start 14 Day Free Trial</PrimaryCta><SecondaryCta to="/pricing" testid="platform-pricing">See Pricing</SecondaryCta></div>
           </div>
           <div className="lg:col-span-5 rounded-[20px] bg-gradient-to-br from-brand-500 to-brand-900 p-6 shadow-md"><RecordCard type="clock" /></div>
         </Container>
@@ -62,7 +62,7 @@ export default function Platform() {
       <section className="py-16 bg-brand-900 text-ink-inverse" data-testid="platform-close">
         <Container className="flex flex-wrap items-center gap-6 justify-between">
           <h2 className="font-display font-semibold text-[28px] md:text-[36px] leading-[1.15] max-w-[34ch] [text-wrap:balance]">{siteCase("See it against one real job, free for fourteen days")}</h2>
-          <Link to="/register" className="inline-flex items-center h-12 px-6 rounded-md bg-surface text-brand-800 font-semibold hover:bg-brand-50">Start 14 Day Trial</Link>
+          <Link to="/register" className="inline-flex items-center h-12 px-6 rounded-md bg-surface text-brand-800 font-semibold hover:bg-brand-50">Start 14 Day Free Trial</Link>
         </Container>
       </section>
     </MarketingLayout>

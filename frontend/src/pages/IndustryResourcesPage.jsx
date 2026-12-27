@@ -107,7 +107,7 @@ export default function IndustryResourcesPage() {
           <h3 className="font-display text-3xl lg:text-4xl font-semibold">Run your {data.label.toLowerCase()} business compliantly.</h3>
           <p className="text-ink-secondary mt-4">Stop juggling spreadsheets and compliance binders. SafeBase handles it for you.</p>
           <div className="flex justify-center gap-3 mt-8">
-            <Link to="/register"><Button className="btn-sharp h-12 bg-highlight-tint text-ink hover:bg-highlight-tint/90" data-testid={`cta-trial-${industry}`}>Start free trial <ArrowRight className="ml-2" /></Button></Link>
+            <Link to="/register"><Button className="btn-sharp h-12 bg-highlight-tint text-ink hover:bg-highlight-tint/90" data-testid={`cta-trial-${industry}`}>Start 14 Day Free Trial <ArrowRight className="ml-2" /></Button></Link>
             <Link to={`/industries/${industry}`}><Button variant="outline" className="btn-sharp h-12 border-border-subtle text-ink hover:bg-white hover:text-ink">See industry overview</Button></Link>
           </div>
         </div>

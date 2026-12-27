@@ -110,7 +110,7 @@ export default function IndustriesOverview() {
             </p>
             <Link to="/register">
               <Button size="lg" className="btn-sharp bg-brand text-white hover:bg-brand-hover font-bold mt-8 h-14 px-8" data-testid="overview-cta">
-                Start free trial <ArrowRight className="ml-2" />
+                Start 14 Day Free Trial <ArrowRight className="ml-2" />
               </Button>
             </Link>
           </div>

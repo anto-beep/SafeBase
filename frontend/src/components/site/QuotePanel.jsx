@@ -53,7 +53,7 @@ export default function QuotePanel({ segment }) {
     return (
       <section className="bg-surface border border-border-subtle rounded-pricing p-6" data-testid="quote-result">
         <div className="flex items-start gap-2"><h3 className="font-display font-semibold text-[20px] flex-1">Here is what SafeBase would cost you, and what you would get.</h3>
-          <button type="button" onClick={() => restart()} className="h-9 px-3 rounded-md border border-border-strong text-[13px] font-semibold shrink-0" data-testid="quote-restart">Start again</button></div>
+          <button type="button" onClick={() => restart()} className="h-9 px-3 rounded-md border border-border-strong text-[13px] font-semibold shrink-0" data-testid="quote-restart">Start Again</button></div>
         <p className="text-[12.5px] text-ink-muted mt-1">These numbers come from what you told us, so change an answer and the quote changes with it.</p>
         <p className="mt-4 text-[14px]">Recommended: <span className="font-semibold">{seg.tiers.find((t) => t.key === tier)?.name || "Network"}</span></p>
         {p && <p className="font-mono text-[26px] mt-1" data-testid="quote-monthly">{money(p.monthly)}<span className="font-sans text-[13px] text-ink-muted"> a month</span></p>}
@@ -61,7 +61,7 @@ export default function QuotePanel({ segment }) {
         <p className="mt-3 text-[13.5px] text-ink-secondary">Scope: {(a.modules.length ? a.modules : ["documents", "credentials", "incidents"]).join(", ")} for {a.qty} {seg.units} across {a.sites} {a.sites === 1 ? "site" : "sites"}{a.states.length ? ` in ${a.states.join(", ")}` : ""}.</p>
         {tier !== "network" && <p className="mt-1 text-[13px] text-ink-muted">{TIER_COPY[tier].limit}</p>}
         {REPLACE[a.current] > 0 && p && <p className="mt-3 text-[13.5px]" data-testid="quote-replacement">Against a typical {a.current === "consultant" ? "consultant retainer" : "platform"} of {money(REPLACE[a.current])} a month, that is a difference of {money(REPLACE[a.current] - p.monthly)} a month.</p>}
-        <Link to={`/register?segment=${a.segment}&plan=${tier}&qty=${a.qty}&sites=${a.sites}`} className="mt-5 flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="quote-start-trial">Start 14 day trial with this plan</Link>
+        <Link to={`/register?segment=${a.segment}&plan=${tier}&qty=${a.qty}&sites=${a.sites}`} className="mt-5 flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="quote-start-trial">Start 14 Day Free Trial</Link>
         <button type="button" onClick={() => { set("done", false); savedRef.current = false; setStep(0); }} className="mt-2 w-full text-[13px] text-brand hover:underline" data-testid="quote-edit">Change my answers</button>
       </section>
     );
@@ -72,7 +72,7 @@ export default function QuotePanel({ segment }) {
   return (
     <section className="bg-surface border border-border-subtle rounded-pricing p-6" data-testid="quote-panel" aria-live="polite">
       <div className="flex items-start gap-2"><h3 className="font-display font-semibold text-[20px] flex-1">Not sure which one</h3>
-        {step > 0 && <button type="button" onClick={() => restart()} className="h-8 px-3 rounded-md border border-border-strong text-[13px] font-semibold" data-testid="quote-restart-early">Start again</button>}</div>
+        {step > 0 && <button type="button" onClick={() => restart()} className="h-8 px-3 rounded-md border border-border-strong text-[13px] font-semibold" data-testid="quote-restart-early">Start Again</button>}</div>
       <p className="text-[13px] text-ink-secondary mt-1">Ten questions. No email until the end.</p>
       <p className="mt-4 text-[12px] text-ink-muted font-mono" data-testid="quote-progress">Question {step + 1} of 10 · about {Math.max(10, (Q.length - step) * 12)} seconds left</p>
       <p className="mt-2 font-semibold text-[15px]">{text}</p>

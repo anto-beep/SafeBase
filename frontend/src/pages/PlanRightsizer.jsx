@@ -9,7 +9,7 @@
  * Output: recommended tier card with annual price, annual-equivalent monthly,
  * savings vs monthly, industry-specific risk anchor (ACQSC for healthcare,
  * NHVR for transport, council closure for hospitality, injury claim for
- * retail, WorkSafe fine for trades), and a "Start Free Trial" CTA that
+ * retail, WorkSafe fine for trades), and a "Start 14 Day Free Trial" CTA that
  * deep-links to Register pre-filled with the industry.
  */
 import { useMemo, useState } from "react";
@@ -117,7 +117,7 @@ export default function PlanRightsizer() {
   const tierIdx = useMemo(() => industry ? recommendTier(industry, team, locations) : null, [industry, team, locations]);
 
   const onStart = () => {
-    // Persist answers so if the user clicks "Start Free Trial" the Register
+    // Persist answers so if the user clicks "Start 14 Day Free Trial" the Register
     // page can pre-fill (see Register.jsx localStorage hydration).
     try {
       localStorage.setItem("safebase_rightsizer", JSON.stringify({

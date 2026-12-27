@@ -126,10 +126,10 @@ export default function Signup() {
           {err && <p role="alert" className="mt-4 text-[13.5px] text-danger" data-testid="signup-error">{err}</p>}
           <div className="mt-6 flex gap-2">
             {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-11 px-4 rounded-md border border-border-subtle" data-testid="signup-back">Back</button>}
-            <button type="button" disabled={!canNext || busy} onClick={() => (step === 4 ? finish() : setStep(step + 1))} className="flex-1 h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover disabled:opacity-50" data-testid="signup-next">{step === 4 ? (busy ? "Creating your account…" : "Create account and start trial") : "Continue"}</button>
+            <button type="button" disabled={!canNext || busy} onClick={() => (step === 4 ? finish() : setStep(step + 1))} className="flex-1 h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover disabled:opacity-50" data-testid="signup-next">{step === 4 ? (busy ? "Creating your account…" : "Start 14 Day Free Trial") : "Continue"}</button>
           </div>
         </div>
-        <p className="mt-4 text-[13.5px] text-ink-secondary">Already have an account? <Link to="/login" className="text-brand font-semibold">Log in</Link></p>
+        <p className="mt-4 text-[13.5px] text-ink-secondary">Already have an account? <Link to="/login" className="text-brand font-semibold">Log In</Link></p>
       </div>
     </div>
   );

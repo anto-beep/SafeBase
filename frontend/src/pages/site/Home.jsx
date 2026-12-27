@@ -30,7 +30,7 @@ function Hero() {
             SafeBase writes your safety documents, tracks every licence and ticket, stops uncleared workers starting and runs the regulator clocks. Built for trades, hospitality, transport, healthcare and retail.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <PrimaryCta to="/register" testid="hero-start-trial">Start 14 day trial</PrimaryCta>
+            <PrimaryCta to="/register" testid="hero-start-trial">Start 14 Day Free Trial</PrimaryCta>
             <SecondaryCta to="/pricing#quote" testid="hero-build-quote">Build a Quote in 2 Minutes</SecondaryCta>
           </div>
           <p className="mt-4 text-[13.5px] text-ink-muted">{HOME.reassurance}</p>
@@ -195,7 +195,7 @@ function BeforeLunch() {
         <div className="lg:col-span-5">
           <p className="text-[14px] font-semibold text-brand-600">Live in under an hour</p>
           <H2 className="mt-2">{HOME_EXTRAS.lunchTitle}</H2>
-          <Link to="/live-in-a-day" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-live-in-a-day">See what the first hour looks like <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/live-in-a-day" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-live-in-a-day">See What the First Hour Looks Like <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <div className="lg:col-span-7 space-y-4">{HOME_EXTRAS.lunch.map((t) => <p key={t.slice(0, 20)} className="text-[16px] leading-[27px] text-ink-secondary">{t}</p>)}</div>
       </div>
@@ -214,7 +214,7 @@ function BeforeLunch() {
         <div className="lg:col-span-5">
           <p className="text-[14px] font-semibold text-brand-600">Published, not negotiated</p>
           <p className="mt-2 font-display font-semibold text-[28px] md:text-[34px] leading-[1.15] tracking-[-0.02em]">Every industry has a price you can see before you talk to anyone.</p>
-          <Link to="/pricing" className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-chart-pricing-link">Work out your own price <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/pricing" className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-chart-pricing-link">Work Out Your Own Price <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <div className="lg:col-span-7"><StartingPriceChart /></div>
       </div>
@@ -249,7 +249,7 @@ function WhyNotOthers() {
         <div className="lg:col-span-4">
           <H2>{HOME_EXTRAS.othersTitle}</H2>
           <p className="mt-4 text-[16px] text-ink-secondary">{lead}</p>
-          <Link to="/compare" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-compare-link">The longer comparison, including what each of them does better than us <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/compare" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="home-compare-link">The Longer Comparison, Including What Each of Them Does Better Than Us <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
         <div className="lg:col-span-8 grid sm:grid-cols-2 gap-4">
           {rest.map((t, k) => <p key={t.slice(0, 20)} className={`rounded-xl p-6 text-[15px] leading-[24px] ${k === rest.length - 1 ? "bg-brand-900 text-ink-inverse" : "bg-surface-sunken text-ink-secondary"}`}>{t}</p>)}
@@ -289,8 +289,8 @@ export default function Home() {
               <p className="font-mono text-[48px] leading-none">A$169</p>
               <p className="text-[14px] text-brand-200 mt-1">a month for a single retail store, A$199 for most other industries. Published and before GST.</p>
               <div className="mt-6 flex flex-wrap gap-3 lg:justify-end">
-                <Link to="/pricing" className="inline-flex items-center h-11 px-5 rounded-md bg-surface text-brand-800 font-semibold hover:bg-brand-50" data-testid="home-see-pricing">See pricing</Link>
-                <Link to="/pricing#quote" className="inline-flex items-center h-11 px-5 rounded-md border border-ink-inverse/40 font-semibold hover:bg-ink-inverse/10" data-testid="home-build-quote">Build a quote</Link>
+                <Link to="/pricing" className="inline-flex items-center h-11 px-5 rounded-md bg-surface text-brand-800 font-semibold hover:bg-brand-50" data-testid="home-see-pricing">See Pricing</Link>
+                <Link to="/pricing#quote" className="inline-flex items-center h-11 px-5 rounded-md border border-ink-inverse/40 font-semibold hover:bg-ink-inverse/10" data-testid="home-build-quote">Build a Quote</Link>
               </div>
             </div>
           </div>
@@ -301,7 +301,7 @@ export default function Home() {
           <div className="lg:col-span-6 min-w-0">
             <H2>{HOME.closeTitle}</H2>
             <p className="mt-4 text-[17px] leading-[27px] text-ink-secondary">{HOME.close}</p>
-            <div className="mt-8"><PrimaryCta to="/register" testid="close-start-trial">Start 14 day trial</PrimaryCta></div>
+            <div className="mt-8"><PrimaryCta to="/register" testid="close-start-trial">Start 14 Day Free Trial</PrimaryCta></div>
             <p className="mt-4 text-[13.5px] text-ink-muted">{HOME.closeNote}</p>
           </div>
           <div className="lg:col-span-6 rounded-[20px] overflow-hidden aspect-[4/3]"><img src={PHOTOS.transport.src} alt={PHOTOS.transport.alt} loading="lazy" className="w-full h-full object-cover" /></div>

@@ -1,3 +1,4 @@
+import { titleCase } from "@/lib/titleCase";
 import { Link } from "react-router-dom";
 import { CalendarCheck, Lightning, ArrowRight, Scales } from "@phosphor-icons/react";
 import { Band, Container, Eyebrow, H2 } from "@/components/site/Primitives";
@@ -34,10 +35,10 @@ export function DayOneSection({ x, slug }) {
       <Container className="grid lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5">
           <p className="inline-flex items-center gap-2 text-[14px] font-semibold text-brand-200"><Lightning size={18} weight="fill" aria-hidden="true" />Configured on day one</p>
-          <h2 className="mt-3 font-display font-semibold text-[28px] md:text-[34px] leading-[1.15] tracking-[-0.02em] [text-wrap:balance]">{x.dayOneTitle}</h2>
+          <h2 className="mt-3 font-display font-semibold text-[28px] md:text-[34px] leading-[1.15] tracking-[-0.02em] [text-wrap:balance] !text-white">{x.dayOneTitle}</h2>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to={`/register?industry=${slug}`} className="inline-flex items-center h-11 px-5 rounded-md bg-surface text-brand-800 text-[15px] font-semibold hover:bg-brand-50" data-testid="industry-day-one-trial">Start 14 day trial</Link>
-            {x.dayOneLink && <Link to={x.dayOneLink.to} className="inline-flex items-center gap-2 h-11 px-5 rounded-md border border-brand-300 text-ink-inverse text-[15px] font-semibold hover:bg-brand-800" data-testid="industry-day-one-link">{x.dayOneLink.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
+            <Link to={`/register?industry=${slug}`} className="inline-flex items-center h-11 px-5 rounded-md bg-surface text-brand-800 text-[15px] font-semibold hover:bg-brand-50" data-testid="industry-day-one-trial">Start 14 Day Free Trial</Link>
+            {x.dayOneLink && <Link to={x.dayOneLink.to} className="inline-flex items-center gap-2 h-11 px-5 rounded-md border border-brand-300 text-ink-inverse text-[15px] font-semibold hover:bg-brand-800" data-testid="industry-day-one-link">{titleCase(x.dayOneLink.label)}<ArrowRight size={16} aria-hidden="true" /></Link>}
           </div>
         </div>
         <div className="lg:col-span-7 space-y-5">
@@ -54,7 +55,7 @@ export function HonestLine({ text }) {
       <div className="max-w-[72ch] rounded-2xl bg-surface border border-border-subtle p-7 md:p-9 shadow-sm">
         <p className="inline-flex items-center gap-2 text-[14px] font-semibold text-brand-700"><Scales size={20} aria-hidden="true" />The honest version.</p>
         <p className="mt-3 text-[16px] leading-[27px] text-ink-secondary">{text}</p>
-        <Link to="/compare" className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="industry-honest-compare">How we compare, including where we lose<ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link to="/compare" className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 hover:underline" data-testid="industry-honest-compare">How We Compare, Including Where We Lose<ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </Band>
   );

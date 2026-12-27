@@ -185,7 +185,7 @@ export default function Pricing() {
                 className="btn-sharp h-11 bg-brand text-white hover:bg-brand-hover"
                 data-testid="pricing-start-trial"
               >
-                {loading === "trial" ? "Starting…" : "Start Free Trial"} <ArrowRight className="ml-2" />
+                {loading === "trial" ? "Starting…" : "Start 14 Day Free Trial"} <ArrowRight className="ml-2" />
               </Button>
             </div>
           )}
@@ -272,7 +272,7 @@ export default function Pricing() {
                   {loading === t.slug
                     ? "Redirecting…"
                     : !isAuthenticated
-                      ? "Start Free Trial"
+                      ? "Start 14 Day Free Trial"
                       : subForCurrentIndustry?.status === "trial"
                         ? "Choose Plan"
                         : subForCurrentIndustry?.tier_slug === t.slug
