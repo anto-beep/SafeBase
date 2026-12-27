@@ -1,0 +1,44 @@
+{
+  "summary": "Iter70 tested the pricing rework, home and industry animations and charts, location profiles, and X-SB-Confirm confirmation toasts. Pricing acceptance passed for every case in the briefing, checked both in the UI and with a node unit run of pricing.js: all totals and badges match, there is exactly one badge every time, 106 crossover lines were scanned with no mismatches, and annual is 10x with ', times ten months' and 'a year'. Qty clamping (0, negative, blank, 0.5), resetting on tab switch, the aria-live announcement, the Network panel above cap (trades 1201, retail 61), the always-shown line and the chart all work. Home step cards animate (sb-rise) and lift on hover. The home chart, its link and industry-price-chart all render, and no reveal section stays invisible after a normal scroll. The location profile works: list -> open-site link -> profile with counts and tabs, rows link out, and an unknown id shows 'Location not found.' Backend overview gives 200 with consistent counts, 404 for an unknown id, 401 without auth, and is scoped to the account. The confirm header and CORS expose work. Toasts are deduplicated: the page's own toast wins and only one shows. Screens with no toast of their own show the header toast (Event updated). Login gives no confirm header. Defects found: background writes trigger toasts with no user action (fixed one, found one more), plus many garbled confirmation phrases.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "confirm_middleware._noun / confirmation()", "issue": "Many generated phrases are garbled. From the openapi paths: 'Statu saved' (POST /api/swms/{id}/status and /api/injury-cases/{cid}/status, because 'status' is singularised to 'statu'), 'Delete saved' (POST /api/records/{t}/{id}/delete), 'Undo saved', 'Dismiss added' (/api/events-suggestions/dismiss), 'Escalate added' (/api/alerts/escalate), 'Ack saved', 'Promote saved', 'Remind saved', 'Activate saved' / 'Deactivate saved', 'Pause saved', 'Retry saved', 'Transition saved', 'Conduct saved', 'End saved', 'Bulk added' (/api/people/invites/bulk), 'Test all added', 'Test email added', 'Ai draft saved' (ai-draft is not skipped because the SKIP regex only matches a whole 'ai' segment), 'Rtw plan saved' (casing), 'Setting updated'. About 239 of 297 write routes get a phrase."},
+      {"endpoint": "POST /api/contact, POST /api/enterprise/demo-request, PUT /api/account/signup-profile, PUT /api/onboarding, PUT /api/accessibility/preferences", "issue": "Public, signup or background writes are not in SKIP, so they produce 'Contact added', 'Demo request added', 'Signup profile updated', 'Onboarding updated' and 'Preference updated' toasts. The public contact page already shows its own sent state."},
+      {"endpoint": "DELETE /api/sites/{id}", "issue": "This route archives the site (status archived), but the header says 'Site deleted'. 'Site archived' would be accurate. The UI hides it because the page shows its own 'Archived' toast."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AccessibilityWidget", "issue": "On every page load (public and dashboard) a background PUT /api/accessibility/preferences showed a 'Preference updated' toast. FIXED by the tester: the call now passes { silent: true }. Verified the toast no longer appears.", "selector": "[data-sonner-toast]", "priority": "HIGH (fixed)"},
+      {"component": "PolicyGroups Routed Alerts tab", "issue": "Opening the 'Routed Alerts' tab fires api.post('/alerts/escalate') on mount, which shows an 'Escalate added' toast with no user action. Add { silent: true } or add escalate to SKIP.", "selector": "PolicyGroups.jsx:100", "priority": "MEDIUM"},
+      {"component": "Signup step 3 plan cards", "issue": "When Essential is not covered (trades, 12 sites) the card shows 'Not covered' but the line reads 'For your 25 workers: .' with an empty arithmetic string. It should say 'Does not cover 12 sites'. Annual breakdown lacks ', times ten months'. 'Recommended' is hard-coded to Professional (i===1), not the computed best value, so it disagrees with /pricing (for example Retail 20, where Essential is best).", "selector": "[data-testid=signup-plan-essential]", "priority": "MEDIUM"},
+      {"component": "Pricing qty input", "issue": "clampQty runs on every keystroke, so a cleared field snaps to 1 at once. A user who backspaces '40' and types '25' gets '125'. Consider clamping on blur and keeping the raw string while typing.", "selector": "[data-testid=pricing-qty]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home starting price chart", "issues": ["Axis labels use '&' ('Trades & construction', 'NDIS & home care') while the rest of the copy uses 'and'."]},
+      {"screen": "Site profile", "issues": ["Legacy incidents with no reference show the literal 'Record' as their number.", "Archive on /dashboard/sites still uses window.confirm (native dialog)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter70_site_profile_confirm.py", "/app/test_reports/pytest/pytest_iter70.xml"],
+  "action_items": [
+    "Fix confirm_middleware phrase generation: don't singularise 'status' (and similar words such as 'ss'/'us' endings); map action verbs (delete, undo, dismiss, escalate, ack, promote, remind, activate, deactivate, pause, retry, transition, conduct, end, test) to proper past-tense phrases or skip them; skip any segment that starts with 'ai-'; fix the 'Rtw' acronym casing.",
+    "Add to SKIP, or pass silent from the frontend for: /api/contact, /api/enterprise/demo-request, /api/account/signup-profile, /api/onboarding, /api/accessibility, /api/alerts/escalate (or pass { silent: true } in PolicyGroups.jsx:100 and OnboardingWizard.jsx:85).",
+    "Change the DELETE /api/sites/{id} confirmation to 'Site archived'.",
+    "Signup plan cards: show 'This plan does not cover N sites' instead of 'For your N workers: .'; add ', times ten months' for annual; compute 'Recommended' with bestValue().",
+    "Optional: let the pricing qty input hold a blank value while typing and clamp on blur."
+  ],
+  "critical_code_review_comments": [
+    "crossoverLine scans up to the cap (up to 1500) calling bestValue (3x priceFor) on every render for each card. That is acceptable now (about 13k calls per keystroke), but memoise it if the caps grow.",
+    "api.js deduplication compares toast IDs before and after with a 450ms delay. Any unrelated toast that fires in that window, from another request, also suppresses the confirmation. That is acceptable but worth knowing.",
+    "site_overview matches inspections and documents by exact site name or address regex. All existing compliance_docs use free-text sites ('123 Test St, Sydney', 'x') and the owner account has no safety_inspections, so non-empty inspection and document lists could not be checked with real data."
+  ],
+  "updated_files": ["/app/frontend/src/components/AccessibilityWidget.jsx", "/app/backend/tests/test_iter70_site_profile_confirm.py"],
+  "success_rate": {"backend": "100% (14/14 pytest)", "frontend": "about 88% (pricing, home, industry, site profile and toast dedup all pass; signup ineligible-card text and background-write toasts fail)"},
+  "seed_data_creation": "Created TEST_Iter70 sites (4), TEST_Iter70 risks (2, deleted through the UI), and event TEST_Iter70 Event (evt_e7ed00b606). All were deleted by id. INCIDENT: one UI test closed the pre-existing non-TEST event EVT-0001 'Storm' (evt_707d451a5f) because of a wrong locator. It was reverted in the DB to status open and closed_at was unset. An audit or history entry for that PATCH may remain.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Pricing logic is verified. You can copy pricing.js to .mjs and import it in node for fast checks. Creating a site through the API needs site_type, contact name/phone/email and details{principal_contractor,start_date,high_risk_work,assembly_point,first_aid_location}. DELETE /api/sites only archives, so hard-delete by id afterwards. Use sonner's [data-sonner-toast]:not([data-removed=true]) to read toasts and don't remove toast DOM nodes yourself (that crashes React). There is no DELETE for /api/events. Test site with data: site_1ea681c893 (4 incidents, 1 worker).",
+  "test_credentials": "owner@safetradie.demo / Demo@1234 (worked)"
+}

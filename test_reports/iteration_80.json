@@ -1,0 +1,59 @@
+{
+  "summary": "Iter80 tested the Risk Management library lists, the risk-to-library sync, the RiskForm required fields, dashboard width, Pricing toggle, DocumentForm header and contractor input, Document Library and Sites order, WHS observation 'Other' type, and the SWMS draft fixes from iter79. Backend: 11 of 11 new pytest tests pass, and the iter79 regression (14 of 14) still passes. Frontend: 8 of 9 requested flows pass. The Pricing change is not live: the edited pages/Pricing.jsx is imported in App.js but no route uses it, and /pricing renders pages/site/Pricing.jsx. I found and fixed one backend bug: saving a risk that used a seeded library control created a duplicate 'From a risk' control.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "_sync_library (POST/PATCH /api/risks)", "issue": "FIXED by testing agent. The duplicate check looked up {account_id: acct}, but seeded library items have only a user_id. Any risk that used a seeded control (for example 'Complete SWMS before commencing high-risk work') created a duplicate control with Source 'From a risk'. The check now uses _account_filter(current_user). The fix was verified with a new regression test."},
+      {"endpoint": "GET /api/library/{kind}/usage", "issue": "Usage counts include archived risks. A DELETE on /risks archives the risk, so the archived risk still counts. 'Electrical' shows Used in Risks = 4, but 2 of those risks (RISK-013 and RISK-015) are archived. Exclude archived and deleted risks from the count."},
+      {"endpoint": "_sync_library hazard", "issue": "The primary hazard is picked from a fixed category list (HAZARD_CATEGORIES). The Hazards list therefore fills with category names such as 'Other' and 'Electrical', each with the description of the first risk that used it. The hazard's category is set to toocs_mechanism, which is often empty, so it falls back to 'Other'. As a result the 'Hazards by Category' chart is mostly 'Other'."},
+      {"endpoint": "POST /api/observations", "issue": "The Site field shows a Required label on the observation form, but neither the frontend nor the backend enforces it. An observation saved without a site was accepted (200)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Pricing (/pricing)", "issue": "The requested pill toggle with a '2 months free' badge (data-testid pricing-cycle-toggle) is in pages/Pricing.jsx, but no route renders that file. App.js routes /pricing to pages/site/Pricing.jsx (SitePricing). That page still shows the old small 'Monthly / Annual, ten months' toggle, which has no badge and does not stand out. Users therefore see no change. Apply the change to pages/site/Pricing.jsx, or route /pricing to the new page.", "selector": "[data-testid=pricing-cycle-toggle]", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "DocumentForm contractor: fill details in table row", "issue": "Picking a contractor fills detail columns only in a table that has both a contractor column and detail columns (contact, phone, email, ABN, trade). No built-in doc type has such a table: emp waste_streams has only a Contractor column. The fill therefore only works in custom tables. Top-level contractor text fields (sssp principal_contractor, ccew contractor_name) show the datalist and accept manual entry, but have no onPick, so nothing else is filled. The datalist also shows 'Sparky Co' twice, and the detail text for these contractors is only an email.", "affected_selectors": ["[data-testid=field-principal_contractor]", "[data-testid^=field-waste_streams]"]}
+    ],
+    "design_issues": [
+      {"screen": "Risk library tables and other long tables", "issues": ["The fixed 'Get set up' pill (setup-checklist-pill, fixed right-4 bottom-32) and the fixed app footer sit over the Actions column. In Playwright, the activity row Delete button could not be clicked because both elements blocked the pointer. Users must scroll to reach the buttons underneath."]},
+      {"screen": "DocumentForm header", "issues": ["doc-title shows the document type label, for example 'Job Safety Analysis (JSA)', not the record's own title or task (for example 'TEST_iter24_postfilter t'). It is clear but not very descriptive. On a new doc, doc-record-number is not shown at all, which is expected because no reference exists yet."]},
+      {"screen": "Filter and Find on risk library pages", "issues": ["Record Number shows '-' and Location shows 'Not set' for every library item. The By Status and By Location charts add little here."]}
+    ]
+  },
+  "passed_flows": [
+    "The Risk Management sidebar shows, in order: Risk Register, Hazards, Controls, Tasks, Activities, Actions, Psychosocial, Enterprise.",
+    "On /dashboard/risk-library/hazard, control, task and activity: the 4 stat tiles, the chart (none when the list is empty, as for task), table rows, Add with a required-fields toast, create, edit and delete (the row disappears) all work. Filter and Find shows '<Title> at a Glance' and a records panel with Active, Archived and Deleted tabs.",
+    "Saving a risk through the API with a new hazard and a new control adds both to the lists with source='risk', and usage is at least 1. Saving again creates no duplicate.",
+    "RiskForm: the final save is blocked by a toast listing 16 missing fields, and no POST is sent. 'Save as draft' with only a title works (POST 200).",
+    "The dashboard spans the full width at 1920px: the content runs from 240px to 1920px.",
+    "Document Library: recent-docs-table sits above the category tiles.",
+    "Sites: the table is directly under 'Your Sites', above sites-map.",
+    "DocumentForm header: doc-record-number reads 'Record JSA-2026-0042', and doc-back is filled indigo (rgb 67,56,202) with white text.",
+    "Observations: obs-save is disabled when no type is picked. 'Other' shows a text input. 'Other' with no text is rejected with 400 and a toast. 'Other' with text saves (200).",
+    "SWMS: after picking a site and clicking Save Draft, the URL becomes /dashboard/swms/<id>. After a reload the site is still shown, and Next is not blocked by site location (only the other required fields are listed).",
+    "The risk register record number shows as a 'RISK RECORD' label with a badge."
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter80_risk_library_obs.py", "/app/test_reports/pytest/iter80.xml"],
+  "action_items": [
+    "HIGH: Make /pricing show the new billing toggle. Either move the pill toggle and '2 months free' badge into pages/site/Pricing.jsx, or route /pricing to pages/Pricing.jsx.",
+    "Exclude archived and deleted risks from GET /api/library/{kind}/usage.",
+    "Make the hazards created from risks meaningful. Do not add generic categories such as 'Other' as hazards, and set the category from the hazard category, not from toocs_mechanism.",
+    "Either enforce the Site field on observations (frontend and backend) or remove its Required label.",
+    "Add onPick detail filling for top-level contractor fields (fill the related phone, email and ABN fields when they exist). Add contact and phone columns to the doc tables that have a contractor column. Remove duplicate contractors from the datalist.",
+    "Keep the fixed setup-checklist pill and the footer from covering table Action buttons, for example by adding right padding or moving the pill."
+  ],
+  "critical_code_review_comments": [
+    "risk_module.py is 1750+ lines. Split the library routes and the risk register into separate modules.",
+    "The library POST and PATCH accept a raw dict with no Pydantic validation. PATCH also $sets any key from the body (for example source or kind).",
+    "SwmsGenerator still bypasses the site check when site_location equals _saved_site and site_source is not set (for legacy records). This is acceptable, but note it.",
+    "pages/Pricing.jsx is imported in App.js but unused (dead code)."
+  ],
+  "updated_files": ["/app/backend/risk_module.py (_sync_library duplicate check now uses _account_filter)", "/app/backend/tests/test_iter80_risk_library_obs.py"],
+  "success_rate": {"backend": "100% (25/25 incl. iter79 regression, after 1 fix)", "frontend": "89% (8/9 requested flows)"},
+  "seed_data_creation": "None. Everything this run created was removed by id: the pytest cleanup removed library items, test risks (archived) and the pytest observation. From the UI runs, I deleted the TEST_ui_* library items, archived the RISK-028 draft risk, archived and then hard-deleted SWMS swms_b96d16c37c, and deleted the UI observation obs_9ee8b5ecc7. DATA INCIDENT: my observation cleanup selected records by the substring 'TEST' and soft-deleted 6 observations that earlier runs created (obs_bce4a02fc3, obs_8170d2c07a, obs_a81736df2b, obs_f5bcbabfcb, obs_abad4ef36d, obs_f4b155b8eb). I restored all 6 at once with POST /api/explore/observations/{id}/restore and checked that they are active again. Each one now has a delete and a restore entry in its audit trail.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The Risk library route is /dashboard/risk-library/:kind; testids are risk-lib-* (rows are risk-lib-row-<id>). The Filter and Find button is get_by_role('button', name='Filter and Find Records') and opens an inline panel, not a dialog. The live pricing page is pages/site/Pricing.jsx, not pages/Pricing.jsx. Observations are at /dashboard/observations; delete with POST /api/explore/observations/{id}/delete, restore with POST /api/explore/observations/{id}/restore. DELETE /api/risks/{id} archives the risk. SWMS DELETE archives on the first call and deletes on the second. The setup-checklist pill can block clicks near the bottom right; use force=True or scroll."
+}

@@ -1,0 +1,66 @@
+{
+  "summary": "Iter65 tested the UI/UX subset plus contractor management, both backend and frontend. Backend: 13/15 new tests pass, and the iter63/64 regression suite passes (30/30) after I updated one old test payload to include the newly required contractor fields. Frontend: most items work: marketing header and industry names, dashboard header with no industry pill, sidebar accordion, active highlight and Collapse, white background, risk form pills, TOOCS and required toast, injury case incident link, incident SafeBase Summary and Submission fields, invite required labels, and the contractor lifecycle UI. Failures: (1) Licences table still shows ISO dates (YYYY-MM-DD), and so does the injury case list. (2) The invite dialog crashed the whole app with 'Objects are not valid as a React child' when the backend returned a 422 (for example mobile shorter than 6 characters). I fixed this in Settings.jsx, but the same pattern exists in 39 other places. (3) The contractor review form sent POST /contractors//reviews when no contractor was chosen and showed 'Method Not Allowed'. (4) PATCH /contractors can set stage=verification without a prequal body, which bypasses the 5-answer rule. The owner account is not trial-locked (389 days left) and all writes worked.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PATCH /api/contractors/{cid}", "issue": "Body {\"stage\":\"verification\"} with no 'prequal' key returns 200 and moves the contractor to verification. The 5-answer check only runs when body.prequal is present. It should check the merged prequal (stored plus incoming) whenever stage == verification.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "PATCH /api/contractors/{cid}", "issue": "_clean() drops empty strings, so clearing a field (mobile='' or ABN='') is silently ignored and returns 200 'saved'. Required fields cannot be blanked (fine), but optional fields like ABN, address and internal contact can never be cleared."},
+      {"endpoint": "PATCH /api/contractors/{cid}", "issue": "The response is {**c, **upd} from the pre-update doc, so the activity array in the UI is one entry stale. Each save logs 'Updated business_name, contact_email, ...' with raw field keys and lists every field because the frontend sends the full form."},
+      {"endpoint": "POST /api/risks", "issue": "Title, primary hazard, TOOCS and hazard description are enforced only on the client. The backend accepts risks without TOOCS. 'Save as draft' skips validation by design and saved a title-only draft."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Licences.jsx line 148", "issue": "Expiry date is rendered raw ({l.expiry_date}), showing 2027-01-01 instead of DD/MM/YYYY. This feature was claimed done.", "selector": "/dashboard/licences table td", "priority": "HIGH"},
+      {"component": "Settings invite dialog (and 39 other toast.error(e.response.data.detail || ...) call sites)", "issue": "A FastAPI 422 detail is an array of objects. Passing it to toast crashed React with 'Objects are not valid as a React child' (reproduced with mobile '123'). Fixed in Settings.jsx doInvite only. Other files (Sites.jsx, RiskForm.jsx, OnboardingWizard.jsx and more) still have the pattern.", "selector": "[data-testid=team-invite-submit]", "priority": "HIGH"},
+      {"component": "ContractorManagement Reviews", "issue": "Clicking Save Review with no contractor chosen posts to /contractors//reviews and toasts 'Not saved Method Not Allowed'. It needs a client-side required check. The form also does not reset after a successful save.", "selector": "[data-testid=rev-save]", "priority": "MEDIUM"},
+      {"component": "InjuryCases list", "issue": "Case rows show the raw ISO injury_date (2026-12-06) instead of DD/MM/YYYY. The incident prefill takes the date from occurred_at.slice(0,10), which is UTC and can be one day off for AU users. Mechanism is prefilled from the incident title when no mechanism exists.", "selector": "[data-testid^=case-case_]", "priority": "MEDIUM"},
+      {"component": "IncidentDetail", "issue": "For a legacy incident id (e.g. inc_ee71eff0b8, which comes from /api/incidents and appears in the injury link list), /api/incident-workflow/{id} returns 404 and the page stays on 'Loading…' forever with no error state.", "selector": "/dashboard/incidents/:id", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Signed-in app", "issues": ["The .label-eyebrow, .context-line and .req-tag classes render at 13.5px or 12.5px in #main (table headers, KPI labels, 'View all' links). They are below 14px but outside the text-[10-13px] rule.", "Native <input type=date> is used on contractor review, injury case and licences. It shows mm/dd/yyyy in en-US browsers, which conflicts with the DD/MM/YYYY requirement. Consider the shadcn calendar or a locale-forced picker."]},
+      {"screen": "Settings > Business", "issues": ["The industry select still reads 'Trades & Construction' and 'Healthcare & aged care' (Settings.jsx lines 177/180), which does not match the new 'X and Y' naming."]},
+      {"screen": "Contractor Manager", "issues": ["Only 2 of the 3 'charts' are charts; the third is a KPI number tile. The pie is drawn with 5 Cells for 3 data points (harmless)."]},
+      {"screen": "Incident SafeBase Summary", "issues": ["The text 'Triage rated it 2' is unclear. Say 'severity 2'."]}
+    ]
+  },
+  "passed_tests": [
+    "Marketing header: nav items 16.5px; Log In is outlined (2px brand border, h48); Start Free Trial is filled brand (h48)",
+    "Industry names 'Trades and Construction', 'Transport and Logistics', 'Healthcare and Aged Care' appear on home, pricing and the Industries dropdown; no '&' variants on marketing pages",
+    "Dashboard header: industry switcher is not visible (button still in DOM but hidden); eyebrow reads 'Overview · Monday 7 December'",
+    "Sidebar: all 7 groups collapsed on load (0 links visible); accordion opens one group at a time; headings 13.5px, weight 700, uppercase; active link bg rgb(67,56,202) with white text; group label 'Risk Management'; Collapse button visible and toggles width 240 -> 64 -> 240; People group lists Contractor Manager, Contractor Documents and Contractor Review",
+    "Page background is white; no text-[10-13px] class renders below 14px",
+    "DD/MM/YYYY dates on contractors, risk register and incident detail",
+    "Risk form: 8 numbered pills (h44, 15px); TOOCS block with Mechanism and Agency marked Required; Save & publish with empty fields shows a toast listing all 5 missing fields",
+    "Injury 'Open A Case': case-incident select lists incidents with DD/MM dates and prefills date and mechanism",
+    "Incident detail: safebase-summary card present; Submission tab shows labelled fields with no JSON or ids; tabs 15px/h44 and the active tab is filled brand",
+    "GET /api/dashboards/templates (owner) returns exactly trades, safety_manager and site_manager; POST /api/dashboards with hospitality or transport returns 403",
+    "POST /api/team/invite without name, phone or job_title returns 422; UI dialog has Required labels and a client toast listing missing fields",
+    "Contractors: create without required fields returns 400 listing the fields (UI toast); create with them succeeds; 'Other type' add works; 4 stage pills; Send For Verification with 2 of 5 answers is blocked, with 5 of 5 it moves to verification and shows Approve/Reject; the creator is blocked from approving (403, separation of duties); review needs rating 1-5, date and comments; Documents tab lists docs with DD/MM expiry; worker gets 403 on create"
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter65_ui_pack_contractors.py", "/app/test_reports/pytest/pytest_iter65.xml"],
+  "action_items": [
+    "Licences.jsx line 148: render fmtDate(l.expiry_date) (and any issue_date)",
+    "InjuryCases list: fmtDate(c.injury_date); derive the incident prefill date in local time",
+    "Add a shared toast helper that handles FastAPI 422 arrays (errText could do this) and replace the 39 `toast.error(e?.response?.data?.detail || ...)` call sites; Settings invite is already patched",
+    "Contractor Reviews: require a contractor before posting; reset the form after save",
+    "Backend PATCH /contractors: when stage == 'verification', validate the merged prequal ({**c.prequal, **body.prequal}) even when body.prequal is missing; allow clearing optional fields",
+    "Settings industry select labels: use the 'and' naming",
+    "Optional: enforce risk required fields (including TOOCS) on the backend for status=active; add an error state to IncidentDetail when the workflow fetch returns 404"
+  ],
+  "critical_code_review_comments": [
+    "people_access.py update_contractor: the prequal gate runs only `if body.get('prequal') is not None`, so stage can be advanced without answers",
+    "people_access.py update_contractor returns the pre-update doc merged with upd, so the activity list is stale",
+    "ContractorManagement.jsx Reviews: f.contractor_id is not validated, so the URL becomes /contractors//reviews",
+    "index.css: the #main font-size override does not cover .label-eyebrow (13.5px) or .req-tag (12.5px), so some small text remains",
+    "WhsModules InjuryCases: the list prints injury_date raw; the incident prefill uses inc.title as the mechanism"
+  ],
+  "updated_files": ["/app/frontend/src/pages/Settings.jsx (doInvite catch now formats 422 arrays and no longer crashes)", "/app/backend/tests/test_iter63_launch2_whs.py (contractor payload now includes the new required fields)", "/app/backend/tests/test_iter65_ui_pack_contractors.py (new)"],
+  "success_rate": {"backend": "87% (13/15 new; regression 30/30)", "frontend": "~85% (licences date, injury list date and the invite crash failed; the crash is fixed)"},
+  "seed_data_creation": "Created and not hard-deleted (no delete endpoint; instructions say no hard deletes): contractors 'TEST_Ctr65 Pty Ltd' (stage verification, 1 review) and 'TEST_UI Ctr65' (stage verification, 1 review), one TEST_Ctr_xxxx from the iter63 regression run, and draft risk 'TEST_risk65'. No team invites were created (all attempts returned 422).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Owner owner@safetradie.demo is not trial-locked. Workflow incidents come from /api/incident-workflow (e.g. inc_bd11891dc5); legacy ids from /api/incidents give an endless 'Loading'. Contractor approval requires a manager other than the creator (separation of duties), so a second manager account is needed to test approve. Settings tabs use data-testid settings-tab-team. Run tests with: pytest -p no:xdist -o addopts=''."
+}

@@ -1,0 +1,431 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* SafeBase design tokens — the only place hex values live. */
+@layer base {
+  :root {
+    --canvas: #ffffff; --surface: #ffffff; --surface-sunken: #f4f6fd; --surface-hover: #f5f9fd;
+    --border-subtle: #e8eef4; --border-strong: #7d8ea3;
+    --ink: #16202b; --ink-secondary: #2c3748; --ink-muted: #3d4a5d; --ink-inverse: #ffffff;
+    --brand: #4338ca; --brand-hover: #3730a3; --brand-bright: #6366f1;
+    --brand-tint: #eef2ff; --brand-tint-strong: #dbe4ff;
+    --brand-50: #eef2ff; --brand-100: #e0e7ff; --brand-200: #c7d2fe; --brand-300: #a5b4fc; --brand-400: #818cf8;
+    --brand-500: #6366f1; --brand-600: #4f46e5; --brand-700: #4338ca; --brand-800: #3730a3; --brand-900: #1e1b4b;
+    --accent-amber: #fbbf24; --accent-tint: #fef7e0;
+    --success: #047857; --success-tint: #e7f8f0;
+    --warning: #8a3a06; --warning-tint: #fef4e6;
+    --danger: #cf2222; --danger-tint: #fdeeee;
+    --info: #0369a1; --info-tint: #e8f4fd;
+    --locked-surface: #f4f7fa; --locked-ink: #5d6b80; --locked-border: #d7e0e9;
+    --ind-trades: var(--brand); --ind-hospitality: var(--brand); --ind-transport: var(--brand);
+    --ind-healthcare: var(--brand); --ind-retail: var(--brand);
+    --data-1: #4338ca; --data-2: #0369a1; --data-3: #818cf8; --data-4: #475569;
+    --data-5: #d97706; --data-6: #047857; --data-grid: #edf2f7; --data-track: #e8eef4;
+    --shadow-xs: 0 1px 2px rgba(22,32,43,.04);
+    --shadow-sm: 0 2px 4px rgba(22,32,43,.06), 0 1px 2px rgba(22,32,43,.04);
+    --shadow-md: 0 10px 28px rgba(22,32,43,.10);
+    --dur-press: 80ms; --dur-pop: 140ms; --dur-modal: 200ms; --dur-sheet: 320ms;
+    --ease-enter: cubic-bezier(.2,.8,.25,1);
+    --gradient-brand: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+    --gradient-wash: linear-gradient(180deg, #eef2ff 0%, #f7fafc 100%);
+    --font-display: 'Bricolage Grotesque', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+    --font-sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /* shadcn bridge (HSL channels of the tokens above) */
+    --background: 204 45% 98%;
+    --foreground: 211 32% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 211 32% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 211 32% 13%;
+    --primary: 245 58% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 207 47% 96%;
+    --secondary-foreground: 211 32% 13%;
+    --muted: 207 47% 96%;
+    --muted-foreground: 216 16% 43%;
+    --accent: 226 100% 97%;
+    --accent-foreground: 211 32% 13%;
+    --destructive: 0 72% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 35% 93%;
+    --input: 213 17% 56%;
+    --ring: 245 58% 51%;
+    --radius: 10px;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  html, body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 23px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+  ::selection { background: var(--brand-tint-strong); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  table td, table th, .tabular, .font-mono { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(22,32,43,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(22,32,43,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .ribbon-stripe { background: var(--accent-amber); }
+  /* Legacy eyebrow: now a calm sentence-case caption, no shouting. */
+  .label-eyebrow { @apply text-[14px] leading-[18px] font-medium text-muted-foreground; }
+  .sidebar-group-header {
+    font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-secondary);
+  }
+  .btn-sharp { @apply rounded-md; transition: background-color var(--dur-press), color var(--dur-press), border-color var(--dur-press), box-shadow var(--dur-press); }
+  .page-title { font-family: var(--font-display); font-size: 26px; line-height: 32px; font-weight: 600; }
+  .context-line { font-size: 14.5px; line-height: 22px; color: var(--ink-secondary); }
+  .surface-card { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 10px; box-shadow: var(--shadow-xs); }
+}
+
+@layer base {
+  [data-debug-wrapper="true"] { display: contents !important; }
+  [data-debug-wrapper="true"] > * {
+    margin-left: inherit; margin-right: inherit;
+    margin-top: inherit; margin-bottom: inherit;
+    padding-left: inherit; padding-right: inherit;
+    padding-top: inherit; padding-bottom: inherit;
+    column-gap: inherit; row-gap: inherit; gap: inherit;
+    border-left-width: inherit; border-right-width: inherit;
+    border-top-width: inherit; border-bottom-width: inherit;
+    border-left-style: inherit; border-right-style: inherit;
+    border-top-style: inherit; border-bottom-style: inherit;
+    border-left-color: inherit; border-right-color: inherit;
+    border-top-color: inherit; border-bottom-color: inherit;
+  }
+}
+
+/* ───────────────────────── Accessibility widget ───────────────────────── */
+:root { --a11y-font-scale: 1; }
+html { font-size: calc(16px * var(--a11y-font-scale)); }
+
+/* ─── High Contrast (WCAG AAA, ≥7:1) ─────────────────────────────────────
+   Rule: keep visual hierarchy — light surfaces stay light, dark surfaces
+   stay dark. Force black text on light surfaces, force white text on dark
+   surfaces. Yellow #FFEB3B is reserved as the high-vis accent.
+*/
+html[data-a11y-contrast="high"] {
+  background: #ffffff !important;
+}
+html[data-a11y-contrast="high"] body {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Default: black-on-white for all elements */
+html[data-a11y-contrast="high"] body *:not(svg):not(svg *):not(img):not(video):not(iframe) {
+  color: #000000;
+  border-color: #000000;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+/* DARK SURFACES — keep dark bg, force WHITE text. Match Tailwind utility classes
+   used across the app: bg-ink (=#0A0A0A), bg-slate-9XX, bg-black, bg-authority, bg-navy.
+   We also use [class~="text-white"] as a heuristic: any element explicitly declaring
+   text-white was authored for a dark surface (e.g. the homepage hero uses arbitrary
+   gradient colors that don't match named bg-* classes).
+   NOTE: We intentionally use specific 700/800/900/950 patterns rather than [class*="bg-red-5"]
+   etc., which would also catch light pastels like bg-red-50/40. */
+html[data-a11y-contrast="high"] .bg-ink,
+html[data-a11y-contrast="high"] .bg-black,
+html[data-a11y-contrast="high"] .bg-slate-950,
+html[data-a11y-contrast="high"] .bg-slate-900,
+html[data-a11y-contrast="high"] .bg-slate-800,
+html[data-a11y-contrast="high"] .bg-authority,
+html[data-a11y-contrast="high"] .bg-navy,
+html[data-a11y-contrast="high"] [class*="bg-blue-700"],
+html[data-a11y-contrast="high"] [class*="bg-blue-800"],
+html[data-a11y-contrast="high"] [class*="bg-blue-900"],
+html[data-a11y-contrast="high"] [class*="bg-blue-950"],
+html[data-a11y-contrast="high"] [class~="text-white"] {
+  background-color: #000000 !important;
+}
+html[data-a11y-contrast="high"] .bg-ink,
+html[data-a11y-contrast="high"] .bg-ink *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-black,
+html[data-a11y-contrast="high"] .bg-black *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-slate-950,
+html[data-a11y-contrast="high"] .bg-slate-950 *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-slate-900,
+html[data-a11y-contrast="high"] .bg-slate-900 *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-slate-800,
+html[data-a11y-contrast="high"] .bg-slate-800 *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-authority,
+html[data-a11y-contrast="high"] .bg-authority *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] .bg-navy,
+html[data-a11y-contrast="high"] .bg-navy *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-blue-700"],
+html[data-a11y-contrast="high"] [class*="bg-blue-700"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-blue-800"],
+html[data-a11y-contrast="high"] [class*="bg-blue-800"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-blue-900"],
+html[data-a11y-contrast="high"] [class*="bg-blue-900"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-blue-950"],
+html[data-a11y-contrast="high"] [class*="bg-blue-950"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class~="text-white"],
+html[data-a11y-contrast="high"] [class~="text-white"] *:not(svg):not(svg *) {
+  color: #ffffff !important;
+}
+
+/* Coloured "industry accent" cards on the homepage (Built for Your Industry).
+   These have low-contrast pastel backgrounds — strip them to high-vis yellow with
+   black text in HC mode so copy is always legible. We deliberately only target
+   LIGHT shades (50/100/200) so we don't override dark variants like bg-amber-900. */
+html[data-a11y-contrast="high"] .bg-warning,
+html[data-a11y-contrast="high"] [class*="bg-amber-50"],
+html[data-a11y-contrast="high"] [class*="bg-amber-100"],
+html[data-a11y-contrast="high"] [class*="bg-amber-200"],
+html[data-a11y-contrast="high"] [class*="bg-emerald-50"],
+html[data-a11y-contrast="high"] [class*="bg-emerald-100"],
+html[data-a11y-contrast="high"] [class*="bg-emerald-200"],
+html[data-a11y-contrast="high"] [class*="bg-yellow-50"],
+html[data-a11y-contrast="high"] [class*="bg-yellow-100"],
+html[data-a11y-contrast="high"] [class*="bg-yellow-200"],
+html[data-a11y-contrast="high"] [class*="bg-orange-50"],
+html[data-a11y-contrast="high"] [class*="bg-orange-100"],
+html[data-a11y-contrast="high"] [class*="bg-pink-50"],
+html[data-a11y-contrast="high"] [class*="bg-pink-100"],
+html[data-a11y-contrast="high"] [class*="bg-rose-50"],
+html[data-a11y-contrast="high"] [class*="bg-rose-100"],
+html[data-a11y-contrast="high"] [class*="bg-purple-50"],
+html[data-a11y-contrast="high"] [class*="bg-purple-100"],
+html[data-a11y-contrast="high"] [class*="bg-violet-50"],
+html[data-a11y-contrast="high"] [class*="bg-violet-100"],
+html[data-a11y-contrast="high"] [class*="bg-fuchsia-50"],
+html[data-a11y-contrast="high"] [class*="bg-fuchsia-100"],
+html[data-a11y-contrast="high"] [class*="bg-teal-50"],
+html[data-a11y-contrast="high"] [class*="bg-teal-100"],
+html[data-a11y-contrast="high"] [class*="bg-cyan-50"],
+html[data-a11y-contrast="high"] [class*="bg-cyan-100"],
+html[data-a11y-contrast="high"] [class*="bg-green-50"],
+html[data-a11y-contrast="high"] [class*="bg-green-100"],
+html[data-a11y-contrast="high"] [class*="bg-lime-50"],
+html[data-a11y-contrast="high"] [class*="bg-lime-100"],
+html[data-a11y-contrast="high"] [class*="bg-indigo-50"],
+html[data-a11y-contrast="high"] [class*="bg-indigo-100"],
+html[data-a11y-contrast="high"] [class*="bg-sky-50"],
+html[data-a11y-contrast="high"] [class*="bg-sky-100"],
+html[data-a11y-contrast="high"] [class*="bg-red-50"],
+html[data-a11y-contrast="high"] [class*="bg-red-100"] {
+  background-color: #FFEB3B !important;  /* high-vis yellow */
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+html[data-a11y-contrast="high"] .bg-warning *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-amber-50"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-amber-100"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-emerald-50"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-emerald-100"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-yellow-50"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-yellow-100"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-green-50"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-green-100"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-red-50"] *:not(svg):not(svg *),
+html[data-a11y-contrast="high"] [class*="bg-red-100"] *:not(svg):not(svg *) {
+  color: #000000 !important;
+}
+
+/* Industry config-driven inline backgrounds (style={{background: cfg.accent}})
+   — these use Tailwind-arbitrary or inline styles. Bump contrast via outline. */
+html[data-a11y-contrast="high"] [style*="background"] {
+  outline: 2px solid #000000;
+}
+
+/* Links — distinct from body text, no underline removal allowed */
+html[data-a11y-contrast="high"] a {
+  color: #0033CC !important;
+  text-decoration: underline !important;
+}
+html[data-a11y-contrast="high"] .bg-ink a,
+html[data-a11y-contrast="high"] .bg-black a,
+html[data-a11y-contrast="high"] .bg-slate-950 a,
+html[data-a11y-contrast="high"] .bg-slate-900 a,
+html[data-a11y-contrast="high"] [class*="bg-blue-700"] a,
+html[data-a11y-contrast="high"] [class*="bg-blue-800"] a,
+html[data-a11y-contrast="high"] [class*="bg-blue-900"] a {
+  color: #FFEB3B !important;
+}
+
+/* Buttons — always have a hard border and visible focus */
+html[data-a11y-contrast="high"] button,
+html[data-a11y-contrast="high"] [role="button"] {
+  border: 2px solid currentColor !important;
+}
+html[data-a11y-contrast="high"] *:focus,
+html[data-a11y-contrast="high"] *:focus-visible {
+  outline: 3px solid #0033CC !important;
+  outline-offset: 2px !important;
+}
+
+/* The chatbox specifically — header is .bg-ink (dark) so text becomes white;
+   the body is .bg-slate-50 (very light) so body text stays black. Both meet AAA. */
+html[data-a11y-contrast="high"] [data-testid="chat-panel"] {
+  border-color: #000000 !important;
+}
+html[data-a11y-contrast="high"] [data-testid="chat-panel"] input,
+html[data-a11y-contrast="high"] [data-testid="chat-panel"] textarea {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+/* Dyslexia-friendly font — use system "OpenDyslexic" if installed, else legible sans */
+html[data-a11y-dyslexia="on"] body,
+html[data-a11y-dyslexia="on"] body * {
+  font-family: "OpenDyslexic", "Comic Sans MS", "Trebuchet MS", Verdana, system-ui, sans-serif !important;
+  letter-spacing: 0.02em !important;
+}
+
+/* Pause all animations + transitions */
+html[data-a11y-pause-anim="on"] *,
+html[data-a11y-pause-anim="on"] *::before,
+html[data-a11y-pause-anim="on"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Highlight all links with bright underline + box */
+html[data-a11y-highlight-links="on"] a:not([data-no-a11y]) {
+  outline: 2px solid #2563EB !important;
+  outline-offset: 2px !important;
+  text-decoration: underline !important;
+  background-color: rgba(254, 240, 138, 0.5) !important;
+}
+
+/* Big cursor */
+html[data-a11y-big-cursor="on"],
+html[data-a11y-big-cursor="on"] * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><path d='M2 2 L18 38 L23 22 L40 17 Z' fill='%23000000' stroke='%23ffffff' stroke-width='2.5'/></svg>") 2 2, auto !important;
+}
+html[data-a11y-big-cursor="on"] a,
+html[data-a11y-big-cursor="on"] button,
+html[data-a11y-big-cursor="on"] [role="button"] {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><circle cx='22' cy='22' r='14' fill='%232563EB' stroke='%23ffffff' stroke-width='3'/></svg>") 22 22, pointer !important;
+}
+
+/* Custom thin scrollbar for the dashboard sidebar */
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(22,32,43,0.18) transparent; }
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(22,32,43,0.18); border-radius: 3px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(22,32,43,0.32); }
+
+
+@layer components {
+  .req-tag {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 6px;
+    border-radius: 4px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
+    font-size: 12px; font-weight: 700; line-height: 1; vertical-align: middle; letter-spacing: 0;
+  }
+}
+
+/* System wide legibility floor for the signed in app */
+#main:not(.site-main) [class*="text-[9px]"], #main:not(.site-main) [class*="text-[10px]"], #main:not(.site-main) [class*="text-[10.5px]"], #main:not(.site-main) [class*="text-[11px]"], #main:not(.site-main) [class*="text-[11.5px]"],
+#main:not(.site-main) [class*="text-[12px]"], #main:not(.site-main) [class*="text-[12.5px]"], #main:not(.site-main) .text-xs, #main:not(.site-main) [class*="text-[13px]"] { font-size: 14px !important; line-height: 1.45 !important; }
+#main:not(.site-main) .text-muted-foreground, #main:not(.site-main) .text-gray-500, #main:not(.site-main) .text-gray-400, #main:not(.site-main) .text-slate-500 { color: var(--ink-secondary) !important; }
+#main:not(.site-main) h1 { letter-spacing: -0.02em; }
+#main:not(.site-main) h2 { font-size: max(20px, 1em); font-weight: 600; }
+#main:not(.site-main) h3 { font-size: max(17px, 1em); font-weight: 600; }
+#main:not(.site-main) label { font-weight: 600; color: var(--ink); }
+#main:not(.site-main) [class*="bg-brand-7"] .text-ink, #main:not(.site-main) [class*="bg-brand-8"] .text-ink, #main:not(.site-main) [class*="bg-brand-9"] .text-ink, #main:not(.site-main) [class*="bg-slate-9"] .text-ink { color: #fff !important; }
+#main:not(.site-main) .req-tag { font-size: 14px !important; }
+
+@keyframes sb-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.sb-rise { animation: sb-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .sb-rise { animation: none; } }
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm 18mm; @bottom-center { content: "Page " counter(page) " of " counter(pages); font-family: "IBM Plex Mono", monospace; font-size: 10pt; color: #2c3748; } }
+  body:has([data-print-root]) * { visibility: hidden; }
+  body:has([data-print-root]) [data-print-root], body:has([data-print-root]) [data-print-root] * { visibility: visible; }
+  [data-print-root] { position: absolute; left: 0; top: 0; width: 100%; }
+}
+
+/* App: headings, table headers and labels capitalised; headings and short paragraphs on one line on wide screens */
+#main:not(.site-main) th, #main:not(.site-main) .label-eyebrow { text-transform: capitalize; }
+@media (min-width: 1280px) {
+  #main:not(.site-main) .context-line, #main:not(.site-main) p { max-width: none; }
+  [data-testid^="industry-"] h2, [data-testid^="home-"] h2, [data-testid^="pricing-"] h2 { text-wrap: pretty; }
+  section p[class*="max-w-["] { max-width: none; }
+}
+
+@media print { body:has([data-print-root]) [data-testid*="chat"], body:has([data-print-root]) .chat-widget { display: none !important; } }
+
+/* Public pages: decorative entrance and step animations */
+.sb-reveal { opacity: 0; transform: translateY(22px); transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) var(--sb-delay, 0ms), transform 640ms cubic-bezier(0.22, 1, 0.36, 1) var(--sb-delay, 0ms); }
+.sb-reveal.sb-in { opacity: 1; transform: none; }
+.sb-step { animation: sb-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--sb-step, 0ms); }
+.sb-step-bar { width: 0; animation: sb-bar 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: calc(var(--sb-step, 0ms) + 300ms); }
+.sb-step:hover .sb-step-bar { width: 100%; transition: width 300ms ease; }
+.sb-step-num { animation: sb-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--sb-step, 0ms) + 200ms); }
+@keyframes sb-bar { to { width: 38%; } }
+@keyframes sb-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.sb-chart { transition: box-shadow 250ms ease, transform 250ms ease; }
+.sb-chart:hover { box-shadow: 0 12px 32px -12px rgba(30, 27, 75, 0.25); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .sb-reveal { opacity: 1; transform: none; transition: none; } .sb-step, .sb-step-num, .sb-step-bar { animation: none; } .sb-step-bar { width: 38%; } }
+.mega-in { animation: sb-mega 220ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: top left; }
+@keyframes sb-mega { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mega-in { animation: none; } }
+
+/* Trial ended: every entry and action is read only, navigation still works */
+#main[data-readonly] :is(button, input, textarea, select, [role="checkbox"], [role="switch"], [contenteditable="true"]):not([role="tab"]):not([data-allow-readonly]):not([data-testid^="insights-"]):not([aria-expanded]) { pointer-events: none; opacity: 0.55; }
+#main[data-readonly] [data-testid="view-only-banner"] :is(a, button) { pointer-events: auto; opacity: 1; }
+
+[aria-invalid="true"]:is(input, select, textarea) { border-color: #b42318 !important; box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.25) !important; }
+
+/* Shaded summary tiles */
+.sb-tile { border: 1px solid transparent; border-left-width: 5px; }
+.sb-tile-0 { background: #eaf1fb; border-color: #c9daf3; border-left-color: #1f4e9c; }
+.sb-tile-1 { background: #e8f5ee; border-color: #c4e4d2; border-left-color: #1d6b43; }
+.sb-tile-2 { background: #fdf3e3; border-color: #f2dcb4; border-left-color: #9a5b00; }
+.sb-tile-3 { background: #fbeaea; border-color: #f0c9c9; border-left-color: #a12a2a; }
+.sb-tile-4 { background: #efeafb; border-color: #d8cdf3; border-left-color: #5b3ea8; }
+.sb-tile-5 { background: #e6f4f6; border-color: #c2e2e7; border-left-color: #11656f; }
+
+/* Section headings stand out across every screen */
+#main section > h2.font-display,
+#main section > div > h2.font-display,
+#main section > div > div > h2.font-display,
+#main .sb-section-title {
+  font-size: 26px !important;
+  line-height: 1.2;
+  font-weight: 700 !important;
+  color: #0f1d2e;
+  padding-left: 14px;
+  border-left: 5px solid #1f4e9c;
+}
+@media (max-width: 640px) {
+  #main section > h2.font-display, #main section > div > h2.font-display, #main section > div > div > h2.font-display, #main .sb-section-title { font-size: 22px !important; }
+}
+
+.sb-report-section { font-family: var(--font-display, inherit); font-size: 22px; font-weight: 700; color: #0f1d2e; padding: 10px 14px; border-left: 5px solid #1f4e9c; background: #eaf1fb; border-radius: 6px; letter-spacing: 0; text-transform: none; }
+
+.sb-figure { background: linear-gradient(180deg, #f1f5fc 0%, #e8eef9 100%); border: 1px solid #c9daf3; border-top: 4px solid #1f4e9c; box-shadow: 0 1px 2px rgba(15, 29, 46, 0.06); }
+.sb-shade { background: #eef3fb; border: 1px solid #c9daf3; border-left: 5px solid #1f4e9c; border-radius: 10px; }
+
+.sb-draft-btn { display: inline-flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0 1rem; margin-right: .5rem; border-radius: .375rem; border: 1.5px solid #3730a3; color: #3730a3; background: #fff; font-weight: 600; font-size: 15px; transition: background-color .15s; }
+.sb-draft-btn:hover { background: #eef2ff; }
+.sb-draft-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: .625rem .875rem; border-radius: .5rem; border: 1px solid #c7d2fe; background: #eef2ff; font-size: 14px; color: #1e1b4b; }
+.sb-draft-banner span { flex: 1; font-weight: 600; }
+.sb-draft-banner button { height: 2rem; padding: 0 .75rem; border-radius: .375rem; font-weight: 600; border: 1px solid #3730a3; }
+.sb-draft-banner button:first-of-type { background: #3730a3; color: #fff; }
+.sb-draft-banner button:last-of-type { background: #fff; color: #3730a3; }

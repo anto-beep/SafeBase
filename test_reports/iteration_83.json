@@ -1,0 +1,48 @@
+{
+  "summary": "Iter83 tested backend and UI for: Food Safety Evidence Map and inspector pack (hospitality), Aged Care Standards Map by category (healthcare), the HVA map after the refactor (transport), asset service reminders and Do Not Operate tagging, Regulatory Change Watch flags, banners and review, CAPA edit/delete/restore, clicking SWMS library rows, the dashboard '/100' score and title-case labels, and the Workers 'Edit' button. Backend: 12/12 pytest passed. Frontend: every requested flow works after one CRITICAL fix that I applied. /dashboard/document-library crashed with 'ReferenceError: LawWatchBanner is not defined' because the import had been placed inside the file's JSDoc comment block. I moved it out; the page now loads and the amber law-watch-document banner shows and links to the law changes page.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/evidence-maps/food, GET /api/evidence-maps/aged-care, POST /api/evidence-maps/{fw}/{el}", "issue": "No industry gating on the backend: a trades owner gets 200 and can mark elements. The UI blocks the page with a 'Not part of this account' screen. Packs are gated correctly."},
+      {"endpoint": "GET /api/hva/evidence-map", "issue": "The response has no 'pack' key, so 'Build the HVA Audit Pack' goes to /dashboard/governance/evidence-packs without ?pack=hva. The pack is not preselected, unlike the food and aged-care maps. Fix: return pack='hva' from build() in hva_map.py."},
+      {"endpoint": "POST /api/assets/{aid}/clear", "issue": "For locks that are not service locks, a past next_service_date is accepted and overwrites the asset's date. The next service check then tags it Do Not Operate again straight away. Consider requiring a date after today whenever a date is supplied."},
+      {"endpoint": "POST /api/gov/law-changes/{cid}/flags/{kind}/{rid}/review", "issue": "The minimum note length is 3 characters, while evidence-map suitability needs 5. This is inconsistent but acceptable."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DocumentLibraryHub (/dashboard/document-library)", "issue": "FIXED BY TESTER: the whole page crashed with an uncaught ReferenceError because the LawWatchBanner import was placed inside the leading /** */ comment.", "selector": "[data-testid='doc-library-hub']", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "CAPA list and Edit for records created by NCR/other modules", "issue": "Existing items created from non-conformances store 'title' with description=null and action_type=null. The register shows a blank description and an empty type badge, and Edit opens with an empty Description (required). Existing problem, but Edit makes it visible.", "affected_selectors": ["capa-row-capa_600c2832b5", "capa-edit-*"]},
+      {"flow": "CAPA Edit on an action that has no due date or linked label", "issue": "Save Changes is blocked until Due Date and Linked Entity Label are filled, so older or API-created actions can't get a quick description-only edit. This may be intended, but no toast explains why the save did nothing; only the fields turn red.", "affected_selectors": ["capa-create-submit"]}
+    ],
+    "design_issues": [
+      {"screen": "Evidence Packs form", "issues": ["The 'Pack' field (pack-type) is a native <select>, not the styled Select used elsewhere."]},
+      {"screen": "SWMS library", "issues": ["Archive uses a native window.confirm, not a styled confirm dialog."]},
+      {"screen": "Aged Care Standards Map", "issues": ["Title-casing gives 'Standard 1: the Person' / 'Standard 2: the Organisation'. The word after the colon should be capitalised ('The').", "The long category label is cut off in the select trigger ('...(No Standards A')."]},
+      {"screen": "Regulatory Change Watch flags", "issues": ["Grammar: '1 of your records were last updated...' should say 'was' when the count is 1."]},
+      {"screen": "Assets defect form", "issues": ["The severity trigger shows 'Minor, Can Still Be Used' (title case) but the option reads 'Minor, can still be used'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter83_maps_assets_lawwatch_capa.py", "/app/test_reports/pytest/pytest_iter83.xml"],
+  "action_items": [
+    "Return pack='hva' from GET /api/hva/evidence-map so the HVA Build Pack link preselects the pack",
+    "Add an industry check to the /evidence-maps/food and /evidence-maps/aged-care routes (hospitality and healthcare only)",
+    "Map CAPA items that have 'title' but no description into description/action_type, or show the title in the register and Edit modal",
+    "Show a toast when CAPA Edit validation blocks the save",
+    "Fix title case after the colon in the aged care standard headings; fix 'records were' grammar for a count of 1",
+    "Optional: use the styled Select for pack-type and a styled confirm for SWMS archive"
+  ],
+  "critical_code_review_comments": [
+    "Watch for an import landing inside a JSDoc block when imports are added automatically at line 2 (DocumentLibraryHub). It compiles but throws at runtime.",
+    "run_asset_service with acct=None (cron) loops over every tenant's assets one by one and sends emails in line. Acceptable for an MVP, but it should be batched as data grows.",
+    "law_flags loads up to 3000 docs and 3000 risks per request and runs regex in Python. It runs on every Risk Register and Document Library page load (banner), so it will be slow for large tenants. Consider caching or a single-count endpoint."
+  ],
+  "updated_files": ["/app/frontend/src/pages/docs/DocumentLibraryHub.jsx", "/app/backend/tests/test_iter83_maps_assets_lawwatch_capa.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "95% (all requested flows pass; document library crash fixed by the tester)"},
+  "seed_data_creation": "Created TEST_ assets, a TEST_ risk (back-dated via the DB so the law watch flags it), TEST_ CAPA items, a TEST_ food evidence pack, TEST_ evidence-map marks and law_change_reviews. All were deleted by id afterwards. Side effects on existing data: (1) the healthcare demo now has an evidence_map_settings row with aged_care_category='6', the same as the default; (2) clicking the SWMS 'send sign links' button on swms_b5ea4d980d (trades owner) generated mocked sign links for that existing SWMS; (3) the trades owner account also received normal service-check runs.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via UI testids login-email-input/login-password-input/login-submit-btn (Demo@1234). For law watch testing, create a risk with psychosocial text and back-date updated_at/created_at to 2025-01-01 in Mongo; it is flagged under psy_2025 and mental_notify. On the trades owner, the risk_id is sequential (RISK-0xx). DateInput fields accept typed DD/MM/YYYY via fill(). Don't press Escape inside CAPA modals: it triggers the DraftGuard 'unsaved-prompt' overlay. The SWMS archive uses window.confirm, which Playwright auto-dismisses."
+}

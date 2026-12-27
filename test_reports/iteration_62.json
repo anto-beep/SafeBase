@@ -1,0 +1,92 @@
+{
+  "summary": "Iteration 62. Covered the marketing site audit (19 pages, 93 internal links, nav dropdowns, footer, mobile menu), Home, Platform, Pricing, Resources, Contact, Signup, in-app Change History and Undo (workers, credentials, incidents), the Trades Business Profile and Field Dictionary, in-app industry colours on 5 screens, the honest compliance score, and the backend APIs. Backend: 11 of 11 new pytest pass and the iter61 regression passes (13 passed, 2 skipped). No broken or empty marketing page was found and every nav and footer link resolves to a real route. The main problems: the Platform sticky jump nav does not stick; /dashboard/cor has dark text on a dark navy background and is unreadable; the Change History records fake 'blank to blank' changes; the main Incident Register has no history button; a finished quote is saved again on every reload; the hero text on Home and the industry pages is clipped on mobile; 8 marketing H1s wrap to 3 or 4 lines at 1920 width.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PATCH /api/workers/{id}, PATCH /api/licences/{id} (routes/record_history.py record_change)", "issue": "record_change compares before.get(k) (None, field absent) with '' from the edit form, so every untouched empty field is logged as a change ('Email changed from blank to blank; Role ...; Start date ...'). This clutters the toast and history, writes '' into absent fields, and undo then writes None into them. Fix: treat None and '' as the same value ((before.get(k) or '') != (v or '')) and/or have the frontend send only the fields that changed."},
+      {"endpoint": "GET /api/compliance/score", "issue": "The counts use {user_id: current_user.user_id}, not the account scope that list_licences now uses. A team member will always get has_records false and a null score for an account that has data. Also has_records ignores industry tables: the healthcare.demo overview shows 'AHPRA renewals: 5 already expired' (4 named clinicians) next to a '—/100' score and 'Staff credentials 0/0', which contradict each other."},
+      {"endpoint": "PATCH /api/sites/{id}/fields + TradesSetup Complete Site", "issue": "Site state is a 'creation' field and is left out of the Complete Site form, so a site with no state (Botany Bay Depot) can never be given one in the UI. It then falls back to the default A$250,000 threshold with the note 'in this state'. A missing site state is also not listed as a blocker."},
+      {"endpoint": "server.py line ~1260", "issue": "A digest or notification string still contains an em dash fallback ('—') and the raw licence_type id (e.g. 'white_card')."},
+      {"endpoint": "PUT /api/business-profile, PATCH /api/sites/{id}/fields, PATCH /api/workers|licences/{id}", "issue": "No role or permission check is visible in these new routes. Confirm a worker-role user cannot edit business, site, worker or credential records, or that a global middleware already blocks them."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Platform sticky jump nav", "issue": "The nav is position:sticky but scrolls away (its top goes to -380px, -879px ... as you jump). Root cause: html and body have overflow-x:hidden, which makes body the scroll container and breaks sticky. Fix: use overflow-x:clip on html/body (or remove it). The anchors themselves work: all 8 ids exist and clicking a jump link or deep-linking /platform#risk scrolls the section to top 128.", "selector": "[aria-label='Platform sections'] / [data-testid^=platform-jump-]", "priority": "HIGH"},
+      {"component": "Transport /dashboard/cor (FleetCoRPage.jsx)", "issue": "The background was changed from charcoal to var(--brand-900), but the H1 'Fleet & Chain of Responsibility' stayed dark (contrast 1.03), and the intro paragraph and inactive tabs are at 2.14. They are unreadable. The ORANGE and TEAL constants are both var(--brand) now, so 'Fit' and 'Defects' pills look identical. Use a light surface background (like food-safety, inductions and care-quality) or white text.", "selector": "[data-testid=trans-fleet-cor-page]", "priority": "HIGH"},
+      {"component": "Incident Register /dashboard/incidents", "issue": "The main register (pages/incident/IncidentRegister.jsx, linked from the sidebar 'Incidents') has 0 history buttons. Only the legacy page /dashboard/incidents/legacy has them (6).", "selector": "[data-testid^=history-btn-]", "priority": "HIGH"},
+      {"component": "QuotePanel", "issue": "POST /api/pricing/quotes fires once on completion (correct), but fires again on every page reload after completion. a.done is persisted, so step starts at Q.length and savedRef resets on mount. Verified: 1 POST on completion, 2 after one reload. Persist a 'saved' flag alongside 'done'.", "selector": "[data-testid=quote-result]", "priority": "MEDIUM"},
+      {"component": "Home and Industry hero (mobile 390px)", "issue": "The hero column renders 386px wide inside a 342px content box (right edge at 410). The headline paragraph is clipped on the right ('tracks', 'healthcar' cut off). Likely the grid child needs min-w-0, or the wide record card is forcing the width. The same happens on /industries/trades.", "selector": "section hero .lg:col-span-6 / .lg:col-span-7", "priority": "MEDIUM"},
+      {"component": "Change History panel", "issue": "The success toast (top right) covers the history Sheet header and its close button while it is showing.", "selector": "[data-testid=history-panel]", "priority": "LOW"},
+      {"component": "Credentials edit toast", "issue": "The toast title uses the raw id: 'white_card updated'.", "selector": "toast", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Headings over 2 lines at 1920 width (measured with Range rects)", "issues": ["/platform H1 'One Record, from the Moment It Happens to the Day an Auditor Asks.' 3 lines", "/industries/transport H1 'Accreditation Moved on 1 August 2026. Your System Probably Did Not.' 3 lines", "/industries/healthcare H1 'The Clock Starts When Your Staff Member Knew, Not When You Did.' 3 lines", "/resources H1 'What the Law Actually Says, by State and by Industry.' 3 lines", "/contact H1 'Talk to the People Who Build SafeBase.' 3 lines", "/about H1 'Built for Every Australian business That has WHS obligations.' 4 lines", "/partners H1 'A platform for WHS consultants.' 3 lines", "/products/academy H1 'Industry-specific training with Compliance Evidence.' 4 lines"]},
+      {"screen": "Title Case misses", "issues": ["/about H1 'Built for Every Australian business That has WHS obligations.' (mixed case)", "/partners H1 'A platform for WHS consultants.'", "/integrations H1 'Plug SafeBase into the tools you already use.'", "/products/academy H1 'Industry-specific training with Compliance Evidence.'", "Pricing segment pills 'Trades and construction', 'Transport and logistics', 'Residential aged care', 'NDIS and home care', 'Allied health'", "Quote panel heading 'Not sure which one', button 'Start 14 day trial with this plan', 'Change my answers'", "/regulatory-digest card titles in sentence case ('SafeWork: retail psychosocial hazard Code of Practice')", "Floating widget 'Talk to me'", "Signup 'Your size', 'Your business', 'Create account and start trial', 'Log in'"]},
+      {"screen": "/platform CTA band", "issue_detail": "", "issues": ["H2 'See It Against One Real Job, Free for Fourteen Days' renders 36px text with a 23px line-height, so the two lines overlap. Add leading-[1.1] (Platform.jsx line 64)", "The API and Webhooks section shows a 'Lone Worker Check Ins' example record, which does not match the section"]},
+      {"screen": "Home chooser panel", "issues": ["The white caption over the bright Trades photo (eyebrow at opacity 0.8, subtitle at 0.9) has weak contrast. Add a stronger bottom gradient", "Each photo subtitle repeats its headline ('Know Who Can Start Tomorrow.' / '... Know who can start tomorrow.', 'Be Ready for the Council ...' / '... Be ready for the council.')"]},
+      {"screen": "Healthcare overview /dashboard", "issues": ["Still uses an emerald or teal tone rgb(4,120,87) on 'Clinical events' and its block", "The Quality Standards cards use amber/orange text rgb(120,53,15) with yellow borders, which are not brand indigo shades"]},
+      {"screen": "Mobile menu", "issues": ["The Platform sub-sections, About, Contact and Partners are missing", "Platform, Pricing and Resources are grouped under the label 'COMPANY'"]},
+      {"screen": "Misc", "issues": ["The business-blocked badge only says 'Documents blocked: 6 fields missing'. It does not name ABN and the other fields (they are only visible in the form below)", "Native browser date pickers (mm/dd/yyyy) on the CoR and Care Quality forms, and native selects on Contact (industry) and Business Profile", "Footer 'System Status' links to /security, and 'Help Centre' and 'WHS Guides by State' both go to /resources", "The Resources regulator contacts list only 5 states (no TAS, ACT or NT), although the page promises 'by State'", "The duplicate-email signup error only appears at step 5 of 5, on a screen with no email field", "Worker cards show a stray '· general' prefix when role is empty"]}
+    ]
+  },
+  "passed_checks": [
+    "All 19 requested marketing pages render (no redirect to /, content length 1.3k to 6k)",
+    "All 93 internal hrefs plus the nav-industries (5) and nav-platform (9) dropdown items match real routes",
+    "The footer uses Title Case ('Partners and Consultants') and nav has 'Start Free Trial'",
+    "Home hero H1 opacity is 1 at about 150ms with no animation",
+    "home-what sentence is present",
+    "does-tab-0..3 switch the record card",
+    "chooser-<slug> switches the large photo panel (662x520, images load) and chooser-explore links to /industries/<slug> and navigates there",
+    "Dark 'How SafeBase Stands Out' band is present",
+    "No em dashes in Home visible copy",
+    "The Professional card is dark brand rgb(30,27,75) and its live price box text is white or indigo-300",
+    "The pricing FAQ is a 6-item accordion that opens and closes (aria-expanded toggles), with a Contact Us link to /contact",
+    "Resources industry pills are neutral white with an indigo active state",
+    "The Resources type nav switches between guides, templates and regulators",
+    "Resources search filters guides and shows an empty state",
+    "The Resources AI input and Ask button are present and the article links work",
+    "The Contact form shows contact-error on an empty submit, then POST /api/contact returns 200 and contact-success appears",
+    "Workers page shows 6 workers, each with edit and history buttons; edit phone, Save, toast with Undo, history panel with actor and before/after, and Undo This Change all work and the value reverts",
+    "Credentials: the same edit, history and undo flow works",
+    "/dashboard/setup groups fields as Required to save / Required before use / Asked when needed",
+    "The site shows Blocked with its named fields",
+    "A VIC site at 300000 shows no whsmp-required badge and at 360000 shows it",
+    "The crew list shows incomplete fields",
+    "Healthcare score API returns score null and has_records false, and the overview shows a dash",
+    "food-safety, inductions and care-quality have no teal, pink or orange and no low-contrast text",
+    "Signup completes with no AI generation; the only non-GET calls were /auth/register and /account/signup-profile, and the DB holds only the user doc",
+    "Duplicate-email signup shows 'Email already registered' with no crash"
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter62_history_fields_contact.py", "/app/test_reports/pytest/iter62.xml"],
+  "action_items": [
+    "HIGH: Fix the Platform sticky jump nav (html/body overflow-x:hidden breaks sticky; use overflow-x:clip)",
+    "HIGH: Fix FleetCoRPage contrast (dark heading on brand-900 background), and make the 'Fit' and 'Defects' pills distinct",
+    "HIGH: Add RecordHistory (history-btn-<id>) to the main IncidentRegister page, not only the legacy page",
+    "HIGH: Stop the 'blank to blank' phantom changes: normalise None and '' in record_change and send only the fields that changed from the edit dialog",
+    "MEDIUM: QuotePanel should not POST /pricing/quotes again on reload once a quote is saved",
+    "MEDIUM: Fix mobile hero clipping on Home and the industry pages (min-w-0 on the grid children)",
+    "MEDIUM: Shorten or widen the 8 marketing H1s that wrap to 3 or 4 lines, and fix the overlapping line-height in the Platform CTA H2",
+    "MEDIUM: compliance_score should use the account scope and count industry records (clinicians, etc.) so it agrees with the overview widgets",
+    "MEDIUM: Let users set site state in Complete Site, or flag a missing state as a blocker",
+    "LOW: Fix the Title Case misses listed (About, Partners, Integrations, Academy H1s, pricing segment pills, quote panel copy)",
+    "LOW: Replace the healthcare overview emerald and amber tones with brand shades",
+    "LOW: Name the missing fields in the business-blocked badge",
+    "LOW: Humanise the 'white_card updated' toast and the server digest string",
+    "LOW: Add Contact and About links to the mobile menu"
+  ],
+  "critical_code_review_comments": [
+    "record_history._apply_edit: an undo of a change whose current value already equals the target returns 'No changes' but still marks the entry undone. That is acceptable, but no history row is written for it.",
+    "compliance_score is still user_id scoped (workers, licences, incidents, documents), which is inconsistent with the account-scoped list_licences fix.",
+    "The list_licences scope looks correct for team members: {account_id: acct} OR legacy {no account_id, user_id in [acct, self]}. It was not exercised live because the trades.demo account has no team member.",
+    "In SiteCard, the Complete Site form starts empty (useState({})) instead of showing the site's current values, and the save has no try/catch or error toast.",
+    "The new routes take raw dict bodies with no Pydantic validation (PATCH workers, licences, sites; PUT business-profile)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter62_history_fields_contact.py"],
+  "success_rate": {"backend": "100% (11/11 new + iter61 regression 13 passed)", "frontend": "~75% (core flows work; 4 high and 3 medium issues)"},
+  "seed_data_creation": "None. Cleanup done: the TEST signup user (test_signup_1795801769@example.com) and 2 TEST_Contact messages were deleted by exact match. The Botany Bay Depot site state and project_value were restored to null. All worker and credential edits were undone (wk_jack phone is back to blank, and its email, role and similar fields now exist as null where they were blank before). 2 anonymous pricing_quotes docs from the quote test remain and cannot be identified safely. The record_history audit rows were kept on purpose.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The demo accounts already contained leftover TEST data before this run: workers 'TEST Worker Z9' and 'TEST_PickerWorker' make up the 6 trades workers; there are TEST_Idem and TEST_Cross-tenant incidents, and TEST_Legacy lone workers in retail. The trades demo has 7 licences and 1 site (Botany Bay Depot, with no state). Login testids are login-email-input, login-password-input and login-submit-btn; the token is in localStorage st_token. The signup stepper has 5 steps and email is collected before step 5. The line-count check uses Range.getClientRects distinct tops."
+}

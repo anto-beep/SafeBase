@@ -1,0 +1,47 @@
+{
+  "summary": "Iter78: soft delete/restore, record dialog, drafts, unsaved-changes prompt, Other options, site pickers and retail recent locations. Backend: 9/9 pytest pass. Delete/restore via /api/explore works for CAPA, inspections, sites and visitors. Deleted records drop out of the register's own list endpoint, /api/overview/account and /api/safety/summary, and come back after restore. Notifiable incidents return 409 and a worker gets 403. Frontend: the Filter and Find Records rows open record-dialog, Open Full Record works for sites and incidents, and delete, the Deleted tab and restore work on /dashboard/capa. Saving a draft with blank required fields, the restore banner, Restore and Discard all work on visitors. The unsaved prompt works for page forms: Keep Editing, and Save Draft and Leave followed by restore. Visitor and environment Other options and the site datalists render. Retail lone-worker location datalist shows recently used locations. CAPA create still blocks blank required fields and submits once they are filled. Found 5 real defects; see action_items.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "registers.py REGISTERS id field for sirs, ndis, ahpra, lone_worker, customer_incidents", "issue": "Configured id fields (sirs_id, report_id, item_id, log_id, item_id) do not exist on the stored docs. They actually use incident_id, incident_id, reg_id, checkin_id and incident_id. row_summary therefore returns id=null, so Delete, Restore and the record dialog do not work for these registers. In the UI the lone-worker rows render insights-row-null and insights-delete-null (seen as retail.demo). Fix: sirs->incident_id, ndis->incident_id, ahpra->reg_id, lone_worker->checkin_id, customer_incidents->incident_id. Check the other registers too.", "priority": "HIGH"},
+      {"endpoint": "POST /api/gov/emissions", "issue": "The new 'Other' option on env-activity cannot be used. The backend rejects any activity not in EMISSION_FACTORS with 400 'Choose an activity from the list'. Confirmed via the API and the UI. Allow a custom activity when factor_override is given (and ask for a scope), or require factor_override for Other.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "/api/explore/visitors charts", "issue": "Visitor docs have no created_at (only signed_in_at), so 'Added by Month' shows 'Not set'. Visitors and other governance docs also have no created_by, so a worker can never delete their own visitor sign-in (403)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DraftGuard unsaved-prompt inside Radix dialogs (e.g. CAPA New CAPA modal)", "issue": "When the prompt opens over a Radix modal (on Escape, Cancel or clicking outside), none of its buttons can be clicked. Radix sets body pointer-events:none and the .sb-guard div inherits it (computed pointer-events 'none'). Keep Editing, Leave Without Saving and Save Draft and Leave do nothing with a real mouse. The user is stuck, and clicking outside lets Radix close the dialog anyway, losing the data. Fix: add pointer-events:auto to .sb-guard. Also stop pointerdown and focus events from the prompt reaching Radix DismissableLayer (e.g. onPointerDown e.stopPropagation, or render the prompt inside the open dialog's content via a portal). Without that, clicking the prompt will be treated as an outside click.", "selector": "[data-testid='unsaved-prompt']", "priority": "CRITICAL"},
+      {"component": "DraftGuard onClick dirty clearing", "issue": "Clicking any button whose text matches SAVE_TXT (Sign in, Create, Add, ...) clears the dirty flag at once, even when the submit then fails validation. Repro: on visitors, type a name, click Sign in, get the 400 'Complete the required fields' error, then click a sidebar link. You navigate away with no prompt and the input is lost. The onSubmit handler likewise deletes the saved draft before the server confirms success. Clear dirty and the draft only after a successful response (e.g. listen for a success event or check for a success toast or the form resetting).", "selector": "[data-testid='vis-sign-in']", "priority": "HIGH"},
+      {"component": "SWMS Save Draft and Leave (/dashboard/swms/new)", "issue": "Save Draft and Leave clicks the page's own Save Draft (swms-save-draft-step). That button still enforces required fields and shows 'Complete the required fields: Work activity, Site location', with no /api/swms request. DraftGuard waits 1.2s, shows 'Draft saved...' and navigates away anyway, so the user is told the draft was saved when nothing was. Two fixes: SWMS's own draft save must allow blank required fields (requirement 4), and DraftGuard should confirm the own-button save succeeded (or fall back to the generic saveDraft) before leaving.", "selector": "[data-testid='swms-save-draft-step']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Draft restore with OtherSelect", "issue": "Restoring a visitor draft where 'Other' was chosen (vis-type-other='Courier') does not bring back the Other value. The -other input is not mounted when restore runs. This is a known Radix limitation, but the Other text is lost silently.", "affected_selectors": ["[data-testid='vis-type-other']"]}
+    ],
+    "design_issues": [
+      {"screen": "record-dialog", "issues": ["Raw lowercase enum values are shown (open, medium, corrective, other). Title-case them like the table does."]},
+      {"screen": "SiteInput", "issues": ["The site list is cached at module level ('let cache'). It is never refreshed after a site is created or deleted, and it leaks between accounts if a different user logs in within the same tab without a reload."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter78_soft_delete_restore.py", "/app/test_reports/pytest/iter78.xml"],
+  "action_items": [
+    "CRITICAL: make unsaved-prompt clickable over Radix modals (pointer-events:auto plus stop the outside-dismiss of the underlying dialog) - currently users are stuck when closing any edited dialog",
+    "Fix REGISTERS id fields: sirs->incident_id, ndis->incident_id, ahpra->reg_id, lone_worker->checkin_id, customer_incidents->incident_id (row ids are null, so delete, restore and the dialog are broken)",
+    "Allow custom 'Other' activity in POST /api/gov/emissions (needs factor_override plus scope), or remove Other from env-activity",
+    "DraftGuard: only clear the dirty flag and the saved draft after a successful submit, not on button click or native form submit",
+    "SWMS own Save Draft must skip required-field checks; DraftGuard save-and-leave must verify the own-button save worked before navigating and showing 'Draft saved'",
+    "Minor: restore the OtherSelect '-other' value from drafts; title-case values in record-dialog; refresh or invalidate the SiteInput cache; add created_at and created_by to governance docs such as visitors"
+  ],
+  "critical_code_review_comments": [
+    "soft_delete_db._Coll wraps only find/find_one/count/distinct/aggregate. update_many, find_one_and_update and similar calls still reach deleted docs. Acceptable for now, but bulk updates such as escalation jobs will still act on deleted lone-worker logs and the like.",
+    "SoftDeleteDB.__getattr__ maps any unknown attribute (e.g. db.client, db.name) to a collection. Nothing uses those today, but it is a trap for later code.",
+    "explore/delete has no 'reason' field and does not stop deletion of records with a legal hold beyond incidents and health_records (e.g. SIRS and NDIS reportable incidents, which also have retention duties).",
+    "DraftGuard SAVE_TXT regex is very broad ('start', 'record', 'sign', 'update', 'add'). Non-submit buttons such as 'Add Myself' or 'Start' clear the dirty flag."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter78_soft_delete_restore.py"],
+  "success_rate": {"backend": "100% (9/9 pytest)", "frontend": "~70% (dialog prompt, failed-submit guard, SWMS save-and-leave, env Other and null-id registers failing)"},
+  "seed_data_creation": "Created TEST_iter78 CAPAs, one safety inspection, one site and one visitor; all left soft-deleted (delete is soft only, so there is no hard-delete API). The visitors draft was discarded. No seeded or user data was modified: the notifiable-incident delete returned 409 as expected.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login via page.request POST /api/auth/login, then set localStorage st_token. Rows on the CAPA page are insights-row-<capa_id>; delete uses window.confirm (accept the dialog). To repro the dialog prompt bug: /dashboard/capa, capa-create-btn, type in capa-create-desc, press Escape; the prompt appears but its buttons are not clickable (computed pointer-events none). Retail lone-worker rows show ids null. Re-run tests/test_iter78_soft_delete_restore.py for regression."
+}

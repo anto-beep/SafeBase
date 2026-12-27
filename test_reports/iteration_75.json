@@ -1,0 +1,90 @@
+{
+  "summary": "Retested the 16 iteration-74 fixes plus the visual edits, ran the required-fields audit on the remaining forms, and ran the regression suites. 14 of the 16 checks I ran passed. Items 3 and 11 passed with notes (see verified_fixes). Item 14 was only checked by reading the code (see not_tested). Backend: new test file test_iter75_retest.py passes 17/17. Earlier suites test_iter74_* (17/17) and test_iter73/72/71 (79/80) also ran. The one failure is a regression in GET /api/files caused by the new file visibility filter. New issues found: (a) dashboard, compliance score and reports work out incident counts from different sources and disagree; (b) the SWMS generator shows no Required tags and saves drafts with an empty Work activity; (c) Food Safety forms show the required mark twice and do not enforce select fields; (d) the public incident form has labels pointing at element ids that do not exist; (e) backend required fields are looser than the frontend on several industry endpoints.",
+  "verified_fixes": [
+    "(1) POST /api/safety/{module}: returns 400 for an empty body, any single missing field, and whitespace-only values, on all 7 modules. Spoofed user_id, item_id and account_id are ignored. In the UI, Plant, Substances, Inspections and Toolbox talks show Required tags, block the submit and show a toast listing the missing fields.",
+    "(2) The setup checklist loads minimised as [data-testid=setup-checklist-pill] at bottom-right (y=916), above the chat button (y=968). It does not cover page content.",
+    "(3) Super account in training: changing industry through Profile > 'Switch business or industry' worked (me.industry=retail, is_training=true, and the dashboard showed 'Retail sample business (training)'). Note: [data-testid=industry-switcher-button] has class 'hidden', so the only way in is the profile menu.",
+    "(4) The login response includes user.is_super=true, and [data-testid=super-view-switcher] appears straight after login without a reload. Viewing as a customer and switching back to the sample business both work.",
+    "(5) The public incident form 'Time of the incident' uses Hour (00-23) and Minute (00-59) selects and the label is a <label for>. Submitting it empty shows a toast listing all 10 required fields.",
+    "(6) The JSA 'Work Date' field is DD/MM/YYYY text plus a picker button ([data-testid=field-work_date], field-work_date-picker), with no native date input.",
+    "(7) Toolbox talk Topic and 'Date & time' show Required tags.",
+    "(8) The header for owner@safetradie.demo has no 'Trial'. /billing/my-subscription returns tier=enterprise, status=active, on_trial=false.",
+    "(9) Super sample business in all 5 industries: open incidents, documents and inspections are all above 0, and /api/safety/risks returns 3 seeded risks. The owner dashboard 'Open incidents' tile (31) includes incident_workflow incidents.",
+    "(10) Super sample accounts have api_keys, webhooks, automations, white_label and partner switched on in all 5 industries.",
+    "(11) No breadcrumb or eyebrow starts with '/ ' on the dashboard plus 15 dashboard pages (workers, licences, sites, documents, risk-register, capa, permits, observations, toolbox-talks, first-aid-ppe, settings, support, contractors, registers, incidents). No page errors.",
+    "(12) The chat button ([data-testid=chat-toggle], bottom 1024) does not overlap the footer Help link (top 1049) on desktop.",
+    "(15) An admin's invite gets owner_id = the owner's account id and shows on the owner's /team. The admin can remove it. A worker gets 403 on both invite and remove.",
+    "(16) DateTimeInput fills a missing date with nowLocalInput(), which uses the user's timezone (checked in code).",
+    "Reports: the .sb-report-section labels are 22px, weight 700, with tinted background #eaf1fb and a 5px left bar. The period line shows 'FYTD · 01/07/2026 → 09/12/2026'.",
+    "Incident workspace: section headings are 26px Title Case ('Incident Outline', 'Notifiable Incident'). The buttons read 'Save Progress' and 'Complete Triage'."
+  ],
+  "not_tested": [
+    "(14) The support ticket error toast on a backend 400 was only checked in the code (SupportPage catch -> toast.error). The client-side check catches empty submits first, so the backend 400 path was not reached in the UI.",
+    "Mobile and tablet layouts were not tested.",
+    "The full workspace flow for the remaining incident stages was not walked through."
+  ],
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/files?record_type=incident&record_id=X (routes/files_store.py visible())", "issue": "Regression from the new file visibility filter: an incident file is hidden from everyone, including its uploader and the owner, when its record_id has no matching incident_workflow document (legacy db.incidents records, or any other incident-type record). test_iter71_plans_ops_tools.py::TestFiles::test_file_lifecycle_and_scope now fails: the upload returns 200 and GET /files/{id} returns 200, but the list leaves the file out. Suggested fix: only hide a file when a workflow doc exists and the user is not allowed to see it, or always show files to the user who uploaded them.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/compliance/score (server.py ~597) and /api/analytics/kpi-strip (routes/analytics.py)", "issue": "Both count only the legacy db.incidents collection and ignore incident_workflow. For the owner: dashboard tile Open incidents=31, Score Review 'Open incidents x 14', Reports Overall TOTAL INCIDENTS=0, COMPLIANCE SCORE=0/100 (dashboard says 17), OPEN ACTIONS/CAPA=0 (dashboard says 8 open). In the super sample, the score ignores its 2 open workflow incidents (score 89)."},
+      {"endpoint": "GET /api/overview/account risks.by_level", "issue": "The seeded db.risks rows store 'risk_rating', but the overview reads residual_level/inherent_level, so every sample risk shows as 'unrated'."},
+      {"endpoint": "POST /api/swms", "issue": "SwmsCreate takes plain str fields, so empty strings pass. 'Save draft' from the UI saved SWMS-2026-0024 with work_activity=''. I deleted that record."},
+      {"endpoint": "Industry POST endpoints", "issue": "The frontend marks more fields as required than the backend checks. Required in the UI but not checked by the backend: pretrip driver_name; fatigue continuous_rest_hours; fitness-for-duty hours_slept_24h; nhvr summary/occurred_at; ahpra profession/registration_number; worker-screening screening_type; sirs/ndis summary/occurred_at; acqsc title; care-minutes care_type/minutes; cleaning-tasks frequency; fss-register certificate_number/issuing_rto; retail customer-incidents summary/occurred_at."},
+      {"endpoint": "Hospitality/transport/healthcare 400 messages", "issue": "Errors show raw field keys ('menu_item is required', 'ccp_step and measured_value are required') instead of the field labels used elsewhere ('Complete the required fields: ...')."},
+      {"endpoint": "PATCH /api/safety/{module}/{id}", "issue": "Not checked against _SAFETY_REQUIRED, so a required field can be set to blank after the item is created."},
+      {"endpoint": "/api/safety/* scoping", "issue": "Safety items are scoped to current_user.user_id rather than account_id_for(user), so team members (admin or worker) do not see the owner's plant, risks, toolbox talks and so on, and the reverse. This differs from the account-scoped modules."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SwmsGenerator (/dashboard/swms/new)", "issue": "No Required tags or client-side required check on any step (0 req-tag), although the backend needs company_name, work_activity, site_location and trade. 'Save draft' saves with an empty Work Activity.", "selector": "main form", "priority": "MEDIUM"},
+      {"component": "FoodSafetyPage SimpleListTab", "issue": "Labels show both ' *' and the Required tag ('Area * Required'). Required select fields (Cleaning 'Frequency *') get no Required tag and are not enforced: there is only native required on Inputs, no JS check, and the backend does not require frequency. It should use the same pattern as IndustryListTab (req-tag plus a missing-fields toast).", "selector": "hospitality/FoodSafetyPage.jsx line ~157", "priority": "MEDIUM"},
+      {"component": "PublicIncidentForm / FormFields", "issue": "<label for> points at ids that do not exist: fid-reporter_type, fid-date, fid-time, fid-was_hurt, fid-treatment. The DateInput, Hour/Minute selects and radio groups are not given the id, so clicking a label focuses nothing. For radio groups, use fieldset/legend.", "selector": "label[for=fid-time]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Dashboard vs Reports vs Score Review", "issue": "The same account shows different incident, score and CAPA numbers on each screen (see backend minor #1). The Reports AI headline also quotes a raw site id ('site_ea417370db the busiest').", "affected_selectors": ["Reports KPI strip", "Score Review"]}
+    ],
+    "design_issues": [
+      {"screen": "Reports", "issues": ["Section label 'Section C3 · training / academy analytics' is lower case where the others are Title Case", "The period line shows 'Industry: trades' as a raw key rather than a label", "Chart x-axes show ISO months '2026-07'", "While loading, the period line shows 'FYTD · · Industry: —'"]},
+      {"screen": "Incident workspace", "issues": ["Stepper labels ('Manager response', 'Close out') and the left section nav ('Incident outline', 'Sign off') are still sentence case while the headings are Title Case"]},
+      {"screen": "Incidents list", "issues": ["The subtitle still says 'Five-stage workflow: Lodgement → Triage → Investigation → Actions → Closed' but the workspace has 6 stages", "The 'at a glance' chart panel sits above the page H1", "Total YTD 21 does not match the dashboard (35 total)"]},
+      {"screen": "Food Safety", "issues": ["The 'Temperature logs at a glance' panel shows on every tab (for example Cleaning) and sits above the page title", "'Temperature (°c)' uses a lower-case c"]},
+      {"screen": "Top header (super)", "issues": ["[data-testid=industry-switcher-button] is always class='hidden', so the industry can only be changed from the profile menu"]}
+    ]
+  },
+  "required_fields_audit": [
+    {"screen": "Plant / Substances / Inspections / Toolbox / Risks / First aid / PPE", "status": "OK: tags and checks match the backend"},
+    {"screen": "Permits", "status": "OK: 4 tags; empty submit shows 'Permit type, title, start and end are required'"},
+    {"screen": "Contractors", "status": "OK: 5 tags; empty save shows a toast listing the missing fields"},
+    {"screen": "Support ticket", "status": "OK: 8 tags; inline errors box"},
+    {"screen": "Settings > Team invite", "status": "Tags present in code (email, name, phone, job title, role); business profile has no required fields"},
+    {"screen": "COR/fatigue, Care quality, Retail store ops (IndustryListTab)", "status": "OK in the UI (tags plus toast); backend looser, see backend minor"},
+    {"screen": "Food safety SimpleListTab", "status": "PROBLEM: duplicate marker; select fields not enforced"},
+    {"screen": "SWMS generator", "status": "PROBLEM: no tags, no check"}
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter75_retest.py", "/app/backend/tests/iter75_required_probe.py", "/app/backend/tests/test_iter74_super_required.py", "/app/backend/tests/test_iter74_safety_create.py", "/app/test_reports/pytest/iter75.xml"],
+  "action_items": [
+    "Fix files_store.visible() so incident files without a workflow doc (legacy incidents) stay visible to the uploader and the owner. test_iter71 TestFiles must pass again.",
+    "Make /compliance/score and /analytics/kpi-strip (total incidents, compliance score, open CAPA) count incident_workflow and match the dashboard tiles.",
+    "Add Required tags and a client-side check to SwmsGenerator, and use min_length=1 for the required SwmsCreate str fields.",
+    "Food Safety SimpleListTab: remove the ' *', add req-tag for every required field including selects, and add a JS missing-fields check.",
+    "Make backend required lists match the frontend for transport, healthcare, hospitality and retail endpoints, and use field labels in error messages.",
+    "Public incident form: give inputs the ids the labels point to (fid-*), or use fieldset/legend for radio groups.",
+    "Map seeded db.risks risk_rating to inherent_level, or make the overview read risk_rating.",
+    "Minor copy and design: Title Case for 'training / academy analytics' and the stepper/nav labels; show the industry label in the Reports period line; update the incidents 'Five-stage' text; stop the AI headline using raw site ids."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 2920 lines; split the safety, team and compliance routes out of it.",
+    "Safety module CRUD is scoped by user_id, not account; this differs from the account-scoped modules.",
+    "There are two risk collections (risks and safety_risks) with different schemas, and the dashboard reads only db.risks.",
+    "Incident counting logic is duplicated in at least three places (overview.py, server.py compliance score, analytics.py) with different sources; it should live in one helper."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter75_retest.py", "/app/backend/tests/iter75_required_probe.py"],
+  "success_rate": {"backend": "97% (113/114 across iter71-75 suites; 1 regression in files list)", "frontend": "~85% (all 16 retest items checked passed or noted; new issues in SWMS, Food Safety, Reports counts)"},
+  "seed_data_creation": "None. Records created for testing were deleted by id: TEST_ safety items from each module, a TEST_Admin75 user and its invite, an accidental SWMS draft SWMS-2026-0024 (swms_39441786c6) saved from the UI, and file fil_a548140196fa left behind by the failing iter71 test. The super account's industry is back to hospitality; the training industry was set back to hospitality and training mode exited.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Credentials are in /app/memory/test_credentials.md; super is safebaseadmin@test.com / SafeBaseAdmin#2026 (live industry hospitality). The owner's public incident token is users.public_incident_token (MGvLwfoqtfy9I5ue); the report_links collection token is a different, invalid mechanism. A doc type with work_date is jsa (/dashboard/document-library/jsa/new). Run test_iter75_retest.py, the test_iter74_* files and test_iter71 TestFiles after the fixes."
+}

@@ -1,0 +1,35 @@
+{
+  "summary": "Retested the iteration_63 fixes. Backend: the new test_iter64_fix_retest.py (6 tests) plus the test_iter63_launch2_whs.py regression (24 tests) pass, 30/30. Frontend: found and fixed a CRITICAL crash that broke every /dashboard page: 'ReferenceError: pol is not defined' in DashboardLayout Shell, because usePolicy() was called in DashboardLayout, not in Shell. After that fix these pass: incident form autofill and site notes, measures 'No data yet', permit Approve hidden for the requester, the licence reject dialog, and worker read-only setup with the checklist hidden. /industries/trades at 390px was STILL clipped by 16px after the main agent's fix. I fixed it (see rca). The /platform h1 is STILL 3 lines at 1920px (not fixed).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DashboardLayout Shell", "issue": "FIXED BY TESTER. 'pol is not defined' runtime crash on every dashboard route: const pol = usePolicy() was in DashboardLayout(), but it is used in Shell() for {pol.can_edit && <SetupChecklist/>}. Moved the hook into Shell.", "selector": "main#main", "priority": "CRITICAL"},
+      {"component": "Platform hero h1", "issue": "STILL 3 lines at 1920px (height 136px, line height 45.36px, 42px font). 'One Record, from the Moment It Happens to the Day an Auditor Asks.' is 66 characters in a col-span-7 column of about 690px, and [text-wrap:balance] spreads it over 3 lines. Shorten the copy, or reduce lg font to about 36px, or widen the column.", "selector": "/platform h1", "priority": "MEDIUM"},
+      {"component": "IndustryPage hero (trades)", "issue": "FIXED BY TESTER. At 390px the hero was still 16px too wide (right edge 406). The CTAs now wrap and nothing on the 5 industry pages or the homepage is clipped.", "selector": "/industries/trades .lg:col-span-5", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/industries/trades at 390px", "issues": ["The RecordCard table is 312px wide inside a 308px frame, so 4px of right padding is lost behind overflow-hidden. The badges are fully visible."]},
+      {"screen": "/dashboard/setup (worker)", "issues": ["The disabled fieldsets only get opacity-80, so the read-only state is hard to see. There is no 'View only, ask your owner' note, and the 'Documents blocked: 6 fields missing' badge still shows to the worker."]},
+      {"screen": "Dashboard (owner)", "issues": ["The fixed 'Get set up' checklist covers the bottom-right of tables (for example the licence row actions) and sits next to the 'Talk to me' button."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter64_fix_retest.py", "/app/backend/tests/test_iter63_launch2_whs.py", "/app/backend/tests/iter64_ui_seed.py", "/app/test_reports/pytest/pytest_iter64.xml"],
+  "action_items": [
+    "Make the /platform hero h1 fit in 2 lines at 1920px: shorter copy, or text-[36px] at lg, or remove text-wrap:balance and widen the column.",
+    "Review the tester fixes: DashboardLayout.jsx (usePolicy moved into Shell), IndustryPage.jsx (min-w-0 on the hero record card column), Records.jsx (px-3 sm:px-5 on the first and last table cells).",
+    "Optional: show a clear read-only notice on /dashboard/setup for workers. Call resetPolicyCache() inside AuthContext.logout and login: the usePolicy cache is module level and is never reset. The ProfileMenu sign-out does a full reload, so this is low risk today, but a login that goes through SPA navigation could use the wrong policy."
+  ],
+  "critical_code_review_comments": [
+    "usePolicy falls back to {can_edit: true} when /policy/me fails, so the UI allows editing on error. The backend still enforces caps, but this should fall back to can_edit: false.",
+    "SubmitIncident: autofill runs twice on load (React StrictMode in dev, harmless). The site_location merge 's.site_location || f.location' works only because onValueChange clears site_location first.",
+    "regulator_pipeline.mark_submitted: the SoD check uses created_by_user_id, which stamp_account sets. This is verified to work. A case missing created_by_user_id (legacy data) skips SoD silently."
+  ],
+  "updated_files": ["/app/frontend/src/pages/DashboardLayout.jsx", "/app/frontend/src/pages/site/IndustryPage.jsx", "/app/frontend/src/components/site/Records.jsx", "/app/backend/tests/test_iter64_fix_retest.py", "/app/backend/tests/iter64_ui_seed.py"],
+  "success_rate": {"backend": "100% (30/30)", "frontend": "89% (8/9 items pass after tester fixes; /platform h1 still fails)"},
+  "seed_data_creation": "In the owner account (all TEST_ prefixed, nothing hard deleted per brief): site TEST_UISite_c07d1 (site_ea106552fd), worker TEST_UIWorker_c07d1 (wrk_03f6defab7), credential lic_cad353bac2 (now rejected), permit ptw_38cab649f1 (state requested), about 3 regulator_cases with description 'TEST_ resident fractured hip' (draft or submitted), and one new safety_manager user TEST_SM64 (test_sm_*@example.com). The iter63 regression run also creates one more TEST_SM user, site, worker, permit and similar records on each run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Results: health monitoring as the worker shows 0 requirements and 0 records, the owner sees 6 and 3. mark-submitted: the drafter gets 403 'cannot also approve', the worker gets 403, another safety_manager gets 200, an unknown case gets 404. Incident form: the site step is step 5 (pick involved-property, press step-next 4 times, then f-location-type-site). Shadcn Select options are found with get_by_role('option'). Measures card testid is measure-time_to_close. Permit Approve testid is permit-approved-{id}. Reject testids are licence-reject-{id}, reject-dialog, reject-note and reject-confirm.",
+  "rca of the issue": "Trades 390px clipping: the hero grid has no explicit columns on mobile, so it uses one implicit auto track. The main agent added min-w-0 to the text column only. The right record card (lg:col-span-5) kept min-width:auto, and its table of nowrap badges pushed the track's min-content to 386px, wider than the 350px content box. So the whole track, including the text and CTAs, overflowed by 16px. Fix: min-w-0 on the card column, and smaller cell padding on mobile. Dashboard crash: a hook was declared in the wrong component scope."
+}

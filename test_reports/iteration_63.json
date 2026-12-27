@@ -1,0 +1,55 @@
+{
+  "summary": "Tested launch prompts part 2 and WHS modules 18-22 end to end. Backend: wrote a new 24-test pytest suite (/app/backend/tests/test_iter63_launch2_whs.py). All 24 pass after one backend fix: event attach always returned 404 for a record that had never been attached. I also ran probes for privacy and roles. Frontend: all 12 new dashboard pages load with no JS errors and no 5xx responses. I drove these flows in the browser: the People Access tabs and bulk invite, Measures (period, compare, slice, open records), My Dashboards (template, edit, save, reload), the Licences badges, Verify/Reject and typed-confirmation delete, worker read-only views, the Site state field on /dashboard/setup, the incident site autofill, Observations (create and promote), Permits (create, request, self-approve refused), Events create, Policy Groups tabs, and all six public routes at 390px (join, contractor, speak-up, speak-up-thread, accept-invite, permit). Marketing: the /platform jump nav stays sticky, the hero h1 has no horizontal overflow at 390px, a finished pricing quote is not POSTed again on reload, the 'Example record' label is gone, and the 'Stands Out' section has a 56px gradient h2. Main remaining issues: the hero lede on /industries/trades is clipped at 390px, the /platform h1 runs to 3 lines at 1920, any logged-in worker can read every worker's health monitoring results, and the main incident form (/dashboard/incidents/new) has no autofill.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/events/{event_id}/attach (and POST /api/events with incident_ids)", "issue": "FIXED BY TESTER. find_one used the projection {_id:0, event_id:1}. For a record that had never been attached this returns {}, which is falsy, so the endpoint answered 404 'Record not found' for every first attach. Creating an event with incident_ids failed the same way. Fix: add the key field to the projection in routes/events_reports.py. Now attach returns 200, and attaching an incident that already belongs to another event returns 409.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/health-monitoring", "issue": "Privacy gap. A worker-level login (worker@safetradie.demo) gets 200 with every worker's requirements and records: worker_name, exposure, outcome, next_due. Clinical values are correctly hidden, but other people's health monitoring outcomes should not be visible to the worker group. Scope the response to the worker's own records, or require manage_records or health group membership."},
+      {"endpoint": "GET /api/injury-cases", "issue": "Lists are filtered correctly. Note that a site_manager can open a case and gets restricted_view without the diagnosis. That is correct; recorded here only for context."},
+      {"endpoint": "POST /api/permits/{id}/transition", "issue": "Works as specified. The requester gets 403 on approve, and that message reaches the UI as a toast. However, the UI still shows the Approve button to the requester (UX point, see frontend)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "IndustryPage hero (/industries/trades) at 390px", "issue": "The hero lede paragraph is clipped on the right ('induction', 'SWM', 'sort i' are cut off). The hero column (lg:col-span-7 min-w-0) measures 386px inside a container with 350px of content width. The CTA row ('Start 14 Day Trial' + 'See a Job Start Check') does not wrap and forces that min width. body has overflow-x: clip, so the text is cut rather than scrolled. The other industry pages are fine at 350px.", "selector": "section h1 + p on /industries/trades", "priority": "HIGH"},
+      {"component": "Platform hero h1 at 1920px", "issue": "'One Record, from the Moment It Happens to the Day an Auditor Asks.' renders on 3 lines at 48px. The brief says headings should not run to three lines on large screens.", "selector": "/platform h1", "priority": "MEDIUM"},
+      {"component": "Marketing CTA band (/platform and likely shared)", "issue": "The 'See It Against One Real Job, Free for Fourteen Days' h2 uses font-size 36px with line-height 23px, so its two lines visibly overlap.", "selector": "h2 in the dark CTA band", "priority": "MEDIUM"},
+      {"component": "Measures card 'Time to close'", "issue": "The subtitle shows 'null of 0' when numerator is null (median kind). Guard against null in MeasuresPage.jsx line 65.", "selector": "[data-testid='measure-time_to_close']", "priority": "LOW"},
+      {"component": "Permits card", "issue": "The Approve button is shown to the person who requested the permit. The server returns 403 and the toast explains why, but the button should be hidden or disabled for the requester.", "selector": "[data-testid^='permit-approved-']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Incident autofill", "issue": "The site select and the 'Filled from <site> site record' notes work only in the legacy dialog at /dashboard/incidents/legacy (selecting TEST site filled location '1 Test St' and showed the source notes and gaps). The main lodgement flow (/dashboard/incidents -> 'Report an incident' -> /dashboard/incidents/new, SubmitIncident) has no site select and no autofill. Wire /api/autofill into SubmitIncident.", "affected_selectors": ["[data-testid='inc-site']", "[data-testid^='autofill-src-']"]},
+      {"flow": "Accessibility preferences", "issue": "PUT /api/accessibility/preferences fires on almost every SPA navigation (6+ times in one session) even though nothing changed. This is noise traffic.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Dashboard forms (Permits, Events, Meetings, Incident dialog, Licences)", "issues": ["Uses the browser's native datetime-local and date pickers instead of the shadcn Calendar/Popover", "Credential Reject uses window.prompt() for the rejection note; this should be an in-app dialog with a textarea", "Many native <select> elements are used instead of the shadcn Select used elsewhere"]},
+      {"screen": "/dashboard/setup as worker", "issues": ["The Save button is hidden and a read-only message is shown, but every business input is still editable. Disable the inputs or render them as read-only text so a worker is not misled."]},
+      {"screen": "Worker session", "issues": ["The 'Get set up' checklist ('Invite your safety manager', 'Generate your first document') is shown to a worker-level user who cannot do those things"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter63_launch2_whs.py", "/app/test_reports/pytest/iter63.xml"],
+  "action_items": [
+    "Fix the clipped hero lede at 390px on /industries/trades: let the CTA row wrap (flex-wrap) or stack the buttons on mobile",
+    "Shorten or resize the /platform h1 so it fits in 2 lines at 1920px, and fix the CTA band h2 line-height (23px for a 36px font makes the lines overlap)",
+    "Scope GET /api/health-monitoring for worker-group users to their own records only",
+    "Add site select and /api/autofill source notes to the main incident form at /dashboard/incidents/new (currently only in the legacy dialog)",
+    "Guard 'null of 0' on median measures (time_to_close) in MeasuresPage",
+    "Hide the Approve button for the permit requester; replace window.prompt in credential Reject with a dialog; make setup inputs read-only for worker users",
+    "Optional clean-up: users created in the owner account during testing: TEST_SM (safety_manager, 2 accounts, emails test_sm_*@example.com), TEST_SiteMgr (site_manager), TEST_Inv/TEST_UI Invitee (worker), all with password Demo@1234. I did not delete them because the brief said not to hard-delete. Remove them if you do not want extra approvers in the demo account."
+  ],
+  "critical_code_review_comments": [
+    "routes/events_reports.py attach(): a find_one projection containing only optional fields returns {} for a matching doc, and `if not rec` then treats that as not found. Fixed here. Check the codebase for the same pattern: grep for `{\"_id\": 0, \"<optional_field>\": 1})` followed by `if not`.",
+    "Permit times are compared as ISO strings (\"...Z\" from the frontend vs \"+00:00\" from now_iso()). It works because the formats share a prefix, but it is fragile. Normalise to datetimes or one format on write.",
+    "routes/whs_obs_health_meetings.py GET /health-monitoring has no group or self scope check (see backend_issues)",
+    "Several route files take raw `body: dict` with no Pydantic models (permits, meetings, drills, events, people_access). Validation is ad hoc."
+  ],
+  "updated_files": ["/app/backend/routes/events_reports.py (attach projection fix)", "/app/backend/tests/test_iter63_launch2_whs.py (new)"],
+  "success_rate": {"backend": "100% (24/24 after the attach fix; 1 real bug found and fixed)", "frontend": "~85% (all pages and flows work; 3 marketing layout issues, missing autofill on main incident form, minor UX)"},
+  "test_credentials": "owner@safetradie.demo / Demo@1234, worker@safetradie.demo / Demo@1234 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created through the API and UI under the owner account, all TEST_ prefixed: sites, workers, credentials, clearance overrides, injury cases, permits, observations, health records, meetings, drills, events, contractors, invites, speak-up reports, dashboards, and the users TEST_SM x2 (safety_manager), TEST_SiteMgr, TEST_Inv x2, TEST_UI Invitee. Nothing was hard-deleted; the API test deletes its own dashboard.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest /app/backend/tests/test_iter63_launch2_whs.py -p no:xdist. It creates its own second approver (a safety_manager via bulk invite + accept), which is needed for permit approve/issue and CAPA separation-of-duties tests. Main incident lodgement is /dashboard/incidents/new; the autofill dialog lives at /dashboard/incidents/legacy. To test the pricing quote, put sb_quote_answers with done:true in localStorage. Re-test: /industries/trades at 390px (lede clipping), /platform h1 line count at 1920, worker access to /api/health-monitoring.",
+  "rca of the issue": "Event attach 404: Mongo find_one with a projection of only {event_id:1} returns {} when event_id is absent. The code then checked `if not rec`, so an existing but never-attached record was treated as missing. Mitigation: project the primary key as well, or compare with `is None`."
+}

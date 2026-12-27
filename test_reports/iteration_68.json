@@ -1,0 +1,51 @@
+{
+  "summary": "Tested iteration 68: required fields on the incident form, the worker form, the industry location registers, the dashboard overview and topbar, record history for risks and gov registers including no-op edits, and iteration 67 regressions. Backend: new suite tests/test_iter68_required_sites_history.py has 19 tests, 17 pass. Rerunning iteration 67's 11 tests: all pass. Frontend: Playwright at 1920px and 390px. Working: the incident wizard blocks Next on every step, shows the toast and the incident-gaps alert, and covers all the conditional cases (Someone else name, short description, hurt=yes, treatment=yes, map address, WFH location, witness=yes) before a valid submit lands on the incident page (INC-2026-0026). Also working: Sites pages for all 5 industries (title, Add button, types with 'Other, add my own', required tags, client-side and server-side blocking, Type column, editing an Other type, history log inside the edit form), the overview company name, greeting and topbar pill, the At a Glance heading, and the Risk detail Record History. One HIGH bug: the location register does not appear in the sidebar for any industry demo account. Also found: details-only site edits are not logged, and Add Worker shows the browser's native bubble instead of the app toast.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/incident-workflow", "issue": "The server only checks the top-level required fields. It accepts was_hurt=yes with no body_parts or injury_natures, treatment_given=yes with no treatments, ambulance, hospital or work_stopped, witnessed=yes with no witness names, and no site, address or location at all. The probe returned 200 and created INC-2026-0025. The client-side guard is the only enforcement, so an API or offline client can skip it."},
+      {"endpoint": "audit_middleware (PATCH /api/sites/{id})", "issue": "_flat() turns a nested dict into 'N items'. Sites.jsx PATCHes the whole record, so changing one detail field (e.g. Emergency assembly point) compares '7 items' with '7 items', finds no change, and writes NO history entry. Reproduced in the UI and in test_site_full_body_detail_edit_logged. Partial detail PATCHes are logged, but only as 'Details: 7 items -> 1 items', which says nothing useful. The same thing happens on any route with nested objects."},
+      {"endpoint": "PATCH /api/sites/{id}", "issue": "The body is $set almost unfiltered: only site_id, account_id and _id are removed. user_id, created_at and created_by_name can be overwritten by the client (mass assignment). Use an allow-list."},
+      {"endpoint": "Record history 'created' entry for sites", "issue": "It lists noise fields such as 'Lat: blank, Lng: blank, Place id:, Geofence radius m: 0, Notes:, Details: 6 items'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Sidebar > Records (location register)", "issue": "The Sites, Venues, Depots and Facilities, Facilities or Stores link is missing from the sidebar for every industry demo account. Root cause: in backend/routes/capabilities.py MODULES, the 'sites' module has visibility 'first_use' with rule {'sites': 2}, so it only shows once the account has 2 or more sites. The per-industry label in resolve() is correct (GET /api/capabilities modules shows 'Venues' for hospitality), but nav[] does not include it. New users cannot find the register they are told to fill in. Make it 'always' visible.", "selector": "a[href='/dashboard/sites'] inside Records group", "priority": "HIGH"},
+      {"component": "IndustryOverview tile + SubmitIncident link", "issue": "The overview tile is hard-coded as 'Sites' (IndustryOverview.jsx:203) and the incident step 5 link as 'Manage sites →' (SubmitIncident.jsx:423). Neither uses the industry label (Venues, Stores, etc.).", "selector": "IndustryOverview tile", "priority": "LOW"},
+      {"component": "Add Worker dialog", "issue": "The inputs have the HTML 'required' attribute and the form has no noValidate. Clicking Add with an empty email or phone shows the browser bubble 'Please fill out this field.', and the app's 'Complete the required fields...' toast never appears. The worker is correctly not created. Add noValidate to the form if the toast is wanted.", "selector": "[data-testid='wrk-submit']", "priority": "LOW"},
+      {"component": "SubmitIncident step 5 WFH", "issue": "When you switch to Work from home, 'Specific location' is pre-filled with the previous site's address (e.g. '1 Test St') because site_location is shared. The WFH required check then passes with a site address.", "selector": "input[placeholder='e.g. Home office desk']", "priority": "LOW"},
+      {"component": "SubmitIncident step 6", "issue": "Choosing YES for witnessed shows no witness row. The user has to click '+ Add witness' before a name field appears. Add one empty row automatically.", "selector": "[data-testid='add-witness']", "priority": "LOW"},
+      {"component": "SubmitIncident date default", "issue": "The date default and DateInput max use new Date().toISOString() (UTC date). Before 11am in AEDT, today can be later than max.", "selector": "DateInput in step 5", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Edit site detail field", "issue": "The save succeeds, but the history log inside the edit form only shows 'Created'. The edit is not recorded (see the backend audit_middleware item).", "affected_selectors": ["[data-testid='site-form']"]}
+    ],
+    "design_issues": [
+      {"screen": "TopHeader", "issues": ["topbar-company pill truncates long names at 1920px: 'Healthcare Demo Owner's Business' has scrollWidth 289 vs clientWidth 286, giving an ellipsis. Hidden on mobile, which is fine because the overview shows it.", "Mobile 390px: the search box placeholder 'Search or run an action' is clipped at the right edge."]},
+      {"screen": "Workers cards", "issue_note": "", "issues": ["Existing workers with no role show '· General' with a leading separator (the role is empty)."]},
+      {"screen": "Retail overview", "issues": ["The Workers tile shows 1, but Score Review says 'No workers recorded × 1'. The two use different counts."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter68_required_sites_history.py", "/app/backend/tests/test_iter67_score_history_psy.py", "/app/test_reports/pytest/iter68.xml"],
+  "action_items": [
+    "HIGH: Make the 'sites' module always visible in the sidebar under Records (capabilities.py MODULES: drop first_use {'sites': 2}) so each industry sees Sites, Venues, Depots and Facilities, Facilities or Stores.",
+    "Record history: diff nested dicts (details) key by key in audit_middleware, e.g. log 'Details > Emergency assembly point: old -> new', so details-only site edits are logged.",
+    "Mirror the conditional incident validation on the server in incident_workflow.create_incident: body parts and nature when hurt=yes, treatment sub-fields, witness name, and site, address or location by location_type.",
+    "Use an allow-list for PATCH /api/sites fields.",
+    "Optional: noValidate on the Add Worker form so the app toast shows; use the industry label on the overview tile and the 'Manage sites' link; separate the WFH specific-location field from the site location; add an empty witness row automatically; use a local date for the incident default and max."
+  ],
+  "critical_code_review_comments": [
+    "audit_middleware._flat collapses dicts and lists of dicts into 'N items', so changes inside them cannot be seen or compared.",
+    "sites.update_site merges the whole client body into the record ($set body); validation is good, but there is no field allow-list.",
+    "Owner account owner@safetradie.demo is at the 20-worker plan limit in the UI (upsell modal), yet POST /api/workers via the API still creates workers. The cap is not enforced on the server.",
+    "SubmitIncident.jsx is 575 lines and close to the 700-line limit."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter68_required_sites_history.py"],
+  "success_rate": {"backend": "28/30 (93%): iter68 17/19, iter67 11/11", "frontend": "~88%: incident, workers, sites form and overview pass; sidebar register and site detail history fail"},
+  "seed_data_creation": "Test records created and archived: workers TEST_Worker68 (owner) and TEST_UIWorker68 (trades.demo), sites TEST_Site68 (owner) and TEST_UISite68 (trades.demo), and a TEST68 env-aspect gov register row. The RISK-010 description was edited and reverted to its original value. Incidents INC-2026-0025 (TEST_conditional_probe) and INC-2026-0026 (TEST_ iteration 68 UI submission) were created on owner@safetradie.demo and could NOT be deleted because there is no delete endpoint for incident-workflow.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login by API: POST /api/auth/login, then set localStorage st_token. owner@safetradie.demo is at the 20-worker UI cap, so use trades.demo@safebase.com.au for Add Worker UI tests. Sidebar group labels are CSS-uppercased; the DOM text is 'Records'. The site address field is AddressAutocomplete: use placeholder 'Start typing an address' (its data-testid is not on the input). The site Start date is DateInput, a text input in DD/MM/YYYY. Incident step 4/6 YES/NO buttons have no testids: use section get_by_role('button', name='YES', exact=True). Step 5 is auto-filled from the last site. Retest: sidebar register visibility for the 5 industry demos, history for site detail edits (test_site_full_body_detail_edit_logged), and server-side conditional incident validation (test_conditional_fields_server_side).",
+  "rca of the issue": "Sidebar: capabilities.resolve applies the visibility 'first_use' rule {'sites': 2} from MODULES, so the register is hidden until the account has 2 sites. The label override works but is never shown. Site edit history: Sites.jsx sends the full record; the middleware flattens details to '7 items' both before and after, finds no changes, and returns early without logging."
+}

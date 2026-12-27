@@ -1,0 +1,65 @@
+{
+  "summary": "Tested the incident, permissions, billing and config batch end to end: backend pytest (18 tests, 16 pass) plus about 14 Playwright flows. Working: super account industry switch and Form configuration menu; owners blocked from industries they have not signed up for; Essential triage returns 200; public incident link, form, approve and reject; drafts, draft settings and reminders; inbox count and badge; form config stage, approve, history and revert, with removed fields kept hidden; incident workspace stepper, save progress and required-field validation; attach existing file (copy); support screenshot viewer; QuotePanel reset and Start again; view-only trial UI and backend 402; ?tab=billing; Business profile label; pending plan change for paid accounts; training mode keeps the worker role. Failing or partial: fail-closed plan gating; Essential upgrade popup on the healthcare/NDIS reportability path; trades and transport deaths not flagged as reportable; worker-lodged incidents missing from the owner's register; Team tab shows 1 user out of 14; billing panel shows conflicting prices; the column picker starts empty; times use the browser timezone.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "plan_gates.py:50-56 norm() / routes/auth.py:82-120 register", "issue": "No plan set resolves to ENTERPRISE, so it does not fail closed. A newly registered TEST_ owner got GET /api/plan -> enterprise and GET /api/custom-dash -> 200. 165 owner accounts in the DB have no plan, including owner@safetradie.demo. Register never sets plan. Only the silent PUT /account/signup-profile in Signup.jsx:74 does, so a failed call, Google signup or a legacy account gets every feature.", "priority": "HIGH"},
+      {"endpoint": "GET /api/incident-workflow, GET /api/incident-workflow/{id}, /stats (incident_workflow.py:164-235)", "issue": "Lists and get-by-id filter on user_id == current_user.user_id, but create stores user_id = the reporter's own id (incident_workflow.py:291). Reproduced: a worker lodged an incident. It was NOT in the owner's register, classic GET returned 404 (so the 'Classic view' link breaks), and stats leave it out. Only the new /workspace endpoint (can_view) shows it. Should scope by account id plus role tier.", "priority": "HIGH"},
+      {"endpoint": "POST /api/regulator-pipeline/triage (_triage, regulator_pipeline.py:98)", "issue": "The reportability check only matches for healthcare (SIRS) and probably NDIS/NHVR. For trades and transport, 'worker fell from height and died' with incident_type=death gives match_count 0. A WHS Act s35 notifiable incident (death, serious injury, dangerous incident) is never flagged on the main plans/industries. The workspace shows 'Not notifiable'.", "priority": "HIGH"},
+      {"endpoint": "GET /api/team (server.py:790-795)", "issue": "The Team tab reads the legacy team_members collection (owner_id), not db.users with account_id. The owner account has 14 users with account_id = owner, but the Team tab shows only '1 user(s)'.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "incident_v2.py:21-31 can_view", "issue": "An anonymous reporter cannot open their own report: workspace returns 404, yet the report appears in /incident-workflow-mine. The account owner (doc.user_id) always passes can_view on non-restricted incidents. Restricted ones correctly set user_id to the recipient."},
+      {"endpoint": "GET /api/files-library (files_store.py:84-87)", "issue": "Any user, including a worker, sees every file in the account (incident, support_ticket and risk files). Files on restricted or sexual-assault incidents would leak to everyone through 'Attach existing file'."},
+      {"endpoint": "PUT /api/incident-workflow/{id}/stage/{stage} (incident_v2.py:67-102)", "issue": "Stage order is not enforced. close_out or whs_response can be saved or completed before triage, and the UI shows Save progress on future stages."},
+      {"endpoint": "server.py:2836-2848 trial middleware", "issue": "Checks trial_ends_at on the calling user's own doc, not the account owner's. Team members of an expired account (no trial_ends_at on their own doc) can probably still write. Found by code review; not run."},
+      {"endpoint": "routes/billing.py:~158, routes/automations.py:~171", "issue": "Older user report still open: these files call resend.Emails.send directly and skip email_util.send_email / LOG_SINK, so billing and automation emails never reach email_log (System Logs)."},
+      {"endpoint": "POST /api/files/attach copy=true", "issue": "Returns attached=len(ids), not the number of files actually copied."},
+      {"endpoint": "POST /api/public/incidents/{token}", "issue": "The public form leaves out the 'Photos or files' field (members of the public cannot upload), so approve's d.files linking never runs."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SubmitIncident.jsx:181-189 auto-triage", "issue": "When triage matches (healthcare/NDIS), it calls POST /regulator-pipeline/draft, which returns 402 on Essential (confirmed). api.js:50 then shows the 'part of the Professional plan' upgrade toast, and the regulator-required warning never shows. Show the triage result on every plan and skip or silence the draft call when regulator_clocks is not included.", "selector": "[data-testid=confirm-submit-btn]", "priority": "HIGH"},
+      {"component": "BillingPanel.jsx:57-68", "issue": "A hard-coded legacy priceMap shows 'Enterprise A$3,999/mo + GST' under the new plan card, which says 'Enterprise A$1,199 a month'. Two conflicting prices on one screen.", "selector": "[data-testid=billing-panel]", "priority": "HIGH"},
+      {"component": "ScreenInsights ColumnPicker", "issue": "The picker opens with no columns listed. Adding one column replaces all default columns, leaving only that column in the table. The field list has duplicate labels ('Actions' twice: actions and stage_timestamps.actions). Raw ISO timestamps are shown in cells. Presets are saved only in localStorage, with no confirmation toast. ID fields correctly sort last.", "selector": "[data-testid=insights-col-add]", "priority": "MEDIUM"},
+      {"component": "FormFields.jsx:8 fmtDateTime / tzShort", "issue": "Times use the browser timezone, not the user's or organisation's timezone. The workspace showed '11:24 am UTC' while the lodgement form had defaulted the time to 10:24 PM (AU). Inconsistent.", "selector": "[data-testid=incident-ws-title]", "priority": "MEDIUM"},
+      {"component": "SubmitIncident.jsx gaps(4)", "issue": "No frontend check that treatment_other is filled when 'Other' is selected. The backend rejects this only at final submit.", "selector": "[data-testid=treatment-other]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Classic view link from the workspace", "issue": "For worker-lodged incidents the owner gets 404 from GET /incident-workflow/{id} (backend scoping bug above).", "affected_selectors": ["a[href$='/classic']"]}
+    ],
+    "design_issues": [
+      {"screen": "All dashboard screens", "issues": ["Older report still open: the accessibility floating button (bottom right) overlaps the 'Get set up' checklist text ('1 min') and crowds 'Talk to me'.", "The notification bell badge '100' overlaps the bell icon and the Inbox pill.", "Toasts cover the header buttons on the right."]},
+      {"screen": "Form fields / Form configuration / Insights filters", "issues": ["These use native <select> and native date/datetime pickers instead of the shadcn Select and Calendar. The date shows US 'mm/dd/yyyy' in an Australian app."]},
+      {"screen": "Testability", "issues": ["Missing data-testid on: treatment YES/NO/UNSURE buttons, witnessed buttons (SubmitIncident.jsx:352, ~578), the 'Classic view' link (IncidentWorkspace.jsx:118) and 'Back to default columns' (ScreenInsights.jsx:104)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter72_incident_overhaul.py", "/app/test_reports/pytest/iter72.xml"],
+  "action_items": [
+    "Make plan gating fail closed: norm() must default to essential (or none) and register/Google signup must store a plan. Decide explicitly how to migrate the 165 existing owners with no plan.",
+    "Scope classic incident list, get and stats by account (account_id_for plus role tier and restricted_to), or store user_id = account id on create.",
+    "Add WHS notifiable-incident (s35-37) matching to _triage for trades, transport, retail and hospitality.",
+    "SubmitIncident: do not call /regulator-pipeline/draft (or call it silently) when the plan lacks regulator_clocks, and always show the triage result.",
+    "Team tab: list db.users where account_id = account (plus the owner), not team_members.",
+    "Remove the legacy priceMap in BillingPanel; use the /api/plan pricing.",
+    "Column picker: seed it with the current default columns, fix duplicate labels, format dates, store presets server side.",
+    "Format times in the user's or organisation's timezone everywhere (fmtDateTime).",
+    "Restrict files-library by visibility (exclude restricted-incident files; workers see only their own).",
+    "Let anonymous reporters open their own report; enforce stage order in save_stage.",
+    "Route billing and automation emails through email_util.send_email so they appear in System Logs.",
+    "Trial middleware: check the account owner's trial, not the member's own doc."
+  ],
+  "critical_code_review_comments": [
+    "plan_gates.py docstring line 4 says legacy accounts keep enterprise on purpose; this contradicts the user's fail-closed choice.",
+    "incident_workflow.py is 882 lines; consider splitting it.",
+    "Two plan-check paths (middleware PATHS and require()) duplicate the owner lookup.",
+    "incident_v2 save_stage does severity index lookup without validation: an invalid severity string raises ValueError and returns 500."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter72_incident_overhaul.py"],
+  "success_rate": {"backend": "16/18 pytest pass (89%); extra ad-hoc checks found 4 high backend defects", "frontend": "~75%"},
+  "seed_data_creation": "TEST_ owners registered via API (test_iter72_*@example.com) and deleted afterwards. TEST_ incidents, public incidents, drafts, a support ticket and a file were created and deleted by id. The trn_user_demoworker01 training user and its seeded docs were created by /training/enter and then removed. Not fully removed: INC-2026-0027 (an existing TEST_ record) had stages_v2 unset after a UI save test. Public counter PUB numbering for the owner account advanced to 0003.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest with env loaded: set -a; source backend/.env; source frontend/.env; set +a; python -m pytest backend/tests/test_iter72_incident_overhaul.py -p no:xdist. Owner public token: MGvLwfoqtfy9I5ue. Owner account has 14 users in db.users (account_id user_65427c7a8cd2). Not tested: sexual-assault UI end to end in the browser (API tested), form-config editing UI drag and drop, risks attach in the WHS stage, mobile viewport, the 'By location' Not set check on registers other than incidents (the incidents chart showed no 'Not set').",
+  "rca of the issue": "Fail-open plan: norm() maps unknown or empty plan to enterprise. Missing incidents: create stores user_id = reporter id, while list and get filter by the caller's user_id. Essential popup: the draft endpoint stays gated while the client always calls it after a triage match. Team tab: it reads the legacy team_members collection."
+}

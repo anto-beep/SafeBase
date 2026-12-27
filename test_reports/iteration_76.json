@@ -1,0 +1,44 @@
+{
+  "summary": "Frontend tests of 4 flows as owner@safetradie.demo using Playwright at 1920x1080. SWMS Next-step blocking and Save Draft on every step: PASS. DocumentForm 'Required' tags, blocking Finish with blanks, and Save Draft: PASS, but there is a site_state bug. PeoplePicker: Add Myself, manual entry, and keeping the name after save and reload: PASS. The existing-users list was empty because GET /api/users/picker returned 500 for every query. I fixed that (people_picker.py, sort key) and confirmed in the UI that picking an existing person now works. 'Site Supervisor' on SSSP still shows a plain text box instead of the picker.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/users/picker", "issue": "FIXED BY TESTER: 500 TypeError: object of type 'datetime.datetime' has no len(). _recency is sometimes a datetime (created_at/last_login_at). Changed the sort key to len(str(...)). Because of this bug the 'existing users' list in every PeoplePicker showed only 'No matches'.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/users/picker", "issue": "The 'recency' ranking sorts by the length of the timestamp string, not by the date itself, so recent people are not really ranked first. The list also shows duplicate worker names ('Q R' x2, 'Sam' x2) from test data in the owner account."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DocumentForm state field", "issue": "The Select shows 'NSW' by default (value || 'NSW') but never writes it to the form. missingRequired() then reports 'Site state' as missing and Finish is blocked even though the box shows NSW. Picking NSW again does not fire onValueChange, so the user has to pick another state first. Fix: set the default into the form on load, or treat an empty state field as NSW in missingRequired.", "selector": "[data-testid='field-site_state']", "priority": "HIGH"},
+      {"component": "DocumentForm person detection regex", "issue": "The exclusion regex /(company|business|site|...)/ also matches 'site_supervisor', so the SSSP 'Site Supervisor' field (one of the user's own examples) shows a plain text input. Other misses: authorised_by (all permits), inducted_by, assessed_by, signed_by, crane_operator and removal_by are not in the include list, so they show as text. False positives: worker_role (Site Induction) and project_name show a people picker, and supervisor_signature shows a picker for a signature field.", "selector": "[data-testid='field-site_supervisor']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "SWMS generator step pills", "issues": ["Locked future steps (HRCW, Rows, Compliance, Equipment, Sign) show a green check before step 1 is done, because stepDone() returns true for steps with no requirements. This makes it look as if they are complete."]},
+      {"screen": "SWMS step 1", "issues": ["Site type, Estimated start date, Estimated duration, Works manager and Works manager phone show a 'Required' tag (Field defaults to required) but are not in STEP_REQ, so Next lets the user past them empty. The tags and the validation should agree."]},
+      {"screen": "SWMS / DocumentForm footer", "issues": ["The Sonner toast at bottom-centre covers the footer Save Draft / Next / Finish buttons for several seconds, which blocks clicks. Move the toaster to top-right, or add bottom padding."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "DocumentForm: put the state default (NSW) into the form, or accept an empty state field as NSW, so Finish is not wrongly blocked",
+    "DocumentForm: fix the person-field regex so site_supervisor is not excluded by 'site'; add authorised_by, inducted_by, assessed_by, signed_by and operator; exclude _role, project_ and _signature",
+    "SWMS: only show a green check on a step pill when the step has been visited or truly validated",
+    "SWMS step 1: make the 'Required' tags match STEP_REQ (either enforce the extra fields or mark them optional)",
+    "Toast position: avoid covering the footer action buttons",
+    "Review the tester's fix in /app/backend/routes/people_picker.py and consider sorting by the actual recency date"
+  ],
+  "critical_code_review_comments": [
+    "DocumentForm stores people as a plain display_name string. Picked users lose their user_id/worker_id link, which is fine for documents but rules out linking later.",
+    "SwmsGenerator.jsx is 792 lines, over the 700-line limit; split the step components into their own files",
+    "The SWMS save() check requires trade; it defaults to 'electrician' so drafts work now, but this would break if the default were removed"
+  ],
+  "updated_files": ["/app/backend/routes/people_picker.py"],
+  "success_rate": {"backend": "N/A (frontend only; 1 backend 500 found and fixed)", "frontend": "80% (4/4 flows work at the core; 2 HIGH bugs: site_state blocks Finish, site_supervisor has no picker)"},
+  "seed_data_creation": "Created SSSP-2026-0009 (doc_3e293b0822) and SWMS-2026-0025 (swms_9e4f4c0a12) as owner. Both hard-deleted afterwards (the first delete only archives, so each needed two deletes); GET now returns 404 for both.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Toasts cover the footer buttons; click with element.evaluate('e=>e.click()') or close toasts first. New SWMS: /dashboard/swms/new. New doc: /dashboard/document-library/sssp/new. Picker testids: field-<key>-trigger/-input/-manual/-add-myself/-results. Documents and SWMS need two DELETE calls (archive, then hard delete).",
+  "rca of the issue": "Empty existing-users list: people_picker.py sort key called len() on _recency, which can be a datetime, so every non-empty result list raised a 500. Only 'Me' showed when the text filter left zero rows."
+}

@@ -1,0 +1,60 @@
+{
+  "summary": "Iteration 73 checked all 13 items in the batch. Backend: 27 pytest tests across 2 new files, 23 pass. UI: 10 Playwright flows. Items 1-13 mostly work. Regulator WHS alerts fire in trades, transport, retail and hospitality (NSW maps to SafeWork NSW) and the workspace shows Notifiable. An Essential account lodges a fatality through the UI with no upgrade popup and the regulator warning toast appears. Team tab shows 15 users, each marked Joined; role PATCH works and a worker gets 403. The billing panel price matches the plan card. Training Challenges show 0/6 with 6 tasks and 3 badges; adding a risk ticks the task and shows the toast 'Badge earned: Getting started'. Automation and billing trial-reminder emails appear in the System Logs Emails tab, failed ones included. A team member of an expired account gets 402 and capabilities state view_only. The files library limits workers to their own uploads and hides restricted-incident files. The timezone card saves Australia/Perth and the workspace and register show AWST. The column picker opens with defaults, has no duplicate names, labels nested fields 'Parent: child', formats dates and shows the preset toast. Saving a stage out of order returns 409 and the UI shows stage-locked. An anonymous reporter can open their own report. Public form upload, submit with file_ids, and copying files on approval all work. The accessibility button, checklist and chat button do not overlap at 1920x800; the bell badge does not overlap Inbox; toasts start at y=76, below the 56px header. Defects found: the Training Challenges panel sits under the header and its Close button cannot be clicked; the incident form's default time comes from the site's state timezone instead of the user's; Team-tab roles admin and safety_manager get owner-level rights; two file-access leaks; A$3,999 still shown in the in-app EnterpriseUpsellModal and in the legacy /billing/tiers and /billing/checkout.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PATCH /api/team/{id} (and every role_tier check)", "issue": "backend/data_isolation.py:51-64. ROLE_TIER has no 'admin' or 'safety_manager' keys, but the Team tab (RoleUpdateIn, server.py:837) writes those values to role_variant. role_tier() falls back to 4 (owner), so a Safety manager gets owner rights. Verified: a safety_manager member promoted another user to admin and got 200. Fix: add 'admin':3 (or 4) and 'safety_manager':2 (or 3) to ROLE_TIER, and default unknown roles to 0 (fail closed).", "priority": "HIGH"},
+      {"endpoint": "POST /api/files/attach (copy=false)", "issue": "backend/routes/files_store.py:121. A plain attach runs update_many on any file_id in the account and never calls visible(), so a worker can move a restricted incident's file (or any file) to another record. Verified in test_iter73_files_leaks.py. Fix: filter ids through visible() and ownership (uploaded_by for tier<2) before updating.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/files?record_type=incident&record_id=X", "issue": "files_store.py:90-93. visible() only hides incidents that have restricted_to set. A worker can list files of a non-restricted incident they cannot open (the workspace returns 404 for them). Fix: for incident record types, apply the same can_view rule as incident_v2.can_view."},
+      {"endpoint": "GET /api/autofill?form=incident", "issue": "routes/autofill.py:63-66. reported_at is computed in the site or business state's timezone (Sydney), not the user's chosen timezone. SubmitIncident.jsx:90 overwrites the default date and time with it. Owner set to Perth gets a default time of 22:58 while the label [data-testid=incident-time-tz] says AWST (3 hours off). An Essential user with no timezone got 22:57 labelled UTC, and the stored submission.time was 22:57 for an incident at 11:57 UTC. Fix: use the user's timezone when one is set, or stop overriding time in the frontend."},
+      {"endpoint": "GET /api/billing/tiers, POST /api/billing/checkout", "issue": "routes/billing.py:32-45. The legacy BILLING_TIERS table (sole_trader 799, enterprise 3999, enterprise_annual 39990) is still exposed and can still be charged. The Pricing page uses /billing/checkout-industry, so remove or align the legacy table."},
+      {"endpoint": "trial_gate middleware", "issue": "server.py:2863. Uses .replace(tzinfo=timezone.utc) even when trial_ends_at has an offset, which overrides +10:00 and shifts the end by hours. capabilities.account_state only sets UTC when tzinfo is None, so the two can disagree for a few hours around expiry."},
+      {"endpoint": "GET /api/team", "issue": "server.py:794-804. Excludes the account owner (user_id == acct). Settings.jsx:280 then renders the current user as 'Owner'. When an admin views the tab, the real owner is missing and the admin is shown as Owner and also appears in the list."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TrainingChallenges panel", "issue": "TrainingChallenges.jsx:22 renders the fixed z-[60] overlay inside the training banner (HeaderExtras.jsx:92, 'sticky top-14 z-30'), which creates its own stacking context. The top header (z-40) covers the panel's title and the Close button [data-testid=training-challenges-close], which Playwright could not click (header intercepts pointer events). The Get set up checklist and Talk to me button also sit on top of the last tasks. Fix: render the panel with createPortal(..., document.body).", "selector": "[data-testid=training-challenges-close]", "priority": "HIGH"},
+      {"component": "ColumnPicker reset", "issue": "ScreenInsights.jsx:111. 'Back to default columns' calls setCols([]), so the open panel shows an empty list (0 items) instead of the defaults until it is closed and reopened.", "selector": "[data-testid=insights-cols-reset]", "priority": "LOW"},
+      {"component": "Toaster", "issue": "Toasts at top-right offset 76 cover the training banner's 'Back to live' and Challenges buttons, and the 'Add a worker' header action, for 6 seconds (Playwright click on training-exit was intercepted by the toast).", "selector": "[data-sonner-toast]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Incident submit default time vs user timezone", "issue": "The default time comes from /api/autofill in the site's state timezone, but the label uses the user's timezone, so they disagree (see backend minor item).", "affected_selectors": ["[data-testid=incident-time]", "[data-testid=incident-time-tz]"]}
+    ],
+    "design_issues": [
+      {"screen": "Dashboard, Incident register, Settings and Workspace at 1920px", "issues": ["The fixed 'Get set up' checklist (SetupChecklist.jsx:19, right-4 bottom-24 z-30, 288px wide) covers the right edge of page content: register 'Open →' links, the Score Review score and the billing 'TRIAL' badge", "The 'Talk to me' button covers the footer 'Help' link"]},
+      {"screen": "Register filters, System logs, Public incident form", "issues": ["Native browser date inputs show US mm/dd/yyyy on an Australian app. Use the shadcn calendar or an en-AU DD/MM/YYYY input", "The public form's time field is a plain text input"]},
+      {"screen": "In-app EnterpriseUpsellModal", "issues": ["components/EnterpriseUpsellModal.jsx:11,22,33,44,87 still say 'A$3,999/mo + GST' (shown from Settings API, Workers user limit, Reports). Landing.jsx:212 and Enterprise.jsx:47,87,264 also show 3,999, while the billing panel shows Enterprise A$1,199"]},
+      {"screen": "Settings > Billing", "issues": ["'For your 47 workers: Not covered a month' reads awkwardly. The demo owner owner@safetradie.demo now shows 'Essential, Current plan' (credentials file says it has no plan and keeps Enterprise); confirm this is the intended fail-closed default"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter73_batch_fixes.py", "/app/backend/tests/test_iter73_files_leaks.py", "/app/test_reports/pytest/pytest_iter73.xml"],
+  "action_items": [
+    "Add admin and safety_manager to ROLE_TIER in data_isolation.py and default unknown roles to the lowest tier",
+    "Apply visible() and ownership in POST /api/files/attach for the non-copy path; apply incident can_view to GET /api/files for incident records",
+    "Render TrainingChallenges panel via a portal so it sits above the header and checklist and Close works",
+    "Use the user's timezone in /api/autofill reported_at, or stop SubmitIncident from overriding the default time",
+    "Remove A$3,999 from EnterpriseUpsellModal, Landing and Enterprise pages, and remove or align legacy BILLING_TIERS and /billing/checkout",
+    "Make the column-picker reset repopulate the defaults",
+    "Stop the Get set up checklist from covering page content (smaller, collapsible, or reserve right padding)",
+    "trial_gate: only set UTC when tzinfo is None (server.py:2863)",
+    "GET /api/team: include the owner row, and stop rendering the current user as Owner when they are not the owner"
+  ],
+  "critical_code_review_comments": [
+    "data_isolation.role_tier defaults unknown roles to 4 (owner), which fails open",
+    "files_store.attach non-copy path has no visibility check",
+    "public_upload (/api/public/incident-files/{token}) has no rate or count limit per token, so an anonymous user can upload unlimited 15 MB files",
+    "update_team_role returns {updated: true} even when nothing matched; return 404",
+    "invite_team_member uses current_user.user_id as owner_id instead of account_id_for(current_user), so invites sent by an admin are stored under the admin",
+    "tz.js only patches toLocale*; any getHours, date-fns format or toISOString().slice usage still follows the browser timezone",
+    "ColumnPicker toggle writes the defaults to localStorage on first open (setCols persists), so 'default' becomes a saved custom set"
+  ],
+  "updated_files": ["/app/backend/tests/test_iter73_batch_fixes.py", "/app/backend/tests/test_iter73_files_leaks.py"],
+  "success_rate": {"backend": "85% (23/27; failures are real defects: legacy tiers, safety_manager tier, 2 file leaks)", "frontend": "80% (8/10 flows clean; training panel overlay and incident default time defective)"},
+  "seed_data_creation": "None kept. TEST_ users, incidents, files, public incidents, automations and email logs created by the tests were deleted by id. A training risk created in trn_user_65427c7a8cd2 was deleted and its training_done/badges reset to empty (the prior state was 0/6). Some automation_runs rows from the pytest automations remain (no label to delete safely). Incident counters advanced.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: set -a; source backend/.env; source frontend/.env; set +a; python -m pytest backend/tests/test_iter73_batch_fixes.py backend/tests/test_iter73_files_leaks.py -p no:xdist. Owner public token MGvLwfoqtfy9I5ue. Owner tz is Australia/Perth. Owner Team has 14 users plus the owner. Insights panel: if it shows 'Show charts and filters', click [data-testid=insights-toggle], then insights-toggle-rows, then insights-columns. SubmitIncident steps: involved-property, f-description plus f-category (shadcn, choose option nth(1)), next, next, 'No' button, next (time and tz on step 5), next, 'No', confirm-submit-btn. Not tested: the view-only UI for a member in the browser, Team role change through the UI select, mobile viewport, and the worker 'Attach existing file' dialog UI (API tested).",
+  "rca of the issue": "Training panel: the overlay is a descendant of a sticky z-30 banner, so its z-[60] is scoped to that stacking context, below the header (z-40) and the checklist. Incident time: /api/autofill returns reported_at in the site's or business state's timezone and SubmitIncident applies it over nowLocalInput() (user timezone). Safety manager privilege: ROLE_TIER lacks the role keys that the Team tab writes, and the .get default is 4."
+}

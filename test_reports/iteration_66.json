@@ -1,0 +1,74 @@
+{
+  "summary": "Iteration 66: tested the unified account overview, the 9 governance v1 modules, the marketing site copy and new pages, DD/MM/YYYY DateInput, and the smaller fixes from iteration 65. Backend: new pytest file test_iter66_overview_governance.py, 22 of 24 passing, plus iteration 64 and 65 regression (21 of 21 passing). Frontend: Playwright on desktop and mobile for the trades owner, the four other industry demo owners and the worker. Most features work end to end. One CRITICAL defect: owners and safety or site managers cannot create quality NCRs (403), while workers can. Several data accuracy issues on the overview and board pack.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/gov/reg/quality-ncrs", "issue": "Owner, safety manager and site manager get 403 'Your access (Owner or officer) does not allow this: report hazards and incidents.' governance_v1.add_reg calls require_cap(user, 'report'), but in policy.GROUPS only supervisor and worker hold the 'report' cap. Caps are not inherited by tier. A worker can create an NCR (verified, and the CAPA is auto-raised) but the owner cannot. The Quality page is unusable for managers. Fix: accept 'report' OR 'manage_records', or add 'report' to the higher groups.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "PATCH /api/gov/reg/psy-controls/{id}", "issue": "The training-only check runs only on POST. A PATCH with work_design_change='Resilience training course' returns 200 and saves it. Reproduced, and the row now shows in the UI table. upd_reg also lets the body set deleted_at and other unvalidated keys."},
+      {"endpoint": "GET /api/overview/account (documents, inspections)", "issue": "documents counts db.documents, which is empty for this account (0). The document library uses compliance_docs (55 records for the trades owner, 1 or 2 for each industry demo). inspections counts db.inspections; the real collection is safety_inspections. Result: the Documents KPI and the Inspections shortcut show an em rule even though records exist, which goes against the 'real account-wide data' requirement."},
+      {"endpoint": "GET /api/compliance/score", "issue": "The headline score is 2 for the trades owner (0 while one extra credential was expiring). The sub_scores are 85/0/100/96/42, which weight to about 67. The score is 100 minus penalties per open or serious incident, and is not derived from the sub-scores. It also counts db.documents (0, so a 15 point penalty). The overview summary now leads with 'Your compliance score is 2', which reads as broken."},
+      {"endpoint": "GET /api/gov/board-pack", "issue": "The licences count has no deleted_at filter. credentials_total was 13 against 12 live after a soft delete, and the rate was 100% against the overview's 92%, because the two use different definitions. notifiable_events and regulator_interactions also count soft-deleted records."},
+      {"endpoint": "GET /api/licences (server.py ~L374)", "issue": "Off-by-one bug: days=(exp_midnight_utc - now).days gives -1 on the expiry day, so a licence expiring today shows 'EXPIRED, 1 days overdue'. The overview treats the same licence as 'expiring'. Use (exp.date() - now.date()).days. Also '1 days' should be '1 day'."},
+      {"endpoint": "POST /api/gov/packs", "issue": "business_name is read from users.business_name, which is null. The name is stored in company_name ('SafeTradie Demo Co'), so the sealed pack header reads 'Your business'. capabilities.py already falls back to company_name."},
+      {"endpoint": "Enterprise risk", "issue": "No API or UI path sets linked_risk_ids, so every enterprise risk is permanently 'Unsupported'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Quality NCR register", "issue": "Save shows the 403 toast for the owner (backend cap bug above).", "selector": "[data-testid='ncr-save']", "priority": "CRITICAL"},
+      {"component": "Licences table status", "issue": "A licence expiring today shows EXPIRED and '1 days overdue'.", "selector": "tbody tr", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Overview KPI Documents / Inspections shortcut", "issue": "Shows an em rule although compliance_docs has records (wrong collection in the backend).", "affected_selectors": ["[data-testid='kpi-documents']", "[data-testid='shortcut-inspections']"]},
+      {"flow": "Overview summary", "issue": "Reads '...across 7 sites, 1 expiring in the next 30 days...' with the noun 'credential' missing, and retail reads 'You have 1 worker across 0 sites'.", "affected_selectors": ["[data-testid='overview-summary']"]},
+      {"flow": "Toast normaliser (index.js)", "issue": "Only toast.error/success/... are patched. notify() calls the base toast(title, {description}), which is not patched, and description is not normalised. errText() turns a 422 array detail into the generic 'Something went wrong. Try again.' instead of the field messages. No crash was observed, but the text is not readable."},
+      {"flow": "Worker opening /dashboard/governance/board-pack", "issue": "Says 'Board pack is not part of this account' and lists industries. The real reason is the role (roles_min=2), so the message is misleading."}
+    ],
+    "design_issues": [
+      {"screen": "Marketing site", "issues": ["Guide titles on /resources are still Title Case in source (e.g. 'Silica Worker Registration and the Twenty-Eight Day Clock', 'What Section 26A Means for a New South Wales Site From July 2026'), against the site copy audit's sentence case rule.", "Header buttons read 'Log In' and 'Start Free Trial' (title case)."]},
+      {"screen": "App forms", "issues": ["datetime-local native inputs remain (Incidents inc-date, Permits start/end, IncidentDetail notify time, IndustryListTab, DocumentForm tested_at), so these show browser-locale MM/DD in non-AU locales. Only date inputs were migrated."]}
+    ]
+  },
+  "passed_items": [
+    "Overview (trades): overview-trades, date 'Trades and Construction · 07/12/2026', summary, 6 KPIs, 4 charts render (recharts animate in about 1.5s), 4 panels, needs attention, shortcuts. Values match /api/overview/account. No text under 14px.",
+    "Hospitality, transport, healthcare and retail owners render overview-<industry> with industry panels, an em rule for zero values, and empty-state charts.",
+    "Psychosocial: required fields, 14 ratings, duplicate gives 409, a group under 5 responses is suppressed, training-only control rejected on POST with a clear message, consultation DateInput.",
+    "Evidence packs: definitions filtered (trades: builder, insurer, board, regulator), required-field toast, calendar picker works, sections with 'No evidence was found', seal, print button.",
+    "Law changes: 10 for trades, applies_to_you, Mark reviewed logs reviewer and date.",
+    "Board pack shows KPIs.",
+    "Enterprise risk: required fields enforced, Unsupported badge.",
+    "Environment: petrol 100L adds 0.231t to scope 1, diesel and electricity scopes and totals correct, expired condition flagged, waste requires its fields.",
+    "Visitors: contractor redirected to the contractor flow, induction ack required, evacuation list updates, sign out removes the visitor, second sign out returns 404.",
+    "AI log: empty state shown; override with a short reason returns 400.",
+    "All 9 governance modules appear in the sidebar for the owner.",
+    "Marketing: home h1 and new sections (before lunch, what changed with 5 industry links, why not others linking to /compare, pricing A$169/A$199). Pricing publish line, not-paying block, FAQ of 9 including 'How long until we are actually using it?'. All 5 industry pages have changed, checked date, day one, FAQ with 8 questions plus FAQPage JSON-LD (8), and honest section linking /compare. Transport day one links /hva-readiness. Healthcare and retail moment headings are in sentence case. /compare has no table. /live-in-a-day works. /security has all 4 blocks. /hva-readiness has 20 questions, the button stays disabled until all are answered, and 5 component results show Present/Thin/Missing. /llms.txt is served as text/plain. Resources: fines guide removed, 'Checked 7 December 2026' on the cards, HRCW title has no count.",
+    "Smaller fixes verified: lic-exp typed 07/12/2026 stores 2026-12-07 and the table shows DD/MM/YYYY; injury list DD/MM/YYYY; case-date DateInput and calendar; contractor review uses DateInput; 'Choose a contractor' toast with no POST; Settings industry select uses the correct names; PATCH abn '' clears it; verification without prequal returns 400; label-eyebrow, context-line and req-tag are 14px; mobile 390 has no horizontal overflow."
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter66_overview_governance.py", "/app/test_reports/pytest/pytest_iter66.xml"],
+  "action_items": [
+    "CRITICAL: fix the capability check for POST /gov/reg/quality-ncrs so owners and managers can raise NCRs (accept report OR manage_records).",
+    "Re-apply the TRAINING_ONLY validation in upd_reg for psy_controls, and block deleted_at and other system keys in the PATCH body.",
+    "Overview: count documents from compliance_docs (excluding deleted) and inspections from safety_inspections.",
+    "Compliance score: derive the headline from the weighted sub-scores (or remove it from the summary) and count documents from compliance_docs.",
+    "Board pack: add the deleted_at filter to the licences, incidents and regulator_cases counts, and align the credential rate definition with the overview.",
+    "Licences: compute days_until_expiry by calendar date so the expiry day is 0 days left, and pluralise 'day'.",
+    "Evidence pack: fall back to company_name for business_name.",
+    "Summary copy: add 'credentials' to 'N expiring in the next 30 days', and handle 0 sites.",
+    "errText: join FastAPI 422 array msgs; patch the base toast()/description in the normaliser.",
+    "Provide a way to link operational risks to enterprise risks (linked_risk_ids).",
+    "Optional: sentence case for guide titles and the 'Log In'/'Start Free Trial' nav; replace the remaining datetime-local inputs."
+  ],
+  "critical_code_review_comments": [
+    "policy.require_cap has no tier inheritance. Any endpoint gated on 'report' or 'investigate' is blocked for owners and managers. Audit the other uses of require_cap(..., 'report'/'investigate').",
+    "governance_v1.upd_reg runs update_one({'id': rid}) without the account scope (mitigated by the scoped find_one before it), with no field whitelist.",
+    "The overview panels and the inspections and documents counts do not filter deleted_at.",
+    "The 'seed_widget_demo' data described in test_credentials.md (temperature units, drivers, clinicians) is not present for the industry demo accounts, so their overviews are mostly em rules. These accounts are not good demo data for the redesigned dashboards."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter66_overview_governance.py"],
+  "success_rate": {"backend": "92% (22/24 iter66; 21/21 iter64+65 regression)", "frontend": "~90% (NCR create blocked; data accuracy issues on overview KPIs)"},
+  "seed_data_creation": "TEST_ records created in the owner@safetradie.demo account (not deleted, per the no-hard-delete instruction): psy surveys 'TEST_psy_*' and 'TEST_UI psy survey' (with 1 to 2 responses), psy control (later PATCHed to the training text to prove the bypass), enterprise risks TEST_er/TEST_UI erisk, env conditions TEST_cond/TEST_UI expired cond, emissions periods TEST_2026-11 and TEST_UI Dec 2026 (these raise the scope totals), evidence packs TEST_insurer/TEST_UI builder, a visitor TEST_vis/TEST_UI Visitor (signed out), NCR 'TEST_worker ncr' with CAPA capa_f30e8748ba (raises the overview open actions from 5 to 6), contractor 'TEST_Ctr66 Pty Ltd', and law change psy_2025 plus one more marked reviewed. Licence lic_58032ad453 (TEST_UI_LIC66) was soft-deleted via DELETE /api/licences.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest tests/test_iter66_overview_governance.py -p no:xdist. The 2 known failures are test_training_patch_bypass and test_ncr_raises_capa (owner 403), which are real bugs. The sidebar group buttons need get_by_role('button', name=re.compile('^People', re.I)) because the labels are uppercase in CSS only. Recharts need about 3s after load before a screenshot. Industry demo owners have almost no seeded data."
+}

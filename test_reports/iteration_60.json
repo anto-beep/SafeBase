@@ -1,0 +1,65 @@
+{
+  "summary": "Tested D1-D5 industry-specific charts UI per-user + Phase 5 (Saved Views / Scheduled / Run-now / History) backend & UI. 18/19 backend tests pass. All 5 industry sections render correctly for their owner (no leakage). Phase 5 UI flows work end-to-end (save view, create schedule, run-now writes history row). One real bug: DELETE saved-view path mismatch between frontend and backend.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "DELETE /api/analytics/saved-views/{id}",
+        "issue": "Frontend (ReportsPhase5Panel.jsx:60) calls DELETE /api/analytics/saved-views/{id} which returns 404. The only registered DELETE for saved views is at the legacy path /api/reports/saved-views/{id} (reports_phase5.py:51). User clicking the trash icon on a saved view will silently fail / leave a stale list. Fix: re-mount the DELETE under /analytics/saved-views/{view_id} or change the frontend call to /reports/saved-views/{id}.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "POST /api/analytics/scheduled-reports/{id}/run-now",
+        "issue": "Email send returns email_status: 'failed:403' because the configured SMTP/sendgrid provider rejects the request. The history row is still written, so UX is OK, but the toast 'Sent · failed:403' is shown to the user as if it were a success. Consider mapping failed:* to a warning toast or hiding the email status string from non-admins."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ReportsPhase5Panel saved-view delete button",
+        "issue": "Trash icon click on a saved view calls a 404 endpoint (see backend critical issue). Tested indirectly via curl/pytest; UI click was not exercised but will fail.",
+        "selector": "button[aria-label='Delete'] inside [data-testid='reports-phase5-panel'] saved-views tab",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Reports page (all industries)",
+        "issues": [
+          "Recharts emits noisy console warnings 'The width(-1) and height(-1) of chart should be greater than 0' on first paint — likely from ResponsiveContainer rendering before layout settles. Non-blocking but spams the console."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter60_d2_d5_phase5.py",
+    "/app/test_reports/pytest/iter60.xml"
+  ],
+  "action_items": [
+    "Fix DELETE /api/analytics/saved-views/{view_id}: add the route under /analytics/* (or move the existing /reports/saved-views/{id} DELETE handler) so it matches the frontend call. This is the only blocking issue from this iteration.",
+    "(Optional) Improve run-now toast: when email_status starts with 'failed:', show a warning toast 'Report generated · email failed' instead of 'Sent · failed:403'.",
+    "(Optional) Guard ResponsiveContainer in industry charts (e.g., wrap in a parent with min-h-[260px]) to silence Recharts width/height warnings."
+  ],
+  "critical_code_review_comments": [
+    "Path-namespace inconsistency in reports_phase5.py: 8 endpoints live under /analytics/* but one DELETE is under /reports/* — exactly the one called by the new Phase 5 UI. Recommend consolidating all Phase 5 endpoints under /api/analytics/* for consistency.",
+    "Reports.jsx grew to 452 lines and now conditionally mounts 5 industry sections + 4 universal sections. Consider extracting the section-mount switch into a small <IndustrySections industry={kpi.industry} /> component to keep Reports.jsx focused on layout.",
+    "Industry chart components silently return null when industry !== prop. This is fine but means the section header (e.g., 'SECTION D2 · HOSPITALITY') only shows because each component renders its own wrapper. Verified no leakage across the 5 demo accounts.",
+    "Frontend run-now toast displays raw backend email_status string ('failed:403') which is implementation-detail leakage to the end user. Map to user-friendly text."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter60_d2_d5_phase5.py (new)"
+  ],
+  "success_rate": {
+    "backend": "94.7% (18/19 — single failure is the real DELETE path bug)",
+    "frontend": "100% (all 22 industry testids found across 5 demo users; Phase 5 save/schedule/run-now/history all observed)"
+  },
+  "test_credentials": "trades.demo@safebase.com.au, hospitality.demo@safebase.com.au, transport.demo@safebase.com.au, healthcare.demo@safebase.com.au, retail.demo@safebase.com.au — all with Demo@1234 (per /app/memory/test_credentials.md).",
+  "seed_data_creation": "Created (and left in DB) TEST_iter60_view saved view, TEST_iter60_uiview saved view, TEST_iter60_uischedule scheduled report, and a TEST_iter60_schedule entry from the pytest run. Schedules were deleted at the end of the pytest fixture; saved views remain because the DELETE path is broken — see critical issue.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend tests live at /app/backend/tests/test_iter60_d2_d5_phase5.py and parametrise over the 16 D2-D5 charts with the correct backend chart-param names (temp_monitoring, fss_coverage, ..., age_restricted_sales). If main agent fixes the saved-view DELETE path, re-run that single test to confirm 19/19. The Phase 5 UI is wired correctly and uses sonner toasts — the create/run-now flows have been visually confirmed.",
+  "rca of the issue": "DELETE saved-view returns 404 from the UI because /app/backend/routes/reports_phase5.py registers the route at @api_router.delete('/reports/saved-views/{view_id}') (line 51) while the frontend ReportsPhase5Panel.jsx:60 calls api.delete(`/analytics/saved-views/${id}`). The two namespaces don't match. Reproduction: log in as any demo owner → /dashboard/reports → Saved views tab → create a view → click the trash icon → DevTools Network shows 404 on /api/analytics/saved-views/{id}. Mitigation: change the backend decorator to '/analytics/saved-views/{view_id}' (preferred since 8/9 Phase 5 routes are already under /analytics) OR change the frontend URL to '/reports/saved-views/{id}'."
+}

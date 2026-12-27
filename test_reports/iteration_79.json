@@ -1,0 +1,68 @@
+{
+  "summary": "Iter79 tested the SWMS blank-draft and site picker work, generic Radix draft restore, Environment 'Other' activity, the record dialog, worker visitor delete, the Visitors month chart, the Document Library table and SiteInput refresh. Backend: 14 of 14 pytest pass. Frontend: about 90% of the requested flows pass. Two partial results. (1) After a SWMS draft is saved, Next no longer checks that the site came from a site pick or a Google suggestion. (2) Radix selects without a data-testid, such as CAPA Priority, are not restored from drafts. Some minor display issues are listed below.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/swms", "issue": "SwmsCreate has no site_id or site_source field, so Pydantic drops them on create. Only PATCH keeps them. When a draft is reopened, a valid site pick shows the red 'Pick an address...' hint."},
+      {"endpoint": "GET /api/explore/{key}/{rid}", "issue": "Raw ids such as deleted_by, restored_by, created_by_id and id are returned as fields. The UI then title-cases them, e.g. 'User 65427c7a8cd2' and 'Vis 939f51aa44'. deleted_by still shows after a restore."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SwmsGenerator stepMissing (line 208)", "issue": "The site-pick check has '&& !form.swms_id'. After Save Draft gives the form a swms_id, typing a free-text address without picking a Google suggestion still shows the red hint, but Next does not block on it. Confirmed: the Next toast left out 'Site location picked from your sites or a Google address'. On a new, unsaved SWMS it is blocked correctly. Suggested fix: block whenever site_location is set and site_source is empty. Keep saved records valid by persisting site_source.", "selector": "[data-testid='swms-next']", "priority": "MEDIUM"},
+      {"component": "DraftGuard combosOf", "issue": "Only button[role=combobox] elements with a data-testid are captured. In the CAPA create dialog, Priority has no data-testid. It was set to High, saved and restored, and came back as Medium. Action Type (with a testid) restored correctly. Other Radix selects without a testid will behave the same way.", "selector": "[data-testid='capa-create-modal'] button[role=combobox]:nth(1)", "priority": "MEDIUM"},
+      {"component": "SwmsGenerator URL", "issue": "After the first Save Draft the heading reads 'Edit SWMS-…' but the URL stays /dashboard/swms/new. Reloading starts a blank new SWMS.", "selector": "h1", "priority": "LOW"},
+      {"component": "Visitors evacuation list", "issue": "After a record is deleted from Filter and Find Records, the evacuation list still shows the visitor until the page is reloaded. GovernancePage useGet does not listen for sb:records-changed. The backend filters the visitor correctly.", "selector": "[data-testid='vis-evac']", "priority": "LOW"},
+      {"component": "RecordDialog show()", "issue": "The /^[a-z][a-z0-9_]*$/ rule title-cases ids (vis_… becomes 'Vis …', user_… becomes 'User …'). The DialogTitle also title-cases user text (e.g. 'TEST_NCR other' becomes 'Other').", "selector": "[data-testid='record-dialog-fields']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Save Draft and Leave on SWMS", "issue": "Works: one POST /api/swms with status 200, then it navigates. Two toasts appear: 'Draft saved, SWMS-…' and the generic 'You can pick it up from My Inbox…'. The second one is misleading, because SWMS drafts appear in the SWMS list.", "affected_selectors": ["[data-testid='unsaved-save-draft']"]},
+      {"flow": "CAPA register table (outside this request)", "issue": "CAPA rows created from NCRs show a blank Description and Type: those records have a title but no description or action_type. Priority shows raw 'medium'.", "affected_selectors": ["[data-testid='capa-table']"]}
+    ],
+    "design_issues": [
+      {"screen": "SWMS wizard", "issues": ["The error toast (bottom centre) covers the step-nav Save Draft and Next buttons. The fixed app-footer also blocks the bottom buttons until the page is scrolled, so a real click on swms-save-draft-step failed in Playwright."]},
+      {"screen": "Visitors form", "issues": ["Purpose shows a 'Required' tag, but the backend does not require it."]},
+      {"screen": "Document Library", "issues": ["The 'By Status' chart is empty (no slices). The Recently Generated rows show '-' for Site and Prepared By on the seeded HACCP docs (no data)."]}
+    ]
+  },
+  "passed": [
+    "Blank SWMS Save Draft: POST /api/swms returns 200 with status draft, toast 'Draft saved, SWMS-…'",
+    "Next is blocked with a required-fields toast",
+    "send-sign-links and status=awaiting_signatures return 400 when core fields are blank; draft status is allowed; awaiting is allowed once core fields are filled",
+    "swms-site-pick lists sites; picking one fills the location and state; swms-site-chosen shows it",
+    "A typed address shows the red hint and blocks Next on a new SWMS",
+    "Picking a Google suggestion fills the address and state",
+    "swms-crumb-documents points to /dashboard/document-library (the unsaved prompt appears first)",
+    "swms-save is filled brand rgb(67,56,202) with white text",
+    "Visitors: Other + 'Courier' draft is restored correctly",
+    "CAPA Action Type restored correctly",
+    "Environment: Other + text shows env-scope and a required Emission factor; no factor returns 400; factor + scope 2 returns 200, row added, scope total updated; scope 3 returns 400",
+    "Record dialog shows Open and Medium title-cased",
+    "Worker signs in a visitor, then deletes it from the Filter and Find dialog (200). Worker deleting the owner's visitor returns 403",
+    "Visitors by_month gives 2026-12, not 'Not set'",
+    "recent-docs-table has the 9 listed columns, DD/MM/YYYY dates, and a row click opens /dashboard/document-library/doc/{id}",
+    "SiteInput datalist shows a newly created site and hides it after archive; the SWMS picker reads the same /sites"
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter79_swms_draft_env_visitors.py"],
+  "action_items": [
+    "SwmsGenerator line 208: drop the '!form.swms_id' exemption (or persist site_source/site_id in SwmsCreate) so a typed, unpicked address blocks Next on saved drafts too",
+    "Add site_id and site_source as Optional fields to SwmsCreate so a picked site survives the first POST",
+    "DraftGuard: capture Radix combos without data-testid (e.g. key by label or index), or add data-testid to CAPA Priority and the other untagged SelectTriggers",
+    "RecordDialog: don't title-case id-like values (/_[0-9a-f]{6,}$/); hide *_by ids or resolve them to names; skip deleted_by after a restore",
+    "Visitors page: reload useGet('/gov/visitors') on sb:records-changed",
+    "Update the SWMS URL to /dashboard/swms/{id}/edit after the first draft save",
+    "Avoid the duplicate generic toast after an own-button Save Draft and Leave"
+  ],
+  "critical_code_review_comments": [
+    "SwmsGenerator.jsx is 846 lines; split the step components into their own files",
+    "PATCH /api/swms/{id} accepts a raw dict with no validation. A client can PATCH status='awaiting_signatures' directly and skip the core-field gate in /status. Strip 'status' and 'workflow_state' in update_swms",
+    "data_tools._record's 'mine' check compares user_id with created_by. In governance records created_by is a name, which is harmless but misleading"
+  ],
+  "updated_files": ["/app/backend/tests/test_iter79_swms_draft_env_visitors.py"],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "~90% (2 partial failures: SWMS site gate after save, untagged combo restore)"},
+  "seed_data_creation": "None. All test records (SWMS drafts SWMS-2026-0029/0030 plus pytest SWMS, TEST_ emissions, TEST_ visitors, site_d2e9601191, drafts drf_e4d2be4c3e/drf_c2c204d089) were deleted by id after the tests. Older TEST_Site_* sites from previous iterations remain.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Worker account worker@safetradie.demo is a team member of the owner. Saving a site through the UI needs many fields (contact, principal contractor, start date, HRCW, assembly point, first aid); creating it via the API is easier. Sites 'delete' is an archive (DELETE /api/sites/{id}). The Filter and Find button has no testid; use get_by_role('button', name='Filter and Find Records'). The Google Places key works (pac-item suggestions appear).",
+  "rca of the issue": "SWMS site gate: the stepMissing condition exempts any form with swms_id, so after the first Save Draft a typed address passes the gate. Combo restore: combosOf filters to [data-testid], so untagged SelectTriggers are never serialised."
+}

@@ -1,0 +1,99 @@
+{
+  "instructions_to_main_agent": "Implement ONE unified, premium, structured Owner Overview Dashboard component used by all 5 industries (Trades, Hospitality, Transport and Logistics, Healthcare and Aged Care, Retail). It is fed by GET /api/overview/account and replaces the fragmented industry owner dashboards with a cohesive, readable, EcoPortal-style interface.",
+  "user_constraints_adherence": {
+    "background_rule": "No gray background. Use crisp pure canvas (#ffffff) with pure white (#ffffff) card surfaces and subtle borders (#e8eef4 / border-border).",
+    "contrast_rules": "No unreadable gold/yellow text, no black-on-dark, no weak gray-on-white. Text hierarchy uses primary ink #16202b, secondary #2c3748, muted #3d4a5d (APCA & AAA compliant). Dark badges/accents always have #ffffff text.",
+    "typography_rules": "No tiny fonts (<14px floor). Display: Bricolage Grotesque, UI: Atkinson Hyperlegible Next, Data/Numbers: IBM Plex Mono. Sentence case everywhere.",
+    "empty_state_rule": "Empty or missing data renders an em rule '—' (never 0 or fabricated numbers).",
+    "date_format": "Always use Australian format DD/MM/YYYY (e.g. 14/12/2026).",
+    "chart_color_rule": "Chart series must NOT use the brand color (#4338ca). Use dedicated 6-color accessible palette."
+  },
+  "layout_hierarchy": {
+    "page_container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 bg-white min-h-screen text-ink",
+    "header_block": "flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border-subtle",
+    "safebase_summary_card": "p-5 sm:p-6 rounded-lg bg-surface border-2 border-border-subtle shadow-xs",
+    "kpi_grid": "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4",
+    "main_charts_row": "grid grid-cols-1 lg:grid-cols-12 gap-6",
+    "incident_chart_card": "lg:col-span-7 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs flex flex-col justify-between",
+    "credential_donut_card": "lg:col-span-5 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs flex flex-col justify-between",
+    "secondary_analytics_row": "grid grid-cols-1 lg:grid-cols-12 gap-6",
+    "actions_priority_card": "lg:col-span-6 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs",
+    "risk_level_card": "lg:col-span-6 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs",
+    "industry_panels_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
+    "operations_attention_row": "grid grid-cols-1 lg:grid-cols-12 gap-6",
+    "needs_attention_card": "lg:col-span-8 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs",
+    "quick_actions_card": "lg:col-span-4 p-6 rounded-lg bg-surface border border-border-subtle shadow-xs"
+  },
+  "tailwind_recipes": {
+    "section_heading_h2": "font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink",
+    "section_subheading": "text-sm sm:text-base font-normal text-ink-secondary mt-1",
+    "card_title_h3": "font-display text-xl sm:text-2xl font-semibold text-ink flex items-center justify-between",
+    "card_base": "bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 transition-all duration-150 hover:border-border-strong hover:shadow-sm",
+    "kpi_tile": "bg-surface border border-border-subtle rounded-lg p-4 sm:p-5 flex flex-col justify-between hover:border-border-strong hover:shadow-xs transition-colors",
+    "kpi_label": "text-sm font-medium text-ink-secondary tracking-normal",
+    "kpi_value": "font-mono font-semibold text-3xl sm:text-4xl text-ink mt-2 leading-none",
+    "kpi_context": "text-xs font-medium text-ink-muted mt-2",
+    "summary_callout": "text-base sm:text-lg text-ink leading-relaxed font-normal",
+    "button_uniform_medium": "h-11 px-5 py-2.5 rounded-md font-sans text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+    "primary_button": "h-11 px-5 py-2.5 rounded-md bg-brand text-white hover:bg-brand-hover inline-flex items-center justify-center gap-2 font-medium shadow-xs",
+    "secondary_button": "h-11 px-5 py-2.5 rounded-md bg-white border border-border-strong text-ink hover:bg-surface-hover inline-flex items-center justify-center gap-2 font-medium",
+    "badge_critical": "inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-danger text-white",
+    "badge_warning": "inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-warning text-white",
+    "badge_success": "inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-success text-white",
+    "badge_neutral": "inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-semibold bg-surface-sunken text-ink border border-border-subtle"
+  },
+  "chart_series_palette": {
+    "description": "6 high-contrast, APCA/WCAG compliant colors on white surfaces. Specifically excludes the brand color #4338ca.",
+    "colors": [
+      { "token": "series_1", "hex": "#0284c7", "name": "Sky Blue", "role": "Incidents / Trendline / Primary data" },
+      { "token": "series_2", "hex": "#059669", "name": "Emerald Green", "role": "Current credentials / Low risk / Safe" },
+      { "token": "series_3", "hex": "#d97706", "name": "Warm Ochre Amber", "role": "Expiring / Medium priority / Warning" },
+      { "token": "series_4", "hex": "#dc2626", "name": "Crimson Red", "role": "Expired / Critical priority / Urgent" },
+      { "token": "series_5", "hex": "#7c3aed", "name": "Deep Violet", "role": "Inspections / High priority" },
+      { "token": "series_6", "hex": "#0d9488", "name": "Teal", "role": "Documents / Actions / Auxiliary" }
+    ],
+    "chart_sizing": {
+      "trend_area_height": "h-[280px] sm:h-[320px] w-full",
+      "donut_height": "h-[260px] sm:h-[280px] w-full",
+      "bar_chart_height": "h-[220px] sm:h-[260px] w-full"
+    }
+  },
+  "industry_accents": {
+    "trades": { "hex": "#c2410c", "name": "Burnt Orange", "label": "Trades & Construction" },
+    "hospitality": { "hex": "#be185d", "name": "Deep Rose", "label": "Hospitality & Food" },
+    "transport": { "hex": "#0369a1", "name": "Maritime Blue", "label": "Transport & Logistics" },
+    "healthcare": { "hex": "#047857", "name": "Forest Green", "label": "Healthcare & Aged Care" },
+    "retail": { "hex": "#3f6212", "name": "Olive Green", "label": "Retail & Consumer" }
+  },
+  "empty_state_guidelines": {
+    "symbol": "—",
+    "description": "Never render 0% or 0 when data is unmeasured, pending, or null. Always display the em rule '—' in font-mono font-semibold.",
+    "container_treatment": "py-10 text-center flex flex-col items-center justify-center text-ink-secondary bg-surface-sunken/40 rounded-md border border-dashed border-border-subtle"
+  },
+  "testing_attributes": {
+    "mandatory_data_testids": [
+      "dashboard-overview",
+      "dashboard-greeting",
+      "dashboard-date",
+      "safebase-summary-text",
+      "kpi-sites",
+      "kpi-workers",
+      "kpi-credentials-current",
+      "kpi-incidents-total",
+      "kpi-actions-open",
+      "kpi-risks-total",
+      "incident-trend-chart",
+      "credential-donut-chart",
+      "actions-priority-chart",
+      "risk-level-chart",
+      "industry-panel-0",
+      "industry-panel-1",
+      "industry-panel-2",
+      "industry-panel-3",
+      "needs-attention-list",
+      "quick-action-primary",
+      "quick-action-incident",
+      "quick-action-risk"
+    ]
+  }
+}

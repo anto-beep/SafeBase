@@ -1,0 +1,20 @@
+# SafeBase
+
+> Australian WHS and compliance software that arrives configured for your industry. Every regulatory claim on these pages carries the date it was last checked.
+
+## Industries
+- [Trades and Construction](/industries/trades): SWMS, tickets, subcontractors, silica and the 2026 changes for builders and trade contractors.
+- [Hospitality](/industries/hospitality): Standard 3.2.2A, temperature records, food safety supervisor cover, allergens and the council pack.
+- [Transport and Logistics](/industries/transport): the HVA scheme from 1 August 2026, the Safety Management System Standard 2026, PSOE and chain of responsibility.
+- [Healthcare and Aged Care](/industries/healthcare): the Aged Care Act 2024, registration categories, reporting clocks from awareness time, Support at Home.
+- [Retail](/industries/retail): customer aggression as a psychosocial hazard, lone worker check-ins, casual induction and customer incidents.
+
+## Buying
+- [Pricing](/pricing): published prices for every industry, with the arithmetic shown.
+- [How SafeBase compares](/compare): an honest comparison, including where competitors are better.
+- [What the first hour looks like](/live-in-a-day): a timed walkthrough from signup to the first generated document.
+- [HVA readiness check](/hva-readiness): a free self-assessment against the five components of the Safety Management System Standard 2026.
+- [Security and data](/security): where records live, who can reach them, and what we have not got yet.
+
+## Guides
+- [Resources](/resources): dated guides per industry, written against the regulators' own material.

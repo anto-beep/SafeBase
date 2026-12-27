@@ -1,0 +1,55 @@
+{
+  "summary": "Tested the launch spec prompts 01-10 (partial) end to end. Backend: 15/15 contract tests pass (async AI docs 202 contract, 409 on fresh retry, failed-retry reuses the same doc_id, cross-account job 404, capabilities 7-group nav for all 5 demo accounts, trades has no Food safety, healthcare has no SWMS doc type, search Actions 'Generate SWMS', worker search scoped to the account, industry-change diff, webhooks opt-in toggle, view-only 402 lock with the exact sentence (trial restored to 2027-12-31), worker archive/include_archived/restore, unauthenticated pricing quote, no 'please retry' bodies). Frontend: marketing home, all 5 industry pages, pricing (86 beds = A$1,547 arithmetic and quote panel), 5-step signup (healthcare asks service type first, lands on /dashboard?welcome=1 with no blocking overlay), app shell (grouped sidebar, collapse persists across reload, industry badge diff dialog, Ctrl+K palette, trial chip, notifications 3 groups, profile menu with Sign out last, capability gate on /dashboard/food-safety, footer, registers, capabilities) and the AI docs progress panel (shows in 0.06s) all work. Found 1 HIGH data bug (Workers list hides legacy workers), 1 HIGH reliability issue (SWMS generation keeps timing out), a contrast regression from the codemod spread across about 40 elements, and the industry change dialog overflowing the viewport (I fixed that one).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/workers", "issue": "The legacy fallback only runs when the account-scoped query returns nothing. trades.demo has 4 seeded workers with no account_id (Jack Mitchell, Anna Liu, Chris Murphy, Dave Pham) plus 2 account-stamped TEST workers, so the list shows only the 2 TEST workers. The overview says 'Crew 6' and credentials show Jack Mitchell, but the Workers page has 2. Fix: query {$or:[{account_id: acct},{account_id:{$exists:false}, user_id: uid}]} like _scope() in routes/capabilities.py does (server.py ~line 292), or backfill account_id on legacy workers.", "priority": "HIGH"},
+      {"endpoint": "POST /api/ai-docs/trades/swms/generate (background _run_generation)", "issue": "SWMS generation keeps timing out. aidoc_7b49ebd31b failed after 2 x 240s, and aidoc_28ae077058 timed out at 420s on attempt 1 (backend.err.log 17:03:19). Other types finish: haccp_plan 117s, manual_handling_ra 208s, working_alone_ra 236s. The async contract is fine, but the main trades document is unreliable. Consider streaming, a shorter or sectioned SWMS prompt, or a lower max_tokens.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "ai_docs_module._resume_interrupted_jobs", "issue": "Each backend hot reload restarts the 2-attempt loop, so generation_attempts keeps going up (seen 4 and 6). On a restart the old daemon thread that called the provider is abandoned. Reset or cap attempts on resume."},
+      {"endpoint": "trial_gate middleware (server.py ~2700)", "issue": "datetime.fromisoformat(...).replace(tzinfo=timezone.utc) overwrites any non-UTC offset instead of converting it. account_state() in capabilities.py does this correctly. The two copies should share one helper."},
+      {"endpoint": "POST /api/pricing/quotes", "issue": "The quote result saves twice (q_07fcad2f34 and q_2f0119bf6c, 3ms apart). The save is fired from a ref callback in QuotePanel.jsx line 39, and the a.saved guard is async state. Move it to a useEffect or a useRef flag."},
+      {"endpoint": "GET /api/licences", "issue": "Still scoped by user_id only, not account_id (existed before this run). Team members in the same account will not see credentials."},
+      {"endpoint": "Notifications and overview alert data", "issue": "Backend-generated strings still contain em dashes, e.g. 'Incident closed — INC-2026-0001' and 'Incident open >7 days — inc_60220d67' with raw ids. These show in the notifications panel and the overview AI flagged list."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "IndustryChangeDialog", "issue": "The dialog was taller than a 1080px viewport and had no internal scroll, so 'Keep Trades and construction' (cancel) and Confirm could not be reached. FIXED by adding max-h-[90vh] overflow-y-auto to DialogContent, then verified that cancel closes it and the industry stays trades.", "selector": "[data-testid='industry-change-dialog']", "priority": "HIGH (fixed)"},
+      {"component": "Codemod contrast regression", "issue": "About 30 elements use 'bg-brand text-warning' (amber text on indigo) and about 9 use 'text-ink' (dark text) on an inline-coloured background. Seen live: 'Email reminder' buttons on the trades overview credential tiles (IndustryAlertTile.jsx:426,482), worker avatars on /dashboard/workers (Workers.jsx:187), and the 'Log reading' button on /dashboard/food-safety (FoodSafetyPage.jsx:108,169). Also in Dashboard.jsx:57, Incidents.jsx:26, CompetencyMatrix.jsx:142, ChatWidget.jsx, WorkerDashboard, SupervisorDashboard, RetailOwnerDashboard, TransportOwnerDashboard, InductionsLoneWorkerPage, IndustryListTab. Run: grep -rn 'bg-brand text-warning' src; grep -rn 'text-ink\" style={{ background' src", "selector": "[data-testid^='trades-remind-'], [data-testid='hosp-temp-submit']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Signup finish", "issue": "Signup.jsx line 75 starts an AI generation for every new account without asking. This costs credits on every signup, and for trades it is the SWMS type that keeps timing out. Also, line 78 renders e.response.data.detail directly. For a 422 that is an array of objects, which would crash React.", "affected_selectors": ["[data-testid='signup-next']"]}
+    ],
+    "design_issues": [
+      {"screen": "In-app industry pages and dashboards", "issues": ["Industry-specific colours are still used inside the app: TEAL in FoodSafetyPage, MAGENTA/PURPLE in InductionsLoneWorkerPage, PINK in RetailOwnerDashboard, ORANGE in TransportOwnerDashboard, and a teal/blue 'Track AHPRA registrations' CTA plus teal borders on the healthcare overview. This conflicts with the user's request for no industry colours.", "A brand-new healthcare account with no data shows 'WHS and care quality score 74/100' (WHS 75, Care 70, Credentials 78). These are invented numbers for an empty account."]},
+      {"screen": "Marketing home and industry pages", "issues": ["The hero fade-in is slow. At about 1s the h1, copy and CTAs are still faded (industry pages too), so first paint looks washed out.", "In the hero, the 'Assignment stopped' card overlaps and cuts off the 'Bayside Plumbing' row of the card behind it.", "In the 3-column example cards, 'Reportable incident · SIRS priority 1' wraps and squeezes the 'Example record' badge onto 2 lines.", "The same SIRS example card appears twice on the home page.", "Healthcare 'What it covers' titles are sentence fragments: 'Restrictive practices' + 'with authorisation status...', and 'Complaints, training and quality indicators,' ends with a comma."]},
+      {"screen": "App shell", "issues": ["The floating 'Accessibility' pill and 'Talk to me' widget sit on top of the app footer row; the footer 'Help' link is hidden under Talk to me.", "The 'Get set up' checklist floats over content on every page.", "Risk register uses '—' as an empty placeholder and 'View →'. The AI docs breadcrumb shows the raw slug 'AI Documents · trades'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter61_launch_spec.py", "/app/test_reports/pytest/pytest_iter61.xml"],
+  "action_items": [
+    "Fix GET /api/workers so legacy workers without account_id are included alongside account-stamped ones (or backfill account_id)",
+    "Make SWMS generation finish inside the timeout (it timed out at 240s twice and at 420s)",
+    "Replace 'bg-brand text-warning' with 'bg-brand text-ink-inverse' and fix 'text-ink' on coloured inline backgrounds across the listed files",
+    "Remove the remaining industry accent colours (TEAL/PINK/MAGENTA/ORANGE/healthcare blue) from the in-app industry pages and dashboards",
+    "Stop the duplicate pricing quote save in QuotePanel.jsx",
+    "Do not show invented compliance scores on empty accounts",
+    "Remove em dashes from backend-generated notification and alert strings",
+    "Reconsider the automatic AI generation at signup, and guard the error rendering against array details"
+  ],
+  "critical_code_review_comments": [
+    "server.py list_workers: the all-or-nothing legacy fallback hides data (see the backend critical issue)",
+    "ai_docs_module._call_provider: asyncio.wait_for on a daemon thread leaves the provider call running after the timeout. Threads can pile up under load, though the semaphore is released.",
+    "trial_gate and account_state each parse dates their own way; they should share one helper",
+    "QuotePanel saves from a ref callback (side effect during commit), so it fires twice",
+    "Signup.jsx setErr(detail) can be an object or array, which React cannot render"
+  ],
+  "updated_files": ["/app/frontend/src/components/shell/IndustryChangeDialog.jsx", "/app/backend/tests/test_iter61_launch_spec.py"],
+  "success_rate": {"backend": "100% (15/15 contract tests); 2 issues found outside the requested contract", "frontend": "about 90% of requested flows pass; dialog overflow fixed; contrast regression open"},
+  "seed_data_creation": "Temporary only: a TEST_ signup user (test.signup.33966@example.com, healthcare), 1 fake failed hospitality doc (aidoc_test689bef), and trades docs aidoc_28ae077058 and aidoc_504bea836c. All deleted by id afterwards. The demo trial_ends_at was restored to 2027-12-31T00:00:00+00:00. The archive test worker was hard-deleted by id. The webhooks opt-in was toggled back off.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "AI generation tests are gated behind RUN_AI_GEN=1 to save credits. Run with: REACT_APP_BACKEND_URL=... python -m pytest tests/test_iter61_launch_spec.py -p no:xdist. Editing files under /app/backend (including tests/) hot-reloads uvicorn and re-spawns any 'generating' AI jobs. After the Workers fix, trades.demo /dashboard/workers should show 6 workers. Login token key is localStorage 'st_token'. Prompts 11-17 are not implemented and were not tested.",
+  "rca of the issue": "Workers: list_workers in server.py runs find({account_id}) first and falls back to find({user_id}) only when that returns nothing. Seeded demo workers predate account stamping. As soon as any worker is created through the new stamp_account path, the fallback stops running and the legacy rows disappear. Contrast: the global token codemod mapped the old neon accent text colour (used on black) to text-warning and kept bg-black as bg-brand, which gives amber text on indigo."
+}

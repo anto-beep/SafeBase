@@ -1,0 +1,50 @@
+{
+  "summary": "Iter82 tested backend and frontend for all 10 requested items. Backend: 13 pytest cases, 12 pass. The 1 failure: the pack email link is relative when the request has no Origin header. Frontend: all flows work end to end. Dashboard KPI, AI summary and Score Review all show 31 open incidents, matching /api/overview/account. Risk matrix edit/save persists and RiskForm shows the custom labels; 4 labels gives a toast error. Checklist templates: saving with no regulation shows an error, regulation tags plus Other work, and a run creates a Failed 50% inspection row. HVA map (transport demo): 5 outcomes with PSOE chips; Confirm Suitable -> note -> save shows the Suitable chip. Consultation: sidebar link, make record, sign-off without fields shows an error, fill and sign locks the fieldset, and an inspector pack shows 'Consultation records 1 records included'. Evidence packs: 'Sent to (Email)' has no Required tag; email returns the link; public PDF is 200 application/pdf; invalid or expired token gives 404. DocumentForm: amending an issued doc opens the in-app ask dialog (OK disabled while empty), restore uses the ask dialog, and no native browser dialogs fired. One CRITICAL crash found and fixed in Assets: 'Next service date' crashed the page with 'value.slice is not a function'. After the fix the asset flow works: add -> major defect -> DO NOT OPERATE -> all-pass pre-start blocked (409 toast) -> Clear Tag -> In Service.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/gov/packs/{id}/email", "issue": "The link is built from the client's Origin header. With no Origin (API clients, server-side calls) the emailed link is relative ('/api/public/packs/<tok>/pdf') and will not work in the email. The Origin header is also client-controlled, so a caller can make the emailed link point to any domain (phishing risk). Build the link from a server env var such as APP_PUBLIC_URL/REACT_APP_BACKEND_URL, not from request headers."},
+      {"endpoint": "risk_module._validate / _risk_level", "issue": "Rating bands live in a module-level dict (_bands['v']) that _validate overwrites on every request. With many accounts making requests at once, one account's custom bands can set another account's risk levels. Pass the bands through to _compute_levels for each request."},
+      {"endpoint": "GET /api/consultations/sources", "issue": "Toolbox talk sources all show '0 attendees' even when attendance exists (seen in the UI). _names() probably does not read the toolbox talk attendee shape. Not confirmed."},
+      {"endpoint": "Assets / Consultations", "issue": "There is no DELETE/archive endpoint for assets or consultation records, so test or mistaken records cannot be removed from the UI."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Assets.jsx Add Asset form", "issue": "FIXED by testing agent. DateInput emits {target:{value}}, but Assets passed onChange={(v)=>...} and testId=. next_service_date became an object and the page crashed with 'value.slice is not a function'. Changed to onChange={(e)=>setF({...f,next_service_date:e.target.value})} data-testid=\"asset-service\".", "selector": "[data-testid='asset-service']", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "Evidence pack email (Resend rejects the recipient)", "issue": "The toast says 'Link created but the email did not send ... Copy the link below', but the link is never shown on the page. It is only silently copied to the clipboard. The raw Resend error text is also shown to the user. Show the link with a Copy button, and show a plain error message.", "affected_selectors": ["pack-email-send"]}
+    ],
+    "design_issues": [
+      {"screen": "Checklist templates / OtherSelect", "issues": ["titleCase turns regulation tags into 'WHS Reg R 34-38, Managing Risks'. Legal citations should stay 'WHS Reg r 34-38'. Skip titleCase for regulation_tags."]},
+      {"screen": "Inspections table", "issues": ["Rows saved from a checklist template show 'Conducted By' as '—'. Send current user name as conducted_by. There is no fail-count column (only score % and status)."]},
+      {"screen": "Assets defect form / Evidence pack form", "issues": ["Native <select> is used for defect-severity and pack-type, while the rest of the app uses the shadcn Select/OtherSelect."]},
+      {"screen": "Consultation sources", "issues": ["Meeting titles show as 'Hs Committee' (should be 'HS Committee')."]},
+      {"screen": "Checklist templates", "issues": ["Saved templates have no delete/archive button in the UI, although the API supports it."]},
+      {"screen": "Risk Matrix settings", "issues": ["A global 'Save Draft' button is injected next to 'Save Risk Matrix', which is confusing. Add data-no-draft to the section."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter82_matrix_assets_hva_consult.py", "/app/test_reports/pytest/pytest_iter82.xml"],
+  "action_items": [
+    "Build the evidence pack share link from a server-side env var, not from the request Origin header (relative link when Origin is missing, and a link-injection risk).",
+    "Remove the module-level _bands state in risk_module.py and pass the account's bands to each level calculation.",
+    "Show the share link in the UI when the email fails, and tidy the raw Resend error.",
+    "Review the Assets DateInput fix applied by the testing agent. Grep for other DateInput usages with onChange={(v)=>...} or testId=.",
+    "Optional: toolbox attendee count, regulation tag casing, conducted_by on template inspections, native selects, template delete button, asset/consultation archive."
+  ],
+  "critical_code_review_comments": [
+    "governance_v1.pack_email: link = f\"{origin}/api/public/packs/...\" where origin comes from request headers. It can be empty or spoofed.",
+    "risk_module: _bands['v'] is shared state that changes between requests. Concurrent requests from different accounts get the wrong rating levels.",
+    "assets.clear: there is no check that the asset is actually locked. Clearing an unlocked asset still writes cleared_by/cleared_at.",
+    "consultation signoff: the UI runs save() then signoff without checking that the save succeeded. This is OK because errors chain, but a 409 on the patch shows a generic message.",
+    "Assets page: DateInput's API (event object) does not match the OtherSelect/SiteInput API (value). This mismatch caused the crash."
+  ],
+  "updated_files": ["/app/frontend/src/pages/Assets.jsx", "/app/backend/tests/test_iter82_matrix_assets_hva_consult.py"],
+  "success_rate": {"backend": "92% (12/13)", "frontend": "100% of requested flows after fixing the Assets crash (one critical crash fixed)"},
+  "seed_data_creation": "None kept. All TEST_ records created (risks, assets, notifications, templates, inspection, consultation records, packs, pack_shares, doc + versions, HVA assessment) were deleted by id. Risk matrix config for owner was restored to defaults (no config doc). The owner account already holds many leftover TEST_ incidents from earlier iterations (e.g. 'TEST_serious', 'TEST_ev inc'); these inflate open incidents to 31 and were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> python -m pytest tests/test_iter82_matrix_assets_hva_consult.py -p no:xdist -o addopts=''. test_pack_email_without_origin_link fails until the link uses a server-side base URL. Resend rejects example.com (expected). UI login: set localStorage st_token from POST /api/auth/login. Routes: /dashboard/risk-register, /dashboard/inspections, /dashboard/assets, /dashboard/hva-map (transport.demo@safebase.com.au), /dashboard/consultation, /dashboard/governance/evidence-packs, /dashboard/document-library/doc/<id>. The sidebar text is CSS-uppercased ('Site Work', 'People').",
+  "rca of the issue": "Assets crash: Assets.jsx passed onChange={(v)=>setF({...f,next_service_date:v})} to DateInput, which calls onChange({target:{value}}). State held an object, and on re-render DateInput called value.slice(0,10) on the object, so a TypeError took down the page. Fix: read e.target.value and pass data-testid (DateInput spreads rest props and does not read testId)."
+}

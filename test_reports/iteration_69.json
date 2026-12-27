@@ -1,0 +1,55 @@
+{
+  "summary": "Iteration 69 covered the login page redesign, forgot-email, strong password rules (register, reset, accept-invite), Care Quality humanised categories and required fields, the server's conditional incident checks, the incident step 1 manual person and Report Anonymously, site readiness, the anonymous QR poster, and site history and the PATCH whitelist. Backend: the new suite tests/test_iter69_login_password_incident_readiness.py has 21 tests and all 21 pass. Iteration 68 regression: 24 of 25 pass. The one failure, the legacy test_password_reset restore step, is a test bug and is now fixed. Frontend (Playwright, 1920px and 390px) works for: login (logo, hero, chips, one Welcome Back, a 5-rule expandable list, both forgot links, owner login), /forgot-email (blank-field error and the sent state), the Signup step 4 checklist (Continue is disabled until all rules pass), the reset page checklist (submit disabled), NDIS, SIRS and Screening humanised dropdowns, the incident manual person (Next is blocked until a name is entered), Report Anonymously (opens /speak-up/<token> for a worker), a complete UI incident submission (INC-2026-0027), readiness (Complete Now opens a prefilled form, and the row disappears after saving), the history line 'Assembly Point: TEST Gate A → TEST Gate B', and the poster with print isolation. Bugs: Care Quality forms showed the browser's native bubble instead of the app toast (fixed with noValidate); the poster headline is forced to 20px by a global CSS rule; Complete Now opens the form below the fold; /signup is a blank page; the reset page copy is outdated; the accept-invite page does not block weak passwords on the client.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/sites/readiness", "issue": "Does not apply site_scope(current_user) the way GET /api/sites does. Site-scoped supervisors see readiness rows for every site in the account, while their own site list does not contain those sites, so Complete Now does nothing for them."},
+      {"endpoint": "POST /api/public/invites/{token}/accept", "issue": "A leftover check, len(pw) < 8, gives 'Name and a password of at least 8 characters are required', which contradicts the 10-character rule. Only reject a blank name there and let validate_password handle the password."},
+      {"endpoint": "POST /api/auth/reset-password vs /auth/register", "issue": "Inconsistent: reset returns 422 'Password must contain: ...', while register and accept return 400 'Password needs ...'."},
+      {"endpoint": "POST /api/auth/forgot-email", "issue": "There is no rate limit (forgot-password allows 3 per hour), so it can be used to spam reminder emails to matching users."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "IndustryListTab (Care Quality NDIS, SIRS, AHPRA, Screening and the other industry tabs)", "issue": "Submitting with empty required fields showed the browser bubble 'Please fill out this field.' on the Summary textarea. The submit handler never ran, so the 'Complete the required fields: ...' toast never appeared. FIXED by adding noValidate to the form. The toast 'Complete the required fields: Category, Summary, Occurred at' now shows and no POST is sent.", "selector": "[data-testid=hc-ndis-form]", "priority": "HIGH (fixed)"},
+      {"component": "ConfidentialReports Poster", "issue": "The headline 'See Something Unsafe? Tell Us. Anonymously.' renders at 20px on screen and in print (it should be 34px on screen and 40pt in print), which is smaller than the business name above it. Root cause: in index.css, '#main:not(.site-main) h2 { font-size: max(20px, 1em) }' (ID specificity) overrides Tailwind's text-[34px] and print:text-[40pt]. Fix: add a ':not([data-print-root] h2)' exclusion or use !important on the poster h2.", "selector": "[data-testid=speakup-poster] h2", "priority": "MEDIUM"},
+      {"component": "Sites readiness Complete Now", "issue": "The click calls window.scrollTo({top:0}), but the edit form is rendered BELOW the readiness list. With 6 incomplete rows the form starts at y=880, at the very bottom of a 1080px viewport, and with more rows it is fully off screen. Scroll the site-form into view instead.", "selector": "[data-testid^=site-complete-]", "priority": "MEDIUM"},
+      {"component": "Route /signup", "issue": "/signup renders a blank page (no route; only /register maps to Signup). The briefing lists Signup (/signup). Add a redirect from /signup to /register. Also, pages/Register.jsx (data-testid reg-password-rules) is imported in App.js but not routed, so it is dead code.", "selector": "n/a", "priority": "MEDIUM"},
+      {"component": "AcceptInvite (PublicFlows.jsx)", "issue": "The live checklist shows, but the Create Account button is not blocked by passwordOk. A weak password is POSTed, and the server error then appears. The briefing says submission should be blocked until the rules are met.", "selector": "[data-testid=accept-submit]", "priority": "LOW"},
+      {"component": "ResetPassword left panel", "issue": "The copy still says 'Choose a password with at least 8 characters, one letter, one lowercase letter and one number', which contradicts the new rules. The panel also uses the old cube logo instead of the shield brand used on login and signup.", "selector": "/reset-password", "priority": "LOW"},
+      {"component": "Print poster", "issue": "The floating 'Talk to me' widget still prints as a purple box in the bottom-right corner in print media.", "selector": "Talk to me widget", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Care Quality NDIS", "issues": ["'Abuse Neglect' should read 'Abuse or Neglect' (also 'Theft Financial Coercion' in SIRS)", "'Occurred at' uses the native datetime-local picker, shown as mm/dd/yyyy in an Australian app. Use the app's DateInput plus a time field", "The form heading 'Add NDIS reportable incident' and the label 'Occurred at' are not Title Case, while 'Participant Initials' is", "Table dates use toLocaleDateString/toLocaleString, so they depend on the browser locale"]},
+      {"screen": "Login", "issues": ["data-testid brand-back appears twice (mobile and desktop logos)", "The left-panel footer 'Australian data...' is partly covered by the Accessibility button"]},
+      {"screen": "Record history (sites)", "issues": ["History labels come from the keys, not the form labels ('High Risk Work' vs 'High risk construction work on site', 'First Aid Location' vs 'First aid kit location')", "Start Date is logged as ISO 2026-12-01 instead of DD/MM/YYYY"]},
+      {"screen": "Incident summary", "issues": ["'Who: other · TEST Visitor69' and 'Status: reported' show raw lowercase values"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter69_login_password_incident_readiness.py", "/app/test_reports/pytest/iter69.xml"],
+  "action_items": [
+    "Fix the poster h2 size override from '#main:not(.site-main) h2' in index.css.",
+    "In Sites.jsx, on Complete Now, scroll the edit form into view (ref.scrollIntoView) instead of the window top.",
+    "Add a /signup route (redirect to /register). Remove the dead pages/Register.jsx or route it.",
+    "Block AcceptInvite submission until passwordOk(f.password) passes.",
+    "Update the ResetPassword left-panel copy to the 10-character, upper, lower, number and symbol rules, and use the shield logo.",
+    "Apply site_scope to GET /api/sites/readiness.",
+    "Remove the stale 8-character check in accept_invite. Align the reset-password status code and message with register.",
+    "Rate-limit /api/auth/forgot-email.",
+    "Hide the Talk to me widget in @media print.",
+    "Polish NDIS and SIRS labels ('Abuse or Neglect'), use DateInput instead of the native datetime-local, and Title Case the form headings and labels."
+  ],
+  "critical_code_review_comments": [
+    "tests/test_password_reset.py::test_reset_password_valid_then_reuse_blocked reset the owner's password to TempPass@2024. Its restore step to Demo@1234 now fails the strong rules (9 chars, 422), which left owner@safetradie.demo unable to log in. The tester restored the hash directly in the DB, and I changed the test so it restores via the DB. That fixture also runs password_resets.delete_many({}), an unfiltered delete. Rewrite it to delete by email, or stop running it against the shared DB.",
+    "Existing users with older passwords can still log in: login does not apply validate_password (verified with Demo@1234).",
+    "In IndustryListTab, the native required attributes on inputs pre-empted the custom toast; noValidate is now added.",
+    "In SubmitIncident, Report Anonymously calls window.open after an await, so popup blockers (Safari or strict Chrome) may block it. Open the window synchronously, then set its location."
+  ],
+  "updated_files": ["/app/frontend/src/pages/_shared/IndustryListTab.jsx (noValidate on form)", "/app/backend/tests/test_password_reset.py (restore owner password via DB instead of reset API)", "/app/backend/tests/test_iter69_login_password_incident_readiness.py (new)"],
+  "success_rate": {"backend": "100% (21/21 new; 24/25 regression, the failure was a test bug, now fixed)", "frontend": "~85% (core flows work; 1 HIGH fixed, 3 MEDIUM and 3 LOW open)"},
+  "seed_data_creation": "Created TEST_Site69 (archived by the fixture), incident INC-2026-0027 (TEST_ description, involved person 'TEST Visitor69'; not deleted), and a pending invite uinv_6452e94756 for test_inv_39a354fd@example.com (no revoke endpoint, left pending). Completed the earlier test-agent site TEST_Site_65705 (site_be793f303f) through the UI and changed its assembly point to 'TEST Gate B'. Requested one unused reset link for worker.test@example.com. DEFECT CAUSED BY TESTING: the legacy password-reset test changed the owner@safetradie.demo password and set password_changed_at; the hash is restored to Demo@1234, but owner JWTs issued earlier were invalidated.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via the API (POST /api/auth/login), then set localStorage st_token. Healthcare demo: healthcare.demo@safebase.com.au has no NDIS, SIRS or Screening rows, and the routes have no delete, so table humanisation was not verified with data. Sites form type and state fields are native <select> elements (use select_option); start date is a text input, DD/MM/YYYY. Incident wizard: step 4 and step 6 NO buttons use get_by_role('button', name='NO', exact=True); step 5 is auto-filled. DO NOT run tests/test_password_reset.py against the shared DB without care: it purges password_resets and resets the owner password. Retest: poster h2 size, Complete Now scroll, /signup route, AcceptInvite client blocking, reset copy, readiness site_scope."
+}
