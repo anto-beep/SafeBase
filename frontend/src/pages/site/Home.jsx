@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle, Gear, UsersThree, UserSwitch, PlugsConnected, HardHat, ForkKnife, Truck, FirstAidKit, Storefront, FileText, CalendarCheck, HandPalm, Timer } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Gear, UsersThree, UserSwitch, PlugsConnected, HardHat, ForkKnife, Truck, FirstAidKit, Storefront, FileText, CalendarCheck, HandPalm, Timer, BellRinging, Gift, Calculator, ShieldCheck } from "@phosphor-icons/react";
+
+const PROOF_ICON = { BellRinging, Gift, Calculator, ShieldCheck };
+// One shade per industry so each stands out: [background, text, border]
+const IND_SHADE = {
+  trades: ["#fff7ed", "#9a3412", "#fed7aa"],
+  hospitality: ["#fdf2f8", "#9d174d", "#fbcfe8"],
+  transport: ["#eff6ff", "#1e40af", "#bfdbfe"],
+  healthcare: ["#ecfdf5", "#065f46", "#a7f3d0"],
+  retail: ["#f5f3ff", "#5b21b6", "#ddd6fe"],
+};
 import MarketingLayout from "@/components/marketing/Layout";
 import { Band, Container, H2, PrimaryCta, SecondaryCta } from "@/components/site/Primitives";
 import { RecordCard } from "@/components/site/Records";
@@ -47,7 +57,8 @@ function Hero() {
         <ul className="flex flex-wrap gap-2" aria-label="Industries SafeBase is built for">
           {Object.entries(INDUSTRY_PAGES).map(([slug, p]) => {
             const Icon = IND_ICON[slug];
-            return <li key={slug}><Link to={`/industries/${slug}`} className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-surface border border-border-subtle text-[14px] font-medium hover:border-brand-300 hover:bg-brand-50 transition-colors duration-150"><Icon size={18} className="text-brand-600" aria-hidden="true" />{siteCase(p.name)}</Link></li>;
+            const [bg, fg, bd] = IND_SHADE[slug] || ["#eef2ff", "#4338ca", "#c7d2fe"];
+            return <li key={slug}><Link to={`/industries/${slug}`} className="inline-flex items-center gap-2 h-11 px-5 rounded-full border text-[15px] font-semibold shadow-sm transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md" style={{ background: bg, color: fg, borderColor: bd }} data-testid={`home-industry-chip-${slug}`}><Icon size={20} weight="duotone" aria-hidden="true" />{siteCase(p.name)}</Link></li>;
           })}
         </ul>
       </Container>
@@ -175,14 +186,27 @@ function Moments() {
 
 function Proof() {
   return (
-    <section className="bg-surface border-y border-border-subtle" data-testid="home-proof">
-      <Container className="grid grid-cols-2 lg:grid-cols-4">
-        {PROOF.map((p, k) => (
-          <div key={p.big} className={`py-8 px-5 ${k ? "lg:border-l border-border-subtle" : ""}`}>
-            <p className="font-mono text-[28px] md:text-[34px] leading-none whitespace-nowrap bg-gradient-to-r from-brand-500 to-brand-800 bg-clip-text text-transparent">{p.big}</p>
-            <p className="mt-2 text-[13.5px] text-ink-secondary">{p.label}</p>
-          </div>
-        ))}
+    <section className="relative overflow-hidden bg-brand-900 text-white py-16 md:py-20" data-testid="home-proof">
+      <div className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" aria-hidden="true" />
+      <Container className="relative">
+        <div className="max-w-2xl">
+          <p className="text-[14px] font-semibold text-brand-200">Why teams switch</p>
+          <h2 className="mt-2 font-display font-semibold text-[28px] md:text-[36px] leading-[1.15] tracking-[-0.02em] !text-white">Four promises you can check before you sign up.</h2>
+        </div>
+        <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {PROOF.map((p, k) => {
+            const Icon = PROOF_ICON[p.icon];
+            return (
+              <li key={p.title} className="group flex flex-col rounded-2xl bg-white/[0.06] border border-white/10 p-6 backdrop-blur-sm transition-[transform,background-color,border-color] duration-300 hover:-translate-y-1 hover:bg-white/[0.1] hover:border-white/25" data-testid={`home-proof-${k + 1}`}>
+                <span className="w-11 h-11 rounded-xl inline-flex items-center justify-center" style={{ background: `${p.tone}26`, color: p.tone }}><Icon size={24} weight="fill" aria-hidden="true" /></span>
+                <p className="mt-5 flex items-baseline gap-2"><span className="font-mono text-[34px] lg:text-[30px] xl:text-[36px] leading-none whitespace-nowrap tracking-[-0.04em]" style={{ color: p.tone }}>{p.big}</span><span className="text-[14px] font-semibold text-brand-200 whitespace-nowrap">{p.unit}</span></p>
+                <h3 className="mt-3 text-[18px] font-bold !text-white">{p.title}</h3>
+                <p className="mt-2 text-[15px] leading-[24px] text-brand-100 flex-1">{p.label}</p>
+                <Link to={p.to} className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-white group-hover:underline" data-testid={`home-proof-link-${k + 1}`}>{p.cta}<ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" /></Link>
+              </li>
+            );
+          })}
+        </ul>
       </Container>
     </section>
   );

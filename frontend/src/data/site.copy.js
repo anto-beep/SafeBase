@@ -78,8 +78,8 @@ export const PHOTOS = {
 };
 
 export const PROOF = [
-  { big: "90 · 30 · 7", label: "days before a credential lapses, an alert goes to the person who can renew it" },
-  { big: "14 days", label: "every feature, no credit card, and your records stay readable afterwards" },
-  { big: "2 min", label: "to build your own quote from published prices, before any email" },
-  { big: "AU", label: "hosted data, with full export at any time on any plan" },
+  { icon: "BellRinging", tone: "#fbbf24", big: "90·30·7", unit: "day alerts", title: "No Expired Tickets on Site", label: "Before a licence or white card lapses, the person who can renew it is told, and an expired worker is blocked from the roster.", cta: "See Credentials", to: "/platform" },
+  { icon: "Gift", tone: "#34d399", big: "14", unit: "days free", title: "Every Feature, No Card", label: "Try the full platform with your own records. If you leave, your records stay readable and exportable.", cta: "Start 14 Day Free Trial", to: "/register" },
+  { icon: "Calculator", tone: "#60a5fa", big: "2", unit: "minutes", title: "Your Price, Before Any Call", label: "Build your own quote from published prices for your industry and team size. No sales email first.", cta: "Build a Quote", to: "/pricing" },
+  { icon: "ShieldCheck", tone: "#f472b6", big: "AU", unit: "hosted", title: "Your Data Stays in Australia", label: "Records are stored onshore, with a full export available at any time on every plan.", cta: "How We Protect Data", to: "/security" },
 ];
