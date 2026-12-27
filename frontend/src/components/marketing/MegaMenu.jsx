@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import * as P from "@phosphor-icons/react";
-import { siteCase } from "@/lib/titleCase";
+import { siteCase, titleCase } from "@/lib/titleCase";
 import { INDUSTRY_NAV, PLATFORM_NAV } from "@/data/site.copy";
 
 const navBtn = "inline-flex items-center gap-1 h-11 px-3.5 rounded-md text-[16.5px] font-medium text-ink hover:text-brand-800 hover:bg-surface-hover transition-colors duration-[80ms]";
@@ -70,7 +70,7 @@ export function IndustriesMega() {
           <P.Sparkle size={26} weight="fill" aria-hidden="true" />
           <span className="mt-3 font-display font-semibold text-[18px] leading-snug">Built for your industry from day one</span>
           <span className="mt-2 text-[14px] text-brand-100">Registers, documents and regulator clocks set up for the work you do.</span>
-          <span className="mt-auto pt-4 inline-flex items-center gap-1 text-[14px] font-semibold">See pricing by industry <P.ArrowRight size={14} aria-hidden="true" /></span>
+          <span className="mt-auto pt-4 inline-flex items-center gap-1 text-[14px] font-semibold">See Pricing by Industry <P.ArrowRight size={14} aria-hidden="true" /></span>
         </Link>
       </div>
     </Panel>
@@ -83,15 +83,15 @@ export function PlatformMega() {
       <div className="grid grid-cols-2 gap-4 p-1">
         {PLATFORM_NAV.map((g) => (
           <div key={g.group}>
-            <p className="px-2.5 pb-1 text-[12px] font-semibold text-ink-secondary">{siteCase(g.group)}</p>
+            <p className="px-2.5 pb-2 mb-1 border-b border-brand-100 text-[14px] font-bold uppercase tracking-[0.06em] text-brand-800">{titleCase(g.group)}</p>
             <ul className="space-y-0.5">{g.items.map((it) => {
               const [ic, c] = PLATFORM_ICON[it.label] || ["Cube", "#4338ca"];
-              return <li key={it.to}><Link to={it.to} className="group flex items-center gap-3 rounded-xl p-2 hover:bg-brand-50 transition-colors" data-testid={`nav-platform-${it.label.toLowerCase().replace(/[^a-z]+/g, "-")}`}><Tile name={ic} color={c} size={20} /><span className="font-semibold text-[15px]">{siteCase(it.label)}</span></Link></li>;
+              return <li key={it.to}><Link to={it.to} className="group flex items-center gap-3 rounded-xl p-2 hover:bg-brand-50 transition-colors" data-testid={`nav-platform-${it.label.toLowerCase().replace(/[^a-z]+/g, "-")}`}><Tile name={ic} color={c} size={20} /><span className="font-semibold text-[15px]">{titleCase(it.label)}</span></Link></li>;
             })}</ul>
           </div>
         ))}
       </div>
-      <Link to="/platform" className="mt-2 flex items-center justify-between rounded-xl bg-brand-50 px-4 h-12 text-[14px] font-semibold text-brand-800 hover:bg-brand-100" data-testid="nav-platform-all">See the whole platform<P.ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link to="/platform" className="mt-2 flex items-center justify-between rounded-xl bg-brand-50 px-4 h-12 text-[14px] font-semibold text-brand-800 hover:bg-brand-100" data-testid="nav-platform-all">See the Whole Platform<P.ArrowRight size={16} aria-hidden="true" /></Link>
     </Panel>
   );
 }
