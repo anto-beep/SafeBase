@@ -8,7 +8,7 @@ import { PHOTOS } from "@/data/site.copy";
 import { ChangedSection, DayOneSection, HonestLine } from "@/components/site/IndustryExtras";
 import Faq from "@/components/site/Faq";
 import { PlanPriceChart } from "@/components/site/SiteCharts";
-import { INDUSTRY_SEGMENT } from "@/lib/pricing";
+import { INDUSTRY_SEGMENT, fillPrices } from "@/lib/pricing";
 import { INDUSTRY_EXTRAS } from "@/data/industryExtras.copy";
 
 export default function IndustryPage({ slug }) {
@@ -92,13 +92,13 @@ export default function IndustryPage({ slug }) {
       </Band>
 
       <DayOneSection x={x} slug={slug} />
-      <Faq title="The eight questions" items={x.faq} testid="industry-faq" />
+      <Faq title="The eight questions" items={x.faq.map(([q, a]) => [q, fillPrices(a)])} testid="industry-faq" />
 
       <Band testid="industry-pricing">
         <div className="grid lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7">
             <H2>Pricing and limit</H2>
-            <p className="mt-4 text-[16px] leading-[25px] text-ink-secondary"><span className="block font-mono text-[34px] text-brand-700 mb-2">{p.price.replace(/^.*?(A\$[\d,]+).*$/, "$1")}<span className="font-sans text-[14px] text-ink-muted"> a month</span></span> {p.priceText}</p>
+            <p className="mt-4 text-[16px] leading-[25px] text-ink-secondary"><span className="block font-mono text-[34px] text-brand-700 mb-2">{fillPrices(p.price).replace(/^.*?(A\$[\d,]+).*$/, "$1")}<span className="font-sans text-[14px] text-ink-muted"> a month</span></span> {fillPrices(p.priceText)}</p>
             <div className="mt-5 rounded-xl border-l-4 border-brand-600 bg-brand-50 p-4 text-[15px]" data-testid="industry-limit"><span className="font-semibold">Honest limit. </span>{p.limit}</div>
           </div>
           <div className="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end items-end">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { SEGMENTS, money, priceFor, recommendTier } from "@/lib/pricing";
 import { TIER_COPY } from "@/data/pricing.copy";
@@ -28,6 +28,7 @@ export default function QuotePanel({ segment }) {
   const [a, setA] = useState(() => { const saved = load(); return segment && saved.segment !== segment ? fresh(segment) : { ...fresh(segment || "trades"), ...saved }; });
   const [step, setStep] = useState(() => (a.done ? Q.length : 0));
   const savedRef = useRef(false);
+  const navigate = useNavigate();
   const restart = (seg) => { localStorage.removeItem(KEY); savedRef.current = false; setA(fresh(seg || a.segment)); setStep(0); };
   useEffect(() => { if (segment && segment !== a.segment) restart(segment); }, [segment]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(a)); }, [a]);
@@ -61,7 +62,7 @@ export default function QuotePanel({ segment }) {
         <p className="mt-3 text-[13.5px] text-ink-secondary">Scope: {(a.modules.length ? a.modules : ["documents", "credentials", "incidents"]).join(", ")} for {a.qty} {seg.units} across {a.sites} {a.sites === 1 ? "site" : "sites"}{a.states.length ? ` in ${a.states.join(", ")}` : ""}.</p>
         {tier !== "network" && <p className="mt-1 text-[13px] text-ink-muted">{TIER_COPY[tier].limit}</p>}
         {REPLACE[a.current] > 0 && p && <p className="mt-3 text-[13.5px]" data-testid="quote-replacement">Against a typical {a.current === "consultant" ? "consultant retainer" : "platform"} of {money(REPLACE[a.current])} a month, that is a difference of {money(REPLACE[a.current] - p.monthly)} a month.</p>}
-        <Link to={`/register?segment=${a.segment}&plan=${tier}&qty=${a.qty}&sites=${a.sites}`} className="mt-5 flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="quote-start-trial">Start 14 Day Free Trial</Link>
+        <button type="button" onClick={() => api.post("/quotes", { segment: a.segment, tier: tier === "network" ? "enterprise" : tier, qty: a.qty, sites: a.sites }).then((r) => navigate(r.data.quote_id ? `/register?quote=${encodeURIComponent(r.data.quote_id)}` : `/register?segment=${a.segment}`)).catch(() => navigate(`/register?segment=${a.segment}`))} className="mt-5 w-full flex items-center justify-center h-11 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover" data-testid="quote-start-trial">Start 14 Day Free Trial</button>
         <button type="button" onClick={() => { set("done", false); savedRef.current = false; setStep(0); }} className="mt-2 w-full text-[13px] text-brand hover:underline" data-testid="quote-edit">Change my answers</button>
       </section>
     );

@@ -3001,6 +3001,10 @@ from routes.people_lifecycle import register_people_lifecycle_routes  # noqa: E4
 register_people_lifecycle_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.worker_tools import register_worker_tools_routes  # noqa: E402
 register_worker_tools_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.oversight import register_oversight_routes  # noqa: E402
+register_oversight_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.site_ops import register_site_ops_routes  # noqa: E402
+register_site_ops_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402
 register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402

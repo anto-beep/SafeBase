@@ -45,6 +45,12 @@ ARTICLE_STUBS = {
          "When edge protection is mandatory, when a harness is acceptable, and the three permit-to-work triggers above 4 m. Aligned to AS/NZS 1891 and state codes of practice.", 6),
     ],
     "hospitality": [
+        ('three-food-safety-tools', 'The Three Food Safety Management Tools Under Standard 3.2.2A', 'Food Safety',
+         'Food safety supervisor, food handler training and evidence: what each tool asks of a category one or two business.', 6),
+        ('allergen-naming-2026', 'Allergen Naming After the February 2026 Transition', 'Allergens',
+         'The prescribed allergen names, what changed in February 2026 and how to show it on unpackaged food.', 5),
+        ('what-an-eho-asks-for', 'What an Environmental Health Officer Asks For', 'Council',
+         'The records an EHO actually opens on an inspection, and how to have them in one place.', 5),
         ("food-safety-supervisor-2025", "Food Safety Supervisor: Who Needs One and Why It Matters", "Food Safety",
          "FSS rules vary by state. We map the obligations across NSW, VIC, QLD, WA and SA, including the renewal cycles and acceptable qualifications.", 5),
         ("haccp-restaurants-plain-english", "HACCP for Restaurants: Plain-English Guide", "HACCP",
@@ -63,6 +69,10 @@ ARTICLE_STUBS = {
          "Slips on wet floors, manual handling, burns, lone-worker risk, aggression. Ranked by frequency and severity, with the practical control measures regulators want to see.", 5),
     ],
     "transport": [
+        ('what-changed-1-august-2026', 'What Changed on 1 August 2026, and What It Asks of You', 'HVA, NHVR',
+         'The heavy vehicle accreditation scheme change in plain words, and the first three things to do.', 6),
+        ('cor-small-operator', 'Chain of Responsibility for a Small Operator', 'CoR',
+         'Who is in the chain when you run five trucks, and the evidence each party should keep.', 6),
         ("chain-of-responsibility-explained", "Chain of Responsibility: Who Is In the Chain and What Are Your Legal Obligations?", "CoR, NHVR",
          "S26C of the HVNL applies to far more than the driver. Here's the safety duty cascade across consigner, packer, loader, driver, scheduler, operator, and what 'reasonably practicable' means in practice.", 7),
         ("fatigue-management-bfm-afm", "Fatigue Management: Standard Hours vs BFM vs AFM", "Fatigue, NHVR",
@@ -81,6 +91,8 @@ ARTICLE_STUBS = {
          "Notified vs unannounced audits, the documents officers request first, and how to structure your CoR Management Plan so an officer can verify it in under twenty minutes.", 6),
     ],
     "healthcare": [
+        ('screening-five-year-cycle', 'Worker Screening Renewal and the Five-Year Cycle', 'Screening',
+         'NDIS and aged care screening renewals, why five-year cycles need a 180 day warning, and what to record.', 5),
         ("aged-care-act-2024-changes", "The New Aged Care Act 2024: What Changed from 1 November 2025", "Aged Care, ACQSC",
          "The Aged Care Act 2024 replaced four Acts. The eight new standards, the rights-based framework, and the operational changes providers must have completed by November.", 8),
         ("ahpra-tracking-employers", "AHPRA Registration: Tracking Obligations for Healthcare Employers", "AHPRA",
@@ -99,6 +111,8 @@ ARTICLE_STUBS = {
          "Mid-term and renewal audits compared. The evidence categories that always come up, plus the eight documents that should already exist before the auditor arrives.", 7),
     ],
     "retail": [
+        ('workplace-protection-orders', 'Workplace Protection Orders by State', 'Aggression',
+         'Where barring and workplace protection order schemes exist, what evidence they need, and what to check before relying on them.', 6),
         ("lone-worker-safety-retail", "Lone Worker Safety in Retail: Legal Obligations for Store Owners", "Lone Worker, WHS",
          "The model WHS Code of Practice on Working Alone, the check-in cadence regulators expect, and the practical tooling small retailers actually deploy.", 5),
         ("high-staff-turnover-induction", "High Staff Turnover and WHS: How to Induct Casuals Without the Paperwork", "Induction, WHS",

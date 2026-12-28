@@ -9,8 +9,9 @@ from fastapi import Depends
 from data_isolation import account_id_for
 
 LONG_LEAD = re.compile(r"(ahpra|high.?risk|hrw|screening|wwcc|working with children|ndis|crane|forklift|dogging|rigging|scaffold|asbestos|silica|registration)", re.I)
-LONG_DAYS = (180, 90, 30, 14, 7)
-SHORT_DAYS = (30, 14, 7)
+from catalogue import CREDENTIAL_LADDER  # noqa: E402
+LONG_DAYS = tuple(CREDENTIAL_LADDER)
+SHORT_DAYS = tuple(CREDENTIAL_LADDER)
 RULES = {
     "credential_reminder": {"label": "Credential expiry reminders", "obligation": "Keep high risk work licences, registrations and screening current (WHS Regulations, Health Practitioner Regulation National Law)", "version": 2},
     "clearance_before_job": {"label": "Clearance before job", "obligation": "Do not let a worker do work their licence does not cover on the day of the job", "version": 1},

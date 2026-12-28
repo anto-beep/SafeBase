@@ -1198,3 +1198,15 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - SupervisorDashboard redesigned (crew, ready today, expired credentials, actions, crew list, incidents this week, approval queue). Worker dashboard gains Ready to Start card and Upload New Credential.
 - Mobile native Me → My details and password (PATCH /api/auth/me/profile, POST /api/auth/change-password).
 - Tests: /app/test_reports/iteration_97.json green; minor draft-button and dialog a11y fixes applied after.
+
+## Iter98 (Dec 2026) — Worker Mobile + Site Operations + Public Site Gap Batch
+- Ready Check History (web Settings > Profile, Workers person detail, mobile Me > Profile) via /api/shift/ready/history
+- Weekly Crew Report: Monday email to supervisors (check-ins, expiring credentials, overdue actions), per-user per-week dedupe in db.crew_reports, preview + Email Me Now on supervisor dashboard, cron /api/cron/site-ops
+- Crew Reminder Nudges: /api/crew/nudge, supervisor-only, in-app + email only (no SMS)
+- Native Credential Upload: mobile /work/credential camera capture with permission flow, uploadForm, pending approval provenance
+- Site ops (routes/site_ops.py, routes/oversight.py): today, my-work, workplace detail, passport/QR, sign in/out incl offline, assignments + clearance, material/minor classification, grace until end of shift, client/principal counts-only, visitor device page
+- Mobile: worker native Today tab, My Workplaces, workplace detail, passport card
+- Public site: Platform capabilities + /platform/workers, NDIS/home care page, catalogue-filled prices, single-location Essential for retail/hospitality, signup quote prefill, claim fixes, null compliance score shows em dash
+- Decisions: Title Case everywhere; no SMS; workers see same-site names; client sees counts only
+- Tested: iteration_98 backend 16/16; web + mobile smoke passed
+- Backlog: deep tests for brief sections 5–19 (PIN, roll-call, surveillance gate, requirement profile versions, change impact preview, officer pack, noise budget, offline window); split site_ops.py (1050 lines); legal review items flagged in brief need counsel

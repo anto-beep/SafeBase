@@ -7,7 +7,9 @@ import QuotePanel from "@/components/site/QuotePanel";
 import { PlanPriceChart } from "@/components/site/SiteCharts";
 import Faq from "@/components/site/Faq";
 import { siteCase } from "@/lib/titleCase";
-import { SEGMENTS, money, priceFor, bestValue, crossoverLine, includesLine, unitWord, clampQty } from "@/lib/pricing";
+import { SEGMENTS, money, priceFor, bestValue, crossoverLine, includesLine, unitWord, clampQty, isSingleLocation, nextTierPointer } from "@/lib/pricing";
+import api from "@/lib/api";
+import { useNavigate } from "react-router-dom";
 import { TIER_COPY } from "@/data/pricing.copy";
 
 const FAQ = [
@@ -49,8 +51,9 @@ function TierCard({ seg, segKey, tier, qty, sites, annual, badged }) {
       <p className="text-[13.5px] text-ink-secondary mt-1">{c.who}</p>
       <p className="mt-5"><span className="font-mono text-[36px] leading-none">{money(tier.base)}</span><span className="text-[13.5px] text-ink-secondary"> a month</span></p>
       <p className="text-[13px] text-ink-secondary mt-1" data-testid={`pricing-includes-${tier.key}`}>{includesLine(seg, tier)}</p>
+      {isSingleLocation(seg, tier) && p.eligible && <p className="text-[13px] font-semibold text-brand-800 mt-1" data-testid="pricing-single-pointer">{nextTierPointer(seg)}</p>}
       <div className="mt-4 rounded-lg p-3 bg-brand-50 min-h-[92px]" data-testid={`pricing-live-${tier.key}`}>
-        {!p.eligible ? <p className="text-[13.5px]">This plan does not cover {sites} sites.</p> : (
+        {!p.eligible ? <p className="text-[13.5px] font-semibold" data-testid={`pricing-pointer-${tier.key}`}>{p.singleLocation ? nextTierPointer(seg) : `This plan does not cover ${sites} sites.`}</p> : (
           <>
             <p className="text-[14px] font-semibold">For your {qty} {unitWord(seg, qty)}: <span className="font-mono" data-testid={`pricing-total-${tier.key}`}>{money(shown)}</span> {annual ? "a year" : "a month"}</p>
             <p className="text-[12.5px] text-ink-secondary mt-0.5">{p.arithmetic}{annual ? ", times ten months" : ""}</p>
@@ -69,11 +72,23 @@ function TierCard({ seg, segKey, tier, qty, sites, annual, badged }) {
       ))}
       <p className="mt-4 text-[13px] text-ink-secondary" data-testid={`pricing-limit-${tier.key}`}>{c.limit}</p>
       <div className="mt-auto pt-6">
-        <Link to={`/register?segment=${segKey}&plan=${tier.key}&qty=${qty}${segKey === "trades" ? `&sites=${sites}` : ""}&interval=${annual ? "annual" : "monthly"}`} className="flex items-center justify-center h-11 rounded-md text-[15px] font-semibold bg-brand-800 text-ink-inverse hover:bg-brand-900" data-testid={`pricing-start-${tier.key}`}>Start 14 Day Free Trial</Link>
+        <TrialButton segKey={segKey} tier={tier.key} qty={qty} sites={sites} annual={annual} disabled={!p.eligible} />
         <p className="text-center text-[12px] text-ink-secondary mt-1.5">No credit card</p>
       </div>
     </article>
   );
+}
+
+// The trial link carries a server-signed quote ID, never editable plan or quantity parameters.
+function TrialButton({ segKey, tier, qty, sites, annual, disabled }) {
+  const navigate = useNavigate();
+  const go = async () => {
+    try {
+      const q = (await api.post("/quotes", { segment: segKey, tier, qty, sites, interval: annual ? "annual" : "monthly" })).data;
+      navigate(q.quote_id ? `/register?quote=${encodeURIComponent(q.quote_id)}` : `/register?segment=${segKey}`);
+    } catch { navigate(`/register?segment=${segKey}`); }
+  };
+  return <button type="button" onClick={go} disabled={disabled} className="w-full flex items-center justify-center h-11 rounded-md text-[15px] font-semibold bg-brand-800 text-ink-inverse hover:bg-brand-900 disabled:opacity-50" data-testid={`pricing-start-${tier}`}>Start 14 Day Free Trial</button>;
 }
 
 function LargePanel({ seg }) {
@@ -111,7 +126,6 @@ export default function PricingPage() {
           <p className="text-[13.5px] font-semibold text-brand-600">Published pricing, no sales call</p>
           <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] tracking-[-0.03em] [text-wrap:balance] max-w-[18ch]">Work out your own price before you talk to us.</h1>
           <p className="mt-5 text-[17px] text-ink-secondary max-w-[62ch]">Every plan is a base that includes a quantity, then a published rate above it. Pick your industry and the numbers change to the unit you already budget in. All prices in Australian dollars and exclude GST.</p>
-          <p className="mt-3 text-[16px] font-medium text-brand-800 max-w-[62ch]" data-testid="pricing-publish-line">Of twelve Australian WHS platforms in a recent comparison, four publish a price. We think that tells you something about how the other eight expect the conversation to go.</p>
           <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Industry">
             {Object.entries(SEGMENTS).map(([k, s]) => (
               <button key={k} type="button" role="tab" aria-selected={k === segKey} onClick={() => pick(k)} className={`h-10 px-4 rounded-full text-[14px] font-medium border ${k === segKey ? "bg-brand-800 font-semibold text-ink-inverse border-brand-700" : "bg-surface border-border-subtle hover:border-brand-300"}`} data-testid={`pricing-segment-${k}`}>{s.label}</button>

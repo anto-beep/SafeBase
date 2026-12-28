@@ -94,7 +94,7 @@ const RECORDS = {
     </Frame>
   ),
   expiry: () => (
-    <Frame title="Credentials due" meta="Alerts at 90, 30 and 7 days">
+    <Frame title="Credentials due" meta="Alerts at 180, 90, 30, 14 and 3 days">
       <Rows rows={[
         ["White card · J. Taylor", "Expired 21/11/2026", <StatusPill key="a" tone="bad">Expired</StatusPill>],
         ["HRW licence LF · S. Chen", "Expires 03/12/2026", <StatusPill key="b" tone="warn">7 days</StatusPill>],

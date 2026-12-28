@@ -7,7 +7,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { api, ApiError, NetworkError } from "@/src/api";
 import { storage } from "@/src/utils/storage";
 
-export type OutboxKind = "incident" | "checkin" | "swms_sign" | "prestart" | "defect" | "toolbox" | "inspection" | "capa_update" | "capa_close";
+export type OutboxKind = "incident" | "checkin" | "swms_sign" | "prestart" | "defect" | "toolbox" | "inspection" | "capa_update" | "capa_close" | "signin";
 export type OutboxItem = { id: string; kind: OutboxKind; title: string; path: string; method: string; payload: any; created_at: string; error?: string };
 
 const INDEX_KEY = "sb_outbox_index";

@@ -295,6 +295,23 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
         asyncio.create_task(run_trial_notices(db))
         if hasattr(api_router, "run_billing_jobs"):
             asyncio.create_task(api_router.run_billing_jobs())
+        if hasattr(api_router, "run_weekly_crew_reports"):
+            asyncio.create_task(api_router.run_weekly_crew_reports())
+        from routes.oversight import daily_digest
+        asyncio.create_task(daily_digest(db))
+        return {"ok": True}
+
+    @api_router.post("/cron/site-ops")
+    async def cron_site_ops(request: Request):
+        # Every 5 minutes: escalate unclaimed alerts, release held alerts, raise presence-unresolved tasks, missed lone check-ins.
+        auth = request.headers.get("authorization", "")
+        secret = os.environ.get("WEBHOOK_CRON_SECRET") or ""
+        if not secret or not auth.lower().startswith("bearer ") or not hmac.compare_digest(auth.split(" ", 1)[1].strip(), secret):
+            raise HTTPException(401, "Unauthorised")
+        from routes.oversight import sweep
+        from routes.site_ops import site_ops_sweep
+        asyncio.create_task(sweep(db))
+        asyncio.create_task(site_ops_sweep(db))
         return {"ok": True}
 
     @api_router.post("/gov/psy/surveys/{sid}/remind")

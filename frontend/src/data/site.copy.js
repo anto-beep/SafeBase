@@ -46,8 +46,8 @@ export const HOME = {
   fourTitle: "Four things, done properly",
   four: [
     { title: "It writes the documents.", text: "SWMS, food safety programs, chain of responsibility plans, quality self assessments, lone worker procedures. Generated for your business, your state and your site, then yours to edit and sign. Not a template pack you fill in yourself.", record: "document" },
-    { title: "It watches every expiry.", text: "Every licence, ticket, registration, certificate and insurance your people and your business hold. Alerts at 90, 30 and 7 days, to the person who can actually renew it.", record: "expiry" },
-    { title: "It stops the job before it starts.", text: "Roster someone whose ticket lapsed and SafeBase stops the assignment when you make it. Most systems tell you afterwards, in a report nobody opens.", record: "block" },
+    { title: "It watches every expiry.", text: "Every licence, ticket, registration, certificate and insurance your people and your business hold. Alerts at 180, 90, 30, 14 and 3 days, to the person who can actually renew it. The long end exists because registrations and screening checks on multi-year cycles cannot be renewed inside a month.", record: "expiry" },
+    { title: "It stops the job before it starts, on Professional.", text: "Roster someone whose ticket lapsed and SafeBase refuses the assignment when you make it, on Professional and Enterprise. Essential warns you instead. Most systems tell you afterwards, in a report nobody opens.", record: "block" },
     { title: "It runs the regulator clocks.", text: "A reportable incident starts a countdown against the real statutory deadline, with the draft started and the right person assigned. The clock runs from first awareness, which is the legal test and the part providers get wrong.", record: "clock" },
   ],
   payingTitle: "What you are actually paying for",
@@ -78,7 +78,7 @@ export const PHOTOS = {
 };
 
 export const PROOF = [
-  { icon: "BellRinging", tone: "#fbbf24", big: "90·30·7", unit: "day alerts", title: "No Expired Tickets on Site", label: "Before a licence or white card lapses, the person who can renew it is told, and an expired worker is blocked from the roster.", cta: "See Credentials", to: "/platform" },
+  { icon: "BellRinging", tone: "#fbbf24", big: "180 to 3", unit: "day alerts", title: "No Expired Tickets on Site", label: "Warnings at 180, 90, 30, 14 and 3 days, because registrations and screening checks on multi-year cycles cannot be renewed inside a month. On Professional an expired worker is blocked from the roster.", cta: "See Credentials", to: "/platform" },
   { icon: "Gift", tone: "#34d399", big: "14", unit: "days free", title: "Every Feature, No Card", label: "Try the full platform with your own records. If you leave, your records stay readable and exportable.", cta: "Start 14 Day Free Trial", to: "/register" },
   { icon: "Calculator", tone: "#60a5fa", big: "2", unit: "minutes", title: "Your Price, Before Any Call", label: "Build your own quote from published prices for your industry and team size. No sales email first.", cta: "Build a Quote", to: "/pricing" },
   { icon: "ShieldCheck", tone: "#f472b6", big: "AU", unit: "hosted", title: "Your Data Stays in Australia", label: "Records are stored onshore, with a full export available at any time on every plan.", cta: "How We Protect Data", to: "/security" },

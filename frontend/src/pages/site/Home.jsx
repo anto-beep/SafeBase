@@ -37,7 +37,7 @@ function Hero() {
             Be ready<br /><span className="bg-gradient-to-r from-brand-500 to-brand-800 bg-clip-text text-transparent">before they ask.</span>
           </h1>
           <p className="mt-6 text-[18px] leading-[28px] text-ink-secondary max-w-[50ch]" data-testid="home-what">
-            SafeBase writes your safety documents, tracks every licence and ticket, stops uncleared workers starting and runs the regulator clocks. Built for trades, hospitality, transport, healthcare and retail.
+            SafeBase writes your safety documents, tracks every licence and ticket, warns about uncleared workers on Essential and stops them starting on Professional, and runs the regulator clocks. Built for trades, hospitality, transport, healthcare and retail.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <PrimaryCta to="/register" testid="hero-start-trial">Start 14 Day Free Trial</PrimaryCta>

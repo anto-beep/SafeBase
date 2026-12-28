@@ -51,6 +51,9 @@ M = lambda key, label, path, icon, group, feature=None, visibility="always", rul
 MODULES = [
     M("overview", "Overview", "/dashboard", "House", "today", desc="Your compliance position today and what needs attention."),
     M("inbox", "Inbox", "/dashboard/inbox", "Tray", "today", desc="Tasks, approvals and acknowledgements waiting on you."),
+    M("my_work", "My work", "/dashboard/my-work", "MapPin", "today", desc="Where you are working, and whether you are cleared to start."),
+    M("passport", "My passport", "/dashboard/passport", "IdentificationCard", "today", desc="Your photo, QR identity code and credentials, ready to show at a gate."),
+    M("site_ops", "Site operations", "/dashboard/site-ops", "Broadcast", "today", desc="Who is on site, roll-call, assignments, changes, alerts and the officer pack.", roles_min=1),
     M("workers", "Workers", "/dashboard/workers", "Users", "people", "workers", desc="Everyone who works for you, with their clearance to start."),
     M("import", "Import people", "/dashboard/import", "UploadSimple", "hidden", "workers", desc="Add workers from a spreadsheet or a pasted table."),
     M("credentials", "Credentials", "/dashboard/licences", "IdentificationBadge", "people", "credential_tracking", desc="Every licence and certificate your team holds, with alerts before they lapse."),
@@ -317,6 +320,23 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         from entitlements import entitlement
         out = await build(current_user)
         out["entitlement"] = await entitlement(db, current_user)
+        from routes.site_ops import VOCAB
+        acct = account_id_for(current_user)
+        own = await db.users.find_one({"user_id": acct}, {"_id": 0, "industry": 1, "vocabulary_overrides": 1}) or {}
+        voc = {**VOCAB.get(own.get("industry") or "trades", VOCAB["trades"]), **(own.get("vocabulary_overrides") or {})}
+        worker = out.get("is_worker")
+        reporting = "incident_management" in set(out.get("enabled_features") or [])
+        tabs = [{"id": "today", "label": "Today" if worker else "Dashboard", "icon": "home", "badge": "blocking_items"},
+                {"id": "my_work", "label": "My work", "icon": "list", "badge": "new_assignments"}]
+        if reporting:
+            tabs.append({"id": "report", "label": "Report", "icon": "alert", "style": "raised_centre"})
+        tabs.append({"id": "me", "label": "Me", "icon": "person", "badge": "expiring_credentials"})
+        out["shell"] = {"tabs": tabs, "vocabulary": voc, "language": getattr(current_user, "language", None) or "en",
+                        "home_cards": [{"type": t, "priority": i + 1, **({"hide_when_empty": True} if t in ("before_you_start", "credentials") else {})}
+                                       for i, t in enumerate(["context", "primary_action", "before_you_start", "report", "credentials", "notices"])] if worker else [],
+                        "actions": {"assignment.cleared": ["sign_in", "navigate", "call_supervisor"], "assignment.cleared_with_conditions": ["sign_in", "view_conditions", "call_supervisor"],
+                                    "assignment.on_hold": ["view_reason", "fix_now", "call_supervisor"], "assignment.blocked": ["view_reason", "fix_now", "call_supervisor"]},
+                        "features": {"geofence_prompt": False, "geofence_blocked_reason": "surveillance_notice_pending"}}
         return out
 
     @api_router.get("/entitlements")

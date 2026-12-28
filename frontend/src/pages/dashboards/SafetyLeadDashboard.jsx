@@ -62,7 +62,7 @@ export default function SafetyLeadDashboard() {
         <div className="md:col-span-2">
           <div className="label-eyebrow">{meta?.badge || "Industry"} Compliance</div>
           <div className="font-display text-3xl font-semibold mt-1">
-            {(score?.score ?? 0) >= 80 ? "Audit ready" : (score?.score ?? 0) >= 50 ? "Action needed" : "At risk"}
+            {score?.score == null ? "Not enough records yet" : (score?.score ?? 0) >= 80 ? "Audit ready" : (score?.score ?? 0) >= 50 ? "Action needed" : "At risk"}
           </div>
           <p className="text-sm text-muted-foreground mt-2">
             Live across documents, licences, incidents and corrective actions for your {term.site_plural}.

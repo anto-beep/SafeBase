@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ShieldCheck } from "@phosphor-icons/react";
@@ -62,6 +62,16 @@ export default function Signup() {
   const seg = SEGMENTS[segKey];
   const setS = (k, v) => setSize((x) => ({ ...x, [k]: v }));
   const qty = size.qty || seg.tiers[0].incl;
+  useEffect(() => {
+    const id = params.get("quote");
+    if (!id) return;
+    api.get(`/quotes/${encodeURIComponent(id)}`).then((r) => {
+      const q = r.data;
+      const ind = Object.entries(INDUSTRY_SEGMENT).find(([, s]) => s === q.segment)?.[0] || (["ndis", "allied", "aged_care"].includes(q.segment) ? "healthcare" : "trades");
+      const service = { aged_care: "Residential Aged Care", ndis: "NDIS and Home Care", allied: "Allied Health" }[q.segment];
+      setIndustry(ind); setSize((x) => ({ ...x, qty: q.qty, sites: q.sites, ...(service ? { service } : {}) })); setPlan(q.tier); setAnnual(q.interval === "annual"); setStep(2);
+    }).catch((e) => setErr(e?.response?.data?.detail?.message || "This quote link is not valid. Choose your plan again."));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sizeOk = industry && SIZE_Q[industry].filter((q) => !q[3] || q[3](size)).every((q) => q[2] === "text" || size[q[0]] !== undefined && size[q[0]] !== "");
   const canNext = [!!industry, sizeOk, !!plan, acct.name && /.+@.+\..+/.test(acct.email) && passwordOk(acct.password), biz.company_name && biz.state][step];

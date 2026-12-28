@@ -9,12 +9,16 @@ import time
 PLANS = ("essential", "professional", "enterprise")
 VERSION = "2026-12-28.1"
 ANNUAL_MULTIPLIER = 10
+CREDENTIAL_LADDER = [180, 90, 30, 14, 3]
+LADDER_TEXT = ", ".join(str(d) for d in CREDENTIAL_LADDER[:-1]) + f" and {CREDENTIAL_LADDER[-1]}"
+# Retail and hospitality Essential is a one-location plan: the rate stays for enforcement but is never advertised or quoted above one unit.
+SINGLE_LOCATION = {"retail", "hospitality"}
 
 ESSENTIAL_CAPS = ["document_generation", "credential_reminders", "incident_register", "hazard_register", "risk_register", "worker_mobile", "api", "data_export"]
 PRO_CAPS = ESSENTIAL_CAPS + ["assignment_blocking", "regulator_clocks", "contractor_portal", "separation_of_duties", "saved_report_widgets", "multi_site_rollups"]
 ENT_CAPS = PRO_CAPS + ["board_packs", "sso", "custom_dashboards", "custom_measures", "unlimited_sites", "priority_support", "audit_log_export"]
 CAPABILITIES = {"essential": ESSENTIAL_CAPS, "professional": PRO_CAPS, "enterprise": ENT_CAPS}
-CAP_LABELS = {"document_generation": "Document generation", "credential_reminders": "Credential reminders at 90, 30 and 7 days", "incident_register": "Incident register",
+CAP_LABELS = {"document_generation": "Document generation", "credential_reminders": f"Credential reminders at {LADDER_TEXT} days", "incident_register": "Incident register",
               "hazard_register": "Hazard register", "risk_register": "Industry risk register", "worker_mobile": "Worker mobile access", "api": "API", "data_export": "Data and document export",
               "assignment_blocking": "Credential-based assignment blocking", "regulator_clocks": "Regulator workflows with live clocks", "contractor_portal": "Contractor self-registration",
               "separation_of_duties": "Separation of duties", "saved_report_widgets": "Saved report widgets", "multi_site_rollups": "Multi-site rollups", "board_packs": "Board packs",
@@ -63,6 +67,8 @@ def validate(segment, tier):
 
 def monthly_cents(segment, tier, qty, sites=1):
     t = SEGMENTS[segment]["tiers"][tier]
+    if tier == "essential" and segment in SINGLE_LOCATION and qty > 1:
+        return None
     total = t["base_cents"] + max(0, qty - t["included"]) * t["rate_cents"]
     if segment == "trades":
         s = SITES[tier]
@@ -81,7 +87,10 @@ def quote(segment, tier, qty, sites=1, interval="monthly"):
     seg, t = SEGMENTS[segment], SEGMENTS[segment]["tiers"][tier]
     m = monthly_cents(segment, tier, qty, sites)
     if m is None:
-        return {"eligible": False, "reason": "Essential covers one construction site. Compare eligible plans.", "reason_code": "HARD_LIMIT",
+        single = segment in SINGLE_LOCATION
+        pro = SEGMENTS[segment]["tiers"]["professional"]["base_cents"] // 100
+        return {"eligible": False, "reason": f"Essential covers one {seg['unit']}. More than one location? Professional from A${pro}." if single else "Essential covers one construction site. Compare eligible plans.",
+                "reason_code": "SINGLE_LOCATION" if single else "HARD_LIMIT", "pointer_tier": "professional" if single else None,
                 "segment": segment, "tier": tier, "interval": interval, "qty": qty, "sites": sites}
     above = max(0, qty - t["included"])
     lines = [{"label": f"{tier.title()} base, includes {t['included']} {seg['units']}", "cents": t["base_cents"]}]
@@ -104,7 +113,7 @@ def crossovers(segment):
     out, prev, start = [], None, 1
     for n in range(1, 2001):
         prices = {p: monthly_cents(segment, p, n) for p in PLANS}
-        cheapest = min(PLANS, key=lambda p: (prices[p], -PLANS.index(p)))
+        cheapest = min([p for p in PLANS if prices[p] is not None], key=lambda p: (prices[p], -PLANS.index(p)))
         if cheapest != prev:
             if prev:
                 out.append({"tier": prev, "from": start, "to": n - 1})
@@ -120,7 +129,8 @@ def inversions(segment):
 
 def public_catalogue():
     return {"version": VERSION, "currency": "AUD", "tax": "exclusive", "annual_multiplier": ANNUAL_MULTIPLIER, "plans": list(PLANS),
-            "capabilities": CAPABILITIES, "capability_labels": CAP_LABELS, "sites": SITES,
+            "capabilities": CAPABILITIES, "capability_labels": CAP_LABELS, "sites": SITES, "credential_ladder": CREDENTIAL_LADDER, "credential_ladder_text": LADDER_TEXT,
+            "single_location_segments": sorted(SINGLE_LOCATION),
             "segments": {k: {**v, "crossovers": crossovers(k), "inversions": inversions(k)} for k, v in SEGMENTS.items()}}
 
 

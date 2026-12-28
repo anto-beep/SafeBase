@@ -9,14 +9,20 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.whsevidencehub.ysjtij"
+      "bundleIdentifier": "com.emergent.whsevidencehub.ysjtij",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Photograph your licence for approval."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.emergent.whsevidencehub.ysjtij"
+      "package": "com.emergent.whsevidencehub.ysjtij",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "bundler": "metro",

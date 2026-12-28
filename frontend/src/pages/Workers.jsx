@@ -19,6 +19,7 @@ import { EditRecordButton, RecordHistoryButton } from "@/components/RecordHistor
 import { useAuth } from "@/context/AuthContext";
 import { ROLES_BY_INDUSTRY } from "@/data/roles.config";
 import { CapacityNotice, PersonLifecycle } from "@/components/people/PersonLifecycle";
+import { ReadyHistoryButton } from "@/components/worker/CrewTools";
 
 const CUSTOM_ROLE_VALUE = "__custom__";
 
@@ -192,6 +193,7 @@ export default function Workers() {
                 <div className="flex">
                 {pol.can_edit && <EditRecordButton type="worker" record={w} idKey="worker_id" onSaved={load} fields={[["name", "Full name"], ["phone", "Mobile", "tel"], ["email", "Email", "email"], ["role", "Role"], ["employment_type", "Employment type"], ["start_date", "Start date", "date"], ["white_card_number", "White card number"], ["last_on_site", "Last date on site", "date"]]} />}
                 <RecordHistoryButton type="worker" id={w.worker_id} onChanged={load} />
+                <ReadyHistoryButton worker={w} />
                 {pol.can_edit && w.status !== "offboarded" && <PersonLifecycle worker={w} onDone={load} />}
                 {pol.can_edit && <Button variant="ghost" size="sm" onClick={() => remove(w.worker_id)} aria-label={`Archive ${w.name}`} title="Archive" data-testid={`worker-del-${w.worker_id}`}><Archive /></Button>}
                 </div>

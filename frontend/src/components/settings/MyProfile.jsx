@@ -1,3 +1,4 @@
+import { ReadyHistory } from "@/pages/siteops/Passport";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Key, UserCircle } from "@phosphor-icons/react";
@@ -65,5 +66,5 @@ function Password() {
 }
 
 export function MyProfile() {
-  return <div className="space-y-4 max-w-3xl" data-no-draft><Details /><Password /></div>;
+  return <div className="space-y-4 max-w-3xl" data-no-draft><Details /><Password /><ReadyHistory /></div>;
 }

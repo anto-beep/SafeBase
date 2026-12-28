@@ -451,8 +451,8 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
     async def override(body: dict, request: Request, current_user=Depends(get_current_user_dep)):
         require_cap(current_user, "override", "Only an owner or safety manager can override a clearance block.")
         reason = (body.get("reason") or "").strip()
-        if len(reason) < 10:
-            raise HTTPException(400, "Type a reason of at least 10 characters")
+        if len(reason) < 15:
+            raise HTTPException(400, "Type a reason of at least 15 characters")
         acct = account_id_for(current_user)
         res = await worker_blockers(body.get("worker_id"), acct)
         if res["cleared"]:
@@ -460,13 +460,13 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
         now = datetime.now(timezone.utc)
         doc = {"override_id": f"ovr_{uuid.uuid4().hex[:10]}", "account_id": acct, "worker_id": body["worker_id"], "worker_name": res["worker_name"],
                "site_id": body.get("site_id"), "reason": reason, "blockers": res["blockers"], "by": current_user.user_id, "by_name": current_user.name,
-               "created_at": now.isoformat(), "expires_at": (now + timedelta(hours=OVERRIDE_HOURS)).isoformat()}
+               "granted_by_name": current_user.name, "created_at": now.isoformat(), "expires_at_end_of_shift": True,
+               "expires_at": min(now + timedelta(hours=OVERRIDE_HOURS), now.replace(hour=23, minute=59, second=0)).isoformat()}
         await db.clearance_overrides.insert_one({**doc})
-        officers = await db.users.find({"$or": [{"user_id": acct}, {"account_id": acct, "policy_group": {"$in": ["owner", "safety_manager"]}}]}, {"_id": 0, "user_id": 1}).to_list(50)
-        for o in officers:
-            await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": o["user_id"], "tone": "critical", "tag": "Override",
-                                               "title": f"Clearance override for {res['worker_name']}", "body": f"{current_user.name}: {reason}. Ends in {OVERRIDE_HOURS} hours.",
-                                               "link": "/dashboard/people-access?tab=overrides", "read": False, "created_at": now.isoformat()})
+        from routes.oversight import emit
+        doc["notified"] = await emit(db, acct, "override_used", f"Clearance override for {res['worker_name']}", f"{current_user.name}: {reason}. Ends at the end of this shift.",
+                                     "/dashboard/people-access?tab=overrides", site_id=body.get("site_id"), exclude=[current_user.user_id])
+        await db.clearance_overrides.update_one({"override_id": doc["override_id"]}, {"$set": {"alert_id": doc["notified"]}})
         await log_audit(db, user=current_user, action="clearance_override", record_type="worker", record_id=body["worker_id"], request=request, detail={"reason": reason[:200]})
         doc.pop("_id", None)
         return doc

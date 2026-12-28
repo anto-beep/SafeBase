@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarCheck, FileText, IdentificationBadge, ListChecks, Sparkle, Tray, Warning } from "@phosphor-icons/react";
+import { ArrowRight, FileText, IdentificationBadge, ListChecks, Sparkle, Tray, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { titleCase } from "@/lib/titleCase";
@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import { NavIcon } from "@/components/shell/shellUtils";
 import { CredentialUpload, ReadyCheck } from "@/components/worker/WorkerTools";
+import TodayCards from "@/components/siteops/TodayCards";
 
 const card = "bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 shadow-xs";
 const PRIMARY = {
@@ -91,21 +92,20 @@ export default function WorkerDashboard() {
         <div><p className="text-[15px] font-semibold text-brand-800">SafeBase summary</p><p className="text-[17px] leading-[27px] mt-1">{summary}{summary.endsWith(".") || summary.endsWith("…") ? "" : "."}</p></div>
       </section>
 
+      <TodayCards />
       <ReadyCheck />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Kpi icon={IdentificationBadge} label="My credentials" value={creds ? mine.length : "—"} note={expired ? `${expired} expired` : soon ? `${soon} expiring soon` : "All current"} tone={expired ? "text-danger" : undefined} to="/dashboard/licences?mine=1" testid="worker-kpi-credentials" shade={0} />
         <Kpi icon={ListChecks} label="My actions" value={actions ? actions.length : "—"} note={overdue ? `${overdue} overdue` : "None overdue"} tone={overdue ? "text-danger" : undefined} to="/dashboard/capa" testid="worker-kpi-actions" shade={1} />
-        {ind === "trades"
-          ? <Kpi icon={FileText} label="SWMS to sign" value={swms ? toSign : "—"} note="Read and sign before work" to="/dashboard/swms" testid="worker-kpi-swms" shade={2} />
-          : <Kpi icon={CalendarCheck} label="Training" value="Open" note="Modules assigned to you" to="/dashboard/academy" testid="worker-kpi-training" shade={2} />}
+        <Kpi icon={FileText} label="My passport" value={creds ? mine.length : "—"} note="QR code and credentials" to="/dashboard/passport" testid="worker-kpi-passport" shade={2} />
         <Kpi icon={Tray} label="Inbox" value={inbox} note={inbox ? "Unread" : "Nothing new"} to="/dashboard/inbox" testid="worker-kpi-inbox" shade={3} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7"><Panel title="My credentials" to="/dashboard/licences?mine=1" testid="worker-credentials">
           <div className="mb-3"><CredentialUpload onDone={() => api.get("/licences").then((r) => setCreds(r.data || []))} /></div>
-          {creds == null ? <div className="h-24 rounded-md bg-surface-sunken animate-pulse" /> : mine.length === 0 ? <Empty>No credentials on file yet. Ask your supervisor to add yours.</Empty> : (
+          {creds == null ? <div className="h-24 rounded-md bg-surface-sunken animate-pulse" /> : mine.length === 0 ? <Empty>No credentials on file yet. Use Upload New Credential above to add a licence or ticket.</Empty> : (
             <ul className="divide-y divide-border-subtle">{mine.slice(0, 5).map((l) => (
               <li key={l.licence_id} className="py-3 flex items-center gap-3" data-testid={`worker-cred-${l.licence_id}`}>
                 <IdentificationBadge size={22} className="text-brand-700 shrink-0" aria-hidden="true" />

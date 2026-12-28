@@ -1,10 +1,11 @@
+import { LADDER } from "@/lib/pricing";
 // Card content per tier. Max eight inclusions, two subheadings, one honest limit.
 export const TIER_COPY = {
   essential: {
     who: "For a single business getting its records in order",
     outcome: "Every credential, document and incident in one place, with alerts before anything lapses.",
     groups: [
-      ["Records", ["Industry document generation", "Credential tracking with 90, 30 and 7 day alerts", "Incident and hazard register"]],
+      ["Records", ["Industry document generation", `Credential tracking with ${LADDER.text} day alerts`, "Incident and hazard register"]],
       ["Daily work", ["Risk register loaded for your industry", "Mobile app for workers", "API access"]],
     ],
     limit: "Warns on a non compliant assignment rather than blocking it, and does not run regulator clocks.",

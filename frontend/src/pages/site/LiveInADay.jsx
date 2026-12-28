@@ -7,6 +7,9 @@ const MINUTES = [
   ["Minute twelve", "The spreadsheet import. Columns mapped, every record previewed, nothing created until you confirm."],
   ["Minute nineteen", "The first generated document, built from your own records rather than a blank template."],
   ["Minute twenty-six", "The first expiry alert fires, to the person who can actually renew it."],
+  ["Minute thirty", "The workplace is published. The gate QR and the visitor QR print, and the site tablet is registered for workers with no email."],
+  ["Minute forty", "The crew opens the app. Each worker sees today's workplace, their clearance badge and one button to sign in. Anyone missing a ticket uploads a photo from the phone."],
+  ["Minute fifty", "The first worker signs in at the gate. Cleared ones start; anyone not cleared is still on the evacuation list and the supervisor is told exactly why."],
 ];
 
 export default function LiveInADay() {

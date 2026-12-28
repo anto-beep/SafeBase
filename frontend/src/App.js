@@ -71,6 +71,11 @@ import FormConfigPage from "@/pages/FormConfigPage";
 import PublicIncidentsPage, { PublicIncidentForm } from "@/pages/incident/PublicIncidents";
 import Workers from "@/pages/Workers";
 import Licences from "@/pages/Licences";
+import MyWork from "@/pages/siteops/MyWork";
+import { NdisPage, WorkerAppPage } from "@/pages/site/WorkerAndNdis";
+import Passport from "@/pages/siteops/Passport";
+import SiteOps from "@/pages/siteops/SiteOps";
+import { DevicePage, VisitPage } from "@/pages/public/VisitDevice";
 import Notifications from "@/pages/Notifications";
 import DowngradeCheck from "@/pages/DowngradeCheck";
 import Settings from "@/pages/Settings";
@@ -209,6 +214,8 @@ function AppRouter() {
       <Route path="/consulting" element={<Consulting />} />
       <Route path="/pricing" element={<SitePricing />} />
       <Route path="/platform" element={<Platform />} />
+      <Route path="/platform/workers" element={<WorkerAppPage />} />
+      <Route path="/industries/ndis-home-care" element={<NdisPage />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/security" element={<SecurityPage />} />
       <Route path="/accessibility" element={<AccessibilityPage />} />
@@ -248,6 +255,8 @@ function AppRouter() {
       <Route path="/integrations" element={<Integrations />} />
       <Route path="/enterprise" element={<Enterprise />} />
       <Route path="/induct/:code" element={<InductionPublic />} />
+      <Route path="/visit/:token" element={<VisitPage />} />
+      <Route path="/device/:token" element={<DevicePage />} />
       <Route path="/swms/sign/:token" element={<SwmsSignPublic />} />
       <Route path="/worker" element={<Protected><MobileWorker /></Protected>} />
       <Route path="/dashboard" element={<Protected><DashboardLayout /></Protected>}>
@@ -263,6 +272,10 @@ function AppRouter() {
         <Route path="form-config" element={<FormConfigPage />} />
         <Route path="workers" element={<Workers />} />
         <Route path="licences" element={<Licences />} />
+        <Route path="my-work" element={<MyWork />} />
+        <Route path="my-work/:siteId" element={<MyWork />} />
+        <Route path="passport" element={<Passport />} />
+        <Route path="site-ops" element={<SiteOps />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
         <Route path="settings/downgrade" element={<DowngradeCheck />} />

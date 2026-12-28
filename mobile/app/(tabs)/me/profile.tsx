@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { ReadyHistory } from "@/src/components/ready-history";
 import { useRouter } from "expo-router";
 import { ArrowLeft } from "phosphor-react-native";
 
@@ -73,6 +74,7 @@ export default function Profile() {
             <Button title="Change Password" onPress={savePw} loading={busy === "p"} disabled={!pw.current || failing.length > 0 || !pw.confirm} testID="me-pw-save" />
           </>}
         </View>
+        <ReadyHistory />
       </KeyboardAwareScrollView>
     </Screen>
   );

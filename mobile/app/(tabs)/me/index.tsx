@@ -6,6 +6,7 @@ import { Bell, CaretRight, Gear, Receipt, SignOut, Tray, UserCircle } from "phos
 import { useAuth } from "@/src/auth";
 import { useNavKeys } from "@/src/cache";
 import { Screen } from "@/src/components/screen";
+import { PassportCard } from "@/src/components/passport-card";
 import { Button, Eyebrow } from "@/src/components/ui";
 import { fonts } from "@/src/fonts";
 import { statusLabel } from "@/src/format";
@@ -39,6 +40,8 @@ export default function Me() {
             <Text style={s.sub}>{statusLabel(user?.role_title || user?.role)}{caps?.business_name ? ` · ${caps.business_name}` : ""}{caps?.industry_label ? ` · ${caps.industry_label}` : ""}</Text>
           </View>
         </View>
+
+        {caps?.is_worker && <PassportCard />}
 
         <View style={s.section}>
           <Eyebrow tone="warning">Saved on this phone</Eyebrow>

@@ -151,7 +151,7 @@ export default function HospitalityOwnerDashboard() {
               <div className="flex items-end justify-between flex-wrap gap-2 mb-4">
                 <div>
                   <div className="label-eyebrow text-[var(--brand)]">Safety + Food safety score</div>
-                  <div className="font-display font-semibold text-5xl mt-1" style={{ color: BURGUNDY }}>{Math.round((whsScore + foodScore) / 2)}<span className="text-2xl text-zinc-400">/100</span></div>
+                  <div className="font-display font-semibold text-5xl mt-1" style={{ color: BURGUNDY }}>{score?.score == null ? "—" : Math.round((whsScore + foodScore) / 2)}<span className="text-2xl text-zinc-400">/100</span></div>
                   <div className="text-sm text-zinc-600">Overall · across WHS and food safety</div>
                 </div>
               </div>

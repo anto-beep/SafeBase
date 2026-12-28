@@ -9,8 +9,8 @@ const seg = (label, unit, units, article, rows, extra = {}) => {
 
 export const SEGMENTS = {
   trades: seg("Trades and Construction", "worker", "workers", "a", [[199, 10, 12], [549, 40, 9], [1199, 120, 7]], { secondary: { unit: "site", units: "sites" } }),
-  retail: seg("Retail", "store", "stores", "a", [[169, 1, 299], [389, 2, 259], [1290, 6, 199]]),
-  hospitality: seg("Hospitality", "venue", "venues", "a", [[229, 1, 449], [479, 2, 369], [1590, 6, 329]]),
+  retail: seg("Retail", "store", "stores", "a", [[169, 1, 299], [389, 2, 259], [1290, 6, 199]], { singleLocation: true }),
+  hospitality: seg("Hospitality", "venue", "venues", "a", [[229, 1, 449], [479, 2, 369], [1590, 6, 329]], { singleLocation: true }),
   transport: seg("Transport and Logistics", "active driver", "active drivers", "an", [[279, 5, 39], [549, 12, 36], [1299, 30, 32]]),
   aged_care: seg("Residential Aged Care", "in-service bed", "in-service beds", "an", [[549, 40, 39], [899, 50, 29], [2190, 100, 24]]),
   ndis: seg("NDIS and Home Care", "active participant", "active participants", "an", [[329, 15, 16], [749, 50, 12], [1799, 150, 9.5]]),
@@ -22,21 +22,33 @@ Object.assign(SEGMENTS.trades.tiers[1], { inclSites: 5, siteRate: 59 });
 Object.assign(SEGMENTS.trades.tiers[2], { inclSites: Infinity, siteRate: 0 });
 
 export const TIER_ORDER = ["essential", "professional", "enterprise"];
+// The credential alert ladder lives in the catalogue; this copy matches it until /api/catalogue loads.
+export const LADDER = { days: [180, 90, 30, 14, 3], text: "180, 90, 30, 14 and 3" };
+export const isSingleLocation = (s, t) => s.singleLocation && t.key === "essential";
+export const nextTierPointer = (s) => `More than one location? Professional from ${money(s.tiers[1].base)}`;
 
 // The live catalogue (GET /api/catalogue) overwrites the figures above, so a rate change never needs a code change.
 export async function loadCatalogue(baseUrl) {
   try {
     const r = await fetch(`${baseUrl}/api/catalogue`);
     const c = await r.json();
+    if (c.credential_ladder) Object.assign(LADDER, { days: c.credential_ladder, text: c.credential_ladder_text });
     Object.entries(c.segments || {}).forEach(([k, v]) => {
       const s = SEGMENTS[k];
       if (!s) return;
       s.tiers.forEach((t) => { const x = v.tiers[t.key]; if (x) Object.assign(t, { base: x.base_cents / 100, incl: x.included, rate: x.rate_cents / 100 }); });
       s.catalogueVersion = c.version;
+      s.singleLocation = (c.single_location_segments || []).includes(k);
       s.crossovers = v.crossovers;
     });
   } catch (e) { /* keep the bundled figures, which match the current catalogue version */ }
 }
+// Industry pages never type a price: {segment.tier.field} tokens read the live catalogue. tier e|p|x, field base|incl|rate.
+export const fillPrices = (text) => String(text || "").replace(/\{(\w+)\.([epx])\.(base|incl|rate)\}/g, (m, seg, t, f) => {
+  const tier = SEGMENTS[seg]?.tiers[{ e: 0, p: 1, x: 2 }[t]];
+  if (!tier) return m;
+  return f === "incl" ? String(tier.incl) : money(f === "base" ? tier.base : tier.rate);
+});
 export const INDUSTRY_SEGMENT = { trades: "trades", hospitality: "hospitality", transport: "transport", healthcare: "aged_care", retail: "retail" };
 export const SCAN_CEILING = 10000;
 
@@ -45,6 +57,7 @@ export const unitWord = (s, n) => (n === 1 ? s.unit : s.units);
 export const clampQty = (v) => Math.max(1, parseInt(v || "1", 10) || 1);
 
 export function includesLine(s, t) {
+  if (isSingleLocation(s, t)) return `one ${s.unit} only`;
   const per = `${money(t.rate)} ${s.article} ${s.unit}`;
   if (!s.secondary) return `includes ${t.incl} ${unitWord(s, t.incl)}, then ${per}`;
   const sites = Number.isFinite(t.inclSites) ? `${t.inclSites} ${t.inclSites === 1 ? "site" : "sites"}` : "unlimited sites";
@@ -54,6 +67,7 @@ export function includesLine(s, t) {
 export function priceFor(segmentKey, tierKey, qty, sites = 1) {
   const s = SEGMENTS[segmentKey];
   const t = s.tiers.find((x) => x.key === tierKey);
+  if (isSingleLocation(s, t) && qty > 1) return { eligible: false, singleLocation: true, monthly: null, annual: null, arithmetic: "" };
   const extra = Math.max(0, (qty || 0) - t.incl);
   let monthly = t.base + extra * t.rate;
   const parts = [`${money(t.base)} base`];

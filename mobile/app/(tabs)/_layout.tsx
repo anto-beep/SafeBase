@@ -4,10 +4,14 @@ import { HardHat, SquaresFour, UserCircle, Warning } from "phosphor-react-native
 
 import { fonts } from "@/src/fonts";
 import { useTheme } from "@/src/theme";
+import { useNavKeys } from "@/src/cache";
 
 // One clean bar: Dashboard (every web screen), My work (native field tools), Report, Me.
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { caps } = useNavKeys();
+  // Labels come from the server shell payload; the cached copy keeps them offline.
+  const label = (id: string, fallback: string) => caps?.shell?.tabs?.find((t: any) => t.id === id)?.label || fallback;
   const icon = (Icon: any) => ({ color, focused }: { color: any; focused: boolean }) => <Icon size={24} color={color as string} weight={focused ? "fill" : "regular"} />;
   return (
     <Tabs
@@ -39,8 +43,8 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: fonts.sansSemi, fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Dashboard", tabBarButtonTestID: "tab-dashboard", tabBarIcon: icon(SquaresFour) }} />
-      <Tabs.Screen name="work" options={{ title: "My work", tabBarButtonTestID: "tab-work", tabBarIcon: icon(HardHat) }} />
+      <Tabs.Screen name="index" options={{ title: label("today", "Dashboard"), tabBarButtonTestID: "tab-dashboard", tabBarIcon: icon(SquaresFour) }} />
+      <Tabs.Screen name="work" options={{ title: label("my_work", "My work"), tabBarButtonTestID: "tab-work", tabBarIcon: icon(HardHat) }} />
       <Tabs.Screen name="report" options={{ title: "Report", tabBarButtonTestID: "tab-report", tabBarIcon: icon(Warning) }} />
       <Tabs.Screen name="me" options={{ title: "Me", tabBarButtonTestID: "tab-me", tabBarIcon: icon(UserCircle) }} />
     </Tabs>

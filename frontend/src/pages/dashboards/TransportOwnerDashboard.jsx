@@ -159,7 +159,7 @@ export default function TransportOwnerDashboard() {
                 <MiniGauge value={corScore} color={ORANGE} label="CoR" />
               </div>
               <div className="text-center mt-2 text-sm">
-                Overall <span className="font-display font-semibold text-2xl text-ink">{Math.round((whsScore + corScore) / 2)}</span><span className="text-ink-secondary">/100</span>
+                Overall <span className="font-display font-semibold text-2xl text-ink">{score?.score == null ? "—" : Math.round((whsScore + corScore) / 2)}</span><span className="text-ink-secondary">/100</span>
               </div>
             </div>
 

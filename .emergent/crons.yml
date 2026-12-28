@@ -6,3 +6,9 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: site-ops-sweep
+    description: "Every 5 minutes: escalate unclaimed compliance alerts, release alerts held for quiet hours, raise presence-unresolved tasks and missed lone worker check-ins"
+    cron: "*/5 * * * *"
+    endpoint: "{{BASE_URL}}/api/cron/site-ops"
+    method: POST
+    enabled: true

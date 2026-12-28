@@ -12,6 +12,7 @@ import { BrandLogo } from "@/src/components/brand-logo";
 import { toast } from "@/src/components/toast";
 import { Button, Eyebrow, Field } from "@/src/components/ui";
 import { useNavKeys } from "@/src/cache";
+import { MyWorkplaces } from "@/src/components/my-workplaces";
 import { fonts } from "@/src/fonts";
 import { newEventId, sendOrQueue } from "@/src/outbox";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -44,6 +45,7 @@ const TOOLS = [
   { key: "toolbox", label: "Toolbox talks", sub: "Record attendance", path: "/work/toolbox", Icon: ChatCircleText },
   { key: "inspections", feature: "inspection_checklists", label: "Inspection", sub: "Fill in on site", path: "/work/inspections/new", Icon: ClipboardText },
   { key: "actions", label: "Actions", sub: "Update and close", path: "/work/actions", Icon: ListChecks },
+  { key: "my_work", label: "Upload Licence", sub: "Photograph it for approval", path: "/work/credential", Icon: IdentificationBadge },
 ];
 
 function Tools() {
@@ -148,6 +150,7 @@ export default function MobileWorker() {
           <Text style={s.checkinSub}>Tap to log arrival on site</Text>
         </Pressable>
 
+        <MyWorkplaces />
         <Tools />
 
         <Section title="My licences">

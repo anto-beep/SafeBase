@@ -7,6 +7,7 @@ import { titleCase } from "@/lib/titleCase";
 import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import { CredentialReview, ReadyCheck } from "@/components/worker/WorkerTools";
+import { CrewNudge, WeeklyReport } from "@/components/worker/CrewTools";
 
 const card = "bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 shadow-xs";
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -73,11 +74,12 @@ export default function SupervisorDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className={`${card} lg:col-span-8`} data-testid="supervisor-crew">
           <div className="flex justify-between gap-3"><h2 className="font-display text-[20px] sm:text-[22px] font-semibold">Crew today</h2>
-            <Link to="/dashboard/workers" className="inline-flex items-center gap-1 text-[14px] font-semibold text-brand-700">View All<ArrowRight size={14} aria-hidden="true" /></Link></div>
+            <div className="flex items-center gap-3"><CrewNudge crew={d?.crew} /><Link to="/dashboard/workers" className="inline-flex items-center gap-1 text-[14px] font-semibold text-brand-700">View All<ArrowRight size={14} aria-hidden="true" /></Link></div></div>
           {!d ? <div className="mt-4 h-28 rounded-md bg-surface-sunken animate-pulse" /> : d.crew.length === 0
             ? <p className="mt-4 rounded-md border border-dashed border-border-strong px-4 py-6 text-center text-[15px] text-ink-secondary">No crew on your sites yet.</p>
             : <ul className="mt-4 divide-y divide-border-subtle">{d.crew.slice(0, 10).map((w) => <CrewRow key={w.worker_id} w={w} />)}</ul>}
         </section>
+        <div className="lg:col-span-12"><WeeklyReport /></div>
         <section className={`${card} lg:col-span-4`} data-testid="supervisor-incidents">
           <h2 className="font-display text-[20px] sm:text-[22px] font-semibold">Incidents this week</h2>
           {!d ? <div className="mt-4 h-28 rounded-md bg-surface-sunken animate-pulse" /> : d.recent_incidents.length === 0 ? <p className="mt-4 text-[15px] text-ink-secondary">None reported this week.</p> : (
