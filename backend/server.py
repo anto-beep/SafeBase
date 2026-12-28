@@ -357,7 +357,7 @@ async def list_workers(include_archived: bool = False, current_user: User = Depe
     arch = {} if include_archived else {"archived_at": {"$exists": False}}
     # Account-stamped records plus legacy records keyed by user_id only.
     scope = {"$or": [{"account_id": account_id_for(current_user)},
-                     {"account_id": {"$exists": False}, "user_id": current_user.user_id}]}
+                     {"account_id": {"$exists": False}, "user_id": {"$in": [account_id_for(current_user), current_user.user_id]}}]}
     q = {"$and": [scope, arch, visibility_filter(current_user, "workers")]}
     ids = site_scope(current_user)
     if ids is not None:
@@ -3005,6 +3005,10 @@ from routes.oversight import register_oversight_routes  # noqa: E402
 register_oversight_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.site_ops import register_site_ops_routes  # noqa: E402
 register_site_ops_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.project_packs import register_project_pack_routes  # noqa: E402
+register_project_pack_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.swms_signoff import register_swms_signoff_routes  # noqa: E402
+register_swms_signoff_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402
 register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402

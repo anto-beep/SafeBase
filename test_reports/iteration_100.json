@@ -1,0 +1,47 @@
+{
+  "summary": "Iter100 — Verified SafeBase worker-dashboard redesign + supervisor crew parity + credential approval flow + Site Ops 'All Projects' on backend, web (/dashboard) and mobile (Expo preview). Backend: 9/9 new pytest pass (test_iter100_worker_redesign.py) + 37/37 iter99 regression (1 expected skip). Verified /api/crew/overview, /api/workers (archived excluded, count parity vs crew for supervisor), /api/projects/overview (supervisor list of projects), credential submission flow (worker POST /api/files + /api/credentials/submissions), supervisor approve (200), reject with empty reason 422, reject with reason 200, supervisor self-approval forbidden 403 ('Someone else must approve your own credential.'). Web /dashboard as worker.trades: shows 'G'day, Worker' greeting + 'Monday 28 December · Test Trades and Construction Pty Ltd' date, indigo hero (SITE TODAY, Westfield Doncaster Fit-out, address, 'Not cleared' red badge, 'Sign in to Site' button normal size, Directions/Call Manager/Access Pass), Change dropdown lists the worker's 2 sites, Needs Your Attention with count badge 3 and rows (220 Northbourne project pack 3 of 4 done -> Open Pack, First Aid has expired -> Renew, EWP Licence expires soon -> Renew), collapsible Project Details ([data-testid='today-project-toggle']) expanding to a card with map, Project/Client/ABN/Address/Manager+phone/Starts/Site Hours/PPE, My Credentials list (First Aid 5 days overdue, EWP 20 days left, TEST licences 368 days left) + Upload New Credential, My Actions panel, Ready to Start with indigo SWMS/Pre-start check icons + amber 'Credentials current' ring (1 expired) — no green, no teal, Go to list. Supervisor /dashboard/workers now lists Supervisor + Worker cards (no 'No workers yet'). Site Ops > 'Projects and Packs' tab shows 'All Projects' section with table (Project / Status / Starts / Crew / On Site / Packs / SWMS To Sign) for 220 Northbourne (Upcoming, 1 crew, 1 of 1 sent, 1 SWMS to sign) + Westfield Doncaster Fit-out (Active) and a 'New Project' button + duplicated 'New Project Pack' button lower down. Mobile Expo preview as worker.trades: Today screen matches spec — indigo hero with white 'Sign In To Site' button measured at 322×52 px (normal, not huge), Change chip opens bottom sheet 'Choose Your Site' listing 2 sites (TEST_Westfield Doncaster + 220 Northbourne), today-project-toggle expands to a ProjectCard, quick-action row (Directions/Call Manager/Access Pass/Report), Needs Your Attention with 3 rows (pack / expired / expiring). My Work tab mobile-checkin-btn reads 'Sign In To Site — Choose from your sites' and tapping opens the SAME site-sheet 'Sign In To Which Site?' — parity with Today confirmed. Greenish backgrounds scan returned 0 elements. No red screens, no RN/Expo deprecated-package issues.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "/dashboard (worker Today hero)", "issues": ["Hero CTA label is 'Sign in to Site' (sentence case) instead of 'Sign In To Site' (Title Case) which the brief and the mobile hero both use. Cosmetic parity. Reference: /app/frontend/src/components/siteops/TodayCards.jsx — button label text."]},
+        {"screen": "/dashboard/site-ops > Projects and Packs", "issues": ["Two 'New Project' CTAs visible: top-right of the 'All Projects' table (routes to /dashboard/sites?new=1) AND a 'New Project Pack' button inside the Project Packs section further down. Labels are close enough to confuse users. Suggest renaming one or disambiguating the labels."]}
+      ]
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [
+    {"flow": "Hero Sign-In button label", "platform": "web", "issue": "Web renders 'Sign in to Site' (sentence case), mobile renders 'Sign In To Site' (Title Case).", "expected": "Title Case on both surfaces per brief", "actual": "Sentence case on web, Title Case on mobile"}
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_iter100_worker_redesign.py",
+    "/app/test_reports/pytest/iter100.xml"
+  ],
+  "action_items": [
+    "LOW (cosmetic parity): Change the web hero button label in /app/frontend/src/components/siteops/TodayCards.jsx from 'Sign in to Site' to 'Sign In To Site' to match mobile and the brief.",
+    "LOW (UX clarity): Disambiguate the two CTAs on Site Ops > Projects and Packs — 'New Project' (top of All Projects) and 'New Project Pack' (Project Packs section) — so users don't confuse them."
+  ],
+  "critical_code_review_comments": [
+    "/app/backend/routes/site_ops.py still >1000 lines (flagged iter98/iter99); split by domain (passport, assignments, sign-in, visitors, roll-call) is overdue.",
+    "/app/backend/routes/worker_tools.py decide() happily approves even when a licence row already exists with the same number — no dedupe check. Low risk because worker_id + licence_number is usually unique but worth an idempotency guard.",
+    "/app/frontend/src/pages/dashboards/WorkerDashboard.jsx and /app/mobile/src/components/today.tsx both compute 'Needs Your Attention' client-side from several API calls — consider a single aggregator endpoint to keep web and mobile in sync and reduce drift."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter100_worker_redesign.py"
+  ],
+  "success_rate": {"backend": "100% (9/9 new + 37/37 iter99 regression, 1 expected skip)", "frontend": "100% critical flows load and interact on both surfaces; sole findings are cosmetic (sentence vs title case on web hero button, duplicated 'New Project' labels)"},
+  "test_credentials": "worker.trades@test.safebase.com.au, supervisor.trades@test.safebase.com.au, owner.trades@test.safebase.com.au — all SafeBase!Test26. Login endpoint returns {'token': ...} not {'access_token': ...}.",
+  "seed_data_creation": "Test created and left behind three TEST_ credential submissions (one approved -> creates a TEST_White Card licence row; two rejected; one by supervisor for self-approval 403 test). Impact is isolated to the trades test account and cosmetic in /dashboard/licences list. Clean-up fixture was not added because the submissions are terminal (approved/rejected) and the 'TEST_' prefix flags them.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "test_iter100_worker_redesign.py loads REACT_APP_BACKEND_URL from env OR /app/frontend/.env and uses 'token' (not 'access_token'). The parity test for /api/workers vs /api/crew/overview is robust: it only asserts /workers active count >= crew_size when crew_size > 0. Mobile e2e in the Expo preview requires a real email/password login on /login (not the 'Continue with Google' button) — click the button whose text is 'Sign in' AND does not contain 'google'. The site-sheet testID pattern is 'site-sheet', 'site-sheet-backdrop', 'site-sheet-close', 'site-sheet-<site_id>'. Both today-change (Today) and mobile-checkin-btn (My Work) open the same SiteSheet component, confirmed on-screen.",
+  "rca of the issue": "No defects raised. Previous iter98 bug (supervisor dashboard crew showed 3 but /workers was empty) is fixed — /app/backend/policy.py:site_scope() now returns None (all sites) for supervisor/site_manager with no assigned site_ids, matching the crew-view behaviour, so /api/workers and /api/crew/overview now agree."
+}

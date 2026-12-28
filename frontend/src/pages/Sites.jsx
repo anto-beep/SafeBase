@@ -3,7 +3,7 @@ import OtherSelect from "@/components/OtherSelect";
 import { fieldOptions } from "@/lib/fieldOptions";
 import PersonField, { isPersonKey } from "@/components/PersonField";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import SitesMap from "@/components/SitesMap";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,8 @@ export default function Sites() {
   const [ready, setReady] = useState(null);
   const load = () => { api.get("/sites/readiness").then((r) => setReady(r.data)).catch(() => {}); return api.get("/sites").then((r) => setRows(r.data || [])); };
   useEffect(() => { load(); api.get("/sites/profile").then((r) => setProf(r.data)).catch(() => {}); }, []);
+  const [params] = useSearchParams();
+  useEffect(() => { if (params.get("new") === "1") setEditing({ ...EMPTY }); }, [params]);
   const S = prof?.singular || "Site";
   const patch = (k, v) => setEditing((s) => ({ ...s, [k]: v }));
   const patchD = (k, v) => setEditing((s) => ({ ...s, details: { ...(s.details || {}), [k]: v } }));

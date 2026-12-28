@@ -1,0 +1,47 @@
+{
+  "summary": "Iter99 — Verified SafeBase Deep Site-Ops + Project Packs + SWMS Re-Sign + My Credentials + Roll-Call batch across backend, web (/dashboard) and mobile (Expo web preview). Backend: 38/38 pytest pass covering project details card (geocode + PPE parse), pack CRUD/options/send-now/detail/remind with role + tenant isolation, worker /packs/mine list/detail/read-item/rsvp, /me/credentials sorted worst first with can_renew on expired lic_demo_firstaid, SWMS tracker + signoff-list + request-resign validation (material requires summary, invalid classification 422) + remind-unsigned, worker view-for-signing + 3 validation failure cases + successful e-sign that writes content_hash and updates tracker (supervisor can GET esign receipt), today projects list + context project card, roll-call active/evacuation/account/end with warden-only guard (worker 403), PIN set endpoint responds without 500, surveillance notice list + worker 403 on issue, officer-pack s27(5)(a-f) content + role restriction (worker 403). Web: worker dashboard loads with Project Details card (OSM map iframe, client+ABN, manager phone CTA, Access Pass QR, Change, Navigate, Contacts), Before-You-Start panel with 'Upload the Renewed Card' CTA, My Credentials list with Renew: Retake Photo opening a prefilled renewal dialog (Credential field pre-populated with First Aid), SWMS sign page shows 'You signed version 2 on 28/12/2026', pack view shows '3 of 4 done' checklist with map + project details. Supervisor /dashboard/site-ops shows all 7 tabs (On Site and Roll-Call, Project Packs, SWMS Sign-Off, Assignments, Workplace Setup, Changes, Alerts, Officer Pack). Mobile (Expo preview): login succeeds, Today tab shows native ProjectCard (QR Access Pass tile, project details rows, Change button), /work/credentials renders list with Renew: Retake Photo, /work/pack/pck_demo_northbourne shows 'Before day one 3 of 4 done' + induction Do It Now + project details + QR Access Pass, /work/swms-sign/swms_demo_northbourne renders version 2 content + 'You signed version 2' signed state, /work/rollcall/site_demo_northbourne shows muster point with 'Roll-call is run by wardens, supervisors and managers' gating message for the worker role (expected, worker is not a warden). No red screens, no console errors beyond expected 401s pre-login.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "/work/pack/[id], /work/swms-sign/[id], /work/rollcall/[siteId]", "issues": ["Mobile uses sentence case on screen titles and section headings while the web uses Title Case ('Before day one' vs 'Before Day One', 'What changed in version 2' vs 'What Changed In Version 2', 'The work and its controls' vs 'The Work and Its Controls', '220 Northbourne project pack' vs '220 Northbourne Project Pack', 'Roll-call is run by wardens, supervisors and managers' vs the Title Case pattern elsewhere). Brief line: 'Title Case everywhere.' Low priority, cosmetic parity."]}
+      ],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [
+    {"flow": "Headings casing", "platform": "mobile", "issue": "Title Case is applied on web (e.g. 'Before Day One', 'HVAC Rough-In at Height') but mobile renders sentence case ('Before day one', 'HVAC rough-in at height', 'What changed in version 2', '220 Northbourne project pack').", "expected": "Title Case everywhere per the brief", "actual": "Sentence case on mobile screens"}
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_iter99_project_packs.py",
+    "/app/test_reports/pytest/iter99.xml"
+  ],
+  "action_items": [
+    "LOW (cosmetic parity): Convert mobile screen titles and section headings in /app/mobile/app/(tabs)/work/pack/[id].tsx, /work/swms-sign/[id].tsx, /work/rollcall/[siteId].tsx to Title Case to match the web and the 'Title Case everywhere' brief.",
+    "NICE-TO-HAVE: Expose RSVP (Can attend / Cannot attend) controls on the worker web /dashboard/packs/:id page — they were not visible in the screenshot. Backend route POST /api/packs/mine/{id}/rsvp works (tested)."
+  ],
+  "critical_code_review_comments": [
+    "/app/backend/routes/site_ops.py is 1097 lines — continues to grow. Flagged in iter98 too; still a candidate for a split (passport/credentials, assignments, sign-in, visitors/devices, roll-call, surveillance, PIN) to stay under the <=700 line guideline.",
+    "/app/backend/routes/project_packs.py pack_warning returns a single warning per site based on the latest delivery; multi-pack-per-site scenario is not covered. Low risk given typical one-pack-per-site usage pattern.",
+    "/app/backend/routes/swms_signoff.py open_round only bumps the version when classification is 'material' AND signoff round already exists for the current version — repeated material changes without any signatures yet keep writing to version 2 instead of advancing. Current behaviour is defensible but worth documenting.",
+    "project_packs.deliver sends emails synchronously in a loop; a slow email provider could time out the /packs/{id}/send request. Consider a background task for larger audiences."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter99_project_packs.py"
+  ],
+  "success_rate": {"backend": "100% (38/38)", "frontend": "100% critical flows load on both surfaces; sole finding is a cosmetic Title Case parity gap on mobile"},
+  "test_credentials": "worker.trades@test.safebase.com.au, supervisor.trades@test.safebase.com.au, owner.trades@test.safebase.com.au, owner.retail@test.safebase.com.au (all SafeBase!Test26). Rate-limited login — tests sleep 2s between fixture logins.",
+  "seed_data_creation": "Ran python /app/backend/scripts/seed_project_packs.py (idempotent). Pack CRUD tests create TEST_ packs and delete them via teardown_class.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "test_iter99_project_packs.py covers the full new surface (project card + packs + swms re-sign + my-credentials + roll-call + pin + surveillance + officer-pack) and signs the SWMS for the trades worker on each run. If re-running, use POST /api/swms/swms_demo_northbourne/request-resign with {classification:'material', summary:'retest'} as a supervisor first to open v3 so the test_esign_success case gets something to sign; otherwise it self-skips via the 'already signed this version' guard. Did NOT test camera capture for credential renewal (browser preview can't). Did NOT exercise /api/cron/site-ops end-to-end; endpoint registration was validated in iter98.",
+  "rca of the issue": "No defects raised in this iteration."
+}

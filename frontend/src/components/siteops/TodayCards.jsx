@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { CheckCircle, Clock, Megaphone, MapPin, NavigationArrow, Phone, ShieldCheck, ShieldWarning, Warning, XCircle } from "@phosphor-icons/react";
+import { CaretDown, CaretUp, CheckCircle, Clock, IdentificationBadge, Megaphone, MapPin, NavigationArrow, Package, PenNib, Phone, QrCode, ShieldCheck, ShieldWarning, XCircle } from "@phosphor-icons/react";
+import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import api from "@/lib/api";
+import { ProjectCard } from "@/components/siteops/ProjectCard";
 
 const STATE = {
-  cleared: { Icon: CheckCircle, cls: "bg-[#dcfce7] text-[#14532d] border-[#14532d]" },
+  cleared: { Icon: CheckCircle, cls: "bg-[#eef2ff] text-[#312e81] border-[#4338ca]" },
   cleared_with_conditions: { Icon: ShieldCheck, cls: "bg-warning-tint text-warning border-warning" },
   on_hold: { Icon: Clock, cls: "bg-warning-tint text-warning border-warning" },
   blocked: { Icon: XCircle, cls: "bg-[#fee2e2] text-[#7f1d1d] border-[#7f1d1d]" },
@@ -66,14 +69,49 @@ export function BeforeYouStart({ items, siteId, reload }) {
 }
 
 // Today: context, one primary action, blocking items only, report, credentials needing attention, notices.
+function Attention({ items, siteId, reload }) {
+  const [decl, setDecl] = useState(null);
+  return (
+    <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6" data-testid="today-attention">
+      <div className="flex items-center gap-2"><h2 className="font-display text-[20px] font-semibold">Needs Your Attention</h2>
+        {items.length > 0 && <span className="min-w-[26px] h-[26px] px-2 rounded-full bg-[#fbbf24] text-[#1e1b4b] text-[13px] font-bold inline-flex items-center justify-center" data-testid="attention-count">{items.length}</span>}</div>
+      {items.length ? <ul className="mt-3 divide-y divide-border-subtle">{items.map((r, i) => {
+        const btn = "h-10 px-4 rounded-md bg-brand text-ink-inverse text-[14px] font-semibold hover:bg-brand-hover whitespace-nowrap";
+        return (
+          <li key={r.key} className="py-3" data-testid={`attention-${r.key}`}>
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className={`w-10 h-10 rounded-lg grid place-items-center shrink-0 ${r.warn ? "bg-[#fef7e0] text-warning" : "bg-brand-50 text-brand-700"}`}><r.Icon size={20} weight="duotone" /></span>
+              <div className="flex-1 min-w-[180px]"><p className="font-semibold text-[15px]">{r.label}</p>{r.sub && <p className="text-[13px] text-ink-secondary">{r.sub}</p>}</div>
+              {r.to ? <Link to={r.to} className={`${btn} inline-flex items-center`} data-testid={`attention-fix-${r.key}`}>{r.fix}</Link>
+                : r.action?.type === "declaration" ? <button type="button" onClick={() => setDecl(decl === i ? null : i)} className={btn} data-testid={`attention-fix-${r.key}`}>{r.fix}</button>
+                : r.action ? <button type="button" onClick={() => runFix(r, reload)} className={btn} data-testid={`attention-fix-${r.key}`}>{r.fix}</button> : null}
+            </div>
+            {decl === i && <Declaration siteId={siteId} onDone={reload} />}
+          </li>);
+      })}</ul> : <p className="mt-3 flex items-center gap-2 rounded-lg bg-brand-50 p-4 font-semibold" data-testid="today-all-clear"><CheckCircle size={22} weight="fill" className="text-brand" />You are all clear. Nothing needs doing.</p>}
+    </section>
+  );
+}
+
+// Today: one calm flow. Status and sign-in, quick actions, what needs attention, then project details folded away.
 export default function TodayCards() {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api.get("/siteops/today").then((r) => setD(r.data)).catch(() => setD(false)), []);
+  const [pick, setPick] = useState(() => localStorage.getItem("sb_project") || "");
+  const [extra, setExtra] = useState({});
+  const [chooser, setChooser] = useState(false);
+  const [more, setMore] = useState(false);
+  const [pass, setPass] = useState(false);
+  const load = useCallback(() => api.get(`/siteops/today${pick ? `?site_id=${pick}` : ""}`).then((r) => setD(r.data)).catch(() => setD(false)), [pick]);
+  const loadExtra = useCallback(() => Promise.all([api.get("/me/credentials").catch(() => null), api.get("/packs/mine/list").catch(() => null), api.get("/swms-sign/mine").catch(() => null), api.get("/siteops/passport").catch(() => null)])
+    .then(([c, p, s, q]) => setExtra({ creds: c?.data, packs: p?.data || [], swms: s?.data || [], passport: q?.data })), []);
   useEffect(() => { load(); }, [load]);
-  if (d === null) return <div className="h-40 rounded-lg bg-surface-sunken animate-pulse" data-testid="today-loading" />;
+  useEffect(() => { loadExtra(); }, [loadExtra]);
+  const change = (sid) => { localStorage.setItem("sb_project", sid); setPick(sid); setChooser(false); };
+  const reload = () => { load(); loadExtra(); };
+  if (d === null) return <div className="h-48 rounded-2xl bg-surface-sunken animate-pulse" data-testid="today-loading" />;
   if (d === false) return null;
-  const c = d.context, v = d.vocabulary || {};
+  const c = d.context, v = d.vocabulary || {}, p = c?.project;
   const act = async () => {
     setBusy(true);
     try {
@@ -85,50 +123,76 @@ export default function TodayCards() {
       load();
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
+  const items = (d.before_you_start || []).map((r, i) => ({ ...r, key: `bys-${i}`, Icon: ShieldWarning, warn: true, to: r.path }));
+  (extra.swms || []).filter((x) => !x.signed && !items.some((i) => i.to?.endsWith(x.swms_id))).forEach((x) => items.push({ key: `swms-${x.swms_id}`, Icon: PenNib, warn: true, label: x.changed ? `SWMS changed: ${x.title}` : `Sign SWMS: ${x.title}`, sub: x.summary || `Version ${x.version}`, fix: "Read And Sign", to: `/dashboard/swms-sign/${x.swms_id}` }));
+  (extra.packs || []).filter((x) => !x.complete).forEach((x) => items.push({ key: `pack-${x.pack_id}`, Icon: Package, label: x.title, sub: `${x.done} of ${x.total} done${x.start_date ? ` · starts ${new Date(x.start_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}` : ""}`, fix: "Open Pack", to: `/dashboard/packs/${x.pack_id}` }));
+  const renew = (extra.creds?.credentials || []).filter((x) => x.can_renew);
+  if (renew.length) for (let k = items.length - 1; k >= 0; k -= 1) if (items[k].kind === "credential") items.splice(k, 1);
+  renew.forEach((x) => items.push({ key: `cred-${x.licence_id}`, Icon: IdentificationBadge, warn: x.status === "expired", label: `${x.type} ${x.status === "expired" ? "has expired" : "expires soon"}`, sub: "Retake the photo to renew", fix: "Renew", to: `/dashboard/my-credentials?renew=${x.licence_id}` }));
+  const qb = "h-11 px-4 inline-flex items-center gap-2 rounded-md bg-white/12 border border-white/35 text-white text-[14px] font-semibold hover:bg-white/20";
   return (
     <div className="space-y-5" data-testid="today-cards">
-      <section className="rounded-lg border-2 border-brand-100 bg-surface p-5 sm:p-6" data-testid="today-context">
+      <section className="rounded-2xl bg-brand text-white p-5 sm:p-7 relative" data-testid="today-context">
         {c ? (
-          <>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-ink-secondary">{v.workplace} today</p>
-                <h2 className="font-display text-[24px] sm:text-[28px] font-bold leading-tight" data-testid="today-context-title">{[c.name, c.activity, c.zone].filter(Boolean).join(", ")}</h2>
-                <p className="text-[15px] text-ink-secondary mt-1 flex items-center gap-1.5"><MapPin size={16} aria-hidden="true" />{c.address}{c.client ? ` · ${c.client}` : ""}</p>
+          <div className="grid lg:grid-cols-[1fr_auto] gap-5 items-end">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/80">{v.workplace} Today</p>
+                {(d.projects || []).length > 1 && <button type="button" onClick={() => setChooser(!chooser)} className="h-8 px-3 rounded-full border border-white/45 bg-white/12 text-[13px] font-bold inline-flex items-center gap-1" data-testid="today-change">Change<CaretDown size={14} /></button>}
               </div>
-              <StateBadge state={d.clearance.state} label={d.clearance.label} testid="today-state" />
+              <p role="heading" aria-level={2} className="font-display text-[26px] sm:text-[32px] font-bold leading-tight mt-1" data-testid="today-context-title">{p?.project_name || c.name}</p>
+              <p className="text-[15px] text-white/85 flex items-center gap-1.5 mt-1"><MapPin size={16} />{c.address}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="bg-white rounded-full"><StateBadge state={d.clearance.state} label={d.clearance.label} testid="today-state" /></span>
+                {d.signed_in && <span className="text-[14px] text-white/85" data-testid="today-signed-in">Signed in at {new Date(d.signed_in.occurred_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</span>}
+              </div>
+              {chooser && <ul className="mt-3 rounded-xl bg-white text-ink overflow-hidden max-w-md shadow-lg" data-testid="project-picker">{d.projects.map((x) => (
+                <li key={x.site_id}><button type="button" onClick={() => change(x.site_id)} className={`w-full text-left px-4 min-h-[48px] hover:bg-brand-50 ${x.site_id === c.site_id ? "font-bold bg-brand-50" : ""}`} data-testid={`project-pick-${x.site_id}`}>{x.name}<span className="text-[13px] text-ink-secondary">{x.group === "upcoming" ? " · upcoming" : ""}</span></button></li>))}</ul>}
             </div>
-            {d.clearance.state !== "cleared" && d.clearance.reasons.length > 0 && <p className="mt-3 text-[16px] font-semibold" data-testid="today-reason">{d.clearance.reasons[0].label}</p>}
-            {d.clearance.conditions.map((x, i) => <p key={i} className="mt-1 text-[15px] text-warning font-semibold">{x.label}</p>)}
-            {d.signed_in && <p className="mt-2 text-[15px] text-ink-secondary" data-testid="today-signed-in">Signed in at {new Date(d.signed_in.occurred_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}{d.signed_in.gate_result === "blocked_recorded_present" ? ". On site, not cleared to start." : ""}</p>}
-            <button type="button" onClick={act} disabled={busy} className="mt-4 w-full min-h-[80px] rounded-lg bg-brand text-ink-inverse text-[20px] font-bold hover:bg-brand-hover disabled:opacity-60 transition-[background-color] duration-150" data-testid="today-primary-action">{busy ? "Recording…" : d.primary_action.label}</button>
-            <div className="mt-3 flex gap-2 flex-wrap">
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address || c.name)}`} target="_blank" rel="noreferrer" className="h-12 px-4 inline-flex items-center gap-2 rounded-md border border-border-strong font-semibold" data-testid="today-navigate"><NavigationArrow size={18} aria-hidden="true" />Navigate</a>
-              <Link to={`/dashboard/my-work/${c.site_id}`} className="h-12 px-4 inline-flex items-center gap-2 rounded-md border border-border-strong font-semibold" data-testid="today-details"><Phone size={18} aria-hidden="true" />Contacts And Details</Link>
+            <div className="flex flex-col gap-3 lg:items-end">
+              <button type="button" onClick={act} disabled={busy} className="h-12 px-7 rounded-lg bg-white text-brand text-[16px] font-bold hover:bg-brand-50 disabled:opacity-60" data-testid="today-primary-action">{busy ? "Saving…" : d.primary_action.label.replace(/\b\w/g, (m) => m.toUpperCase())}</button>
+              <div className="flex flex-wrap gap-2">
+                <a href={p?.navigate_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address || c.name)}`} target="_blank" rel="noreferrer" className={qb} data-testid="today-navigate"><NavigationArrow size={16} />Directions</a>
+                {p?.manager_phone && <a href={`tel:${p.manager_phone.replace(/\s/g, "")}`} className={qb} data-testid="today-call-manager"><Phone size={16} />Call Manager</a>}
+                {extra.passport?.qr_code && <button type="button" onClick={() => setPass(true)} className={qb} data-testid="today-access-pass"><QrCode size={16} />Access Pass</button>}
+              </div>
             </div>
-          </>
-        ) : <p className="text-[17px]" data-testid="today-nothing">{d.nothing_scheduled}</p>}
+          </div>
+        ) : (
+          <div><p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/80">Today</p>
+            <p role="heading" aria-level={2} className="font-display text-[26px] font-bold mt-1" data-testid="today-nothing">No site scheduled today</p>
+            <p className="text-[15px] text-white/85 mt-1">{d.nothing_scheduled}</p></div>
+        )}
       </section>
-      <BeforeYouStart items={d.before_you_start} siteId={c?.site_id} reload={load} />
-      <Link to="/dashboard/incidents/new" className="flex items-center justify-center gap-2 min-h-[80px] rounded-lg border-2 border-danger text-danger text-[20px] font-bold hover:bg-[#fee2e2]" data-testid="today-report"><Warning size={26} weight="fill" aria-hidden="true" />Report Incident, Hazard Or Near Miss</Link>
-      {d.credentials.length > 0 && (
-        <section className="rounded-lg border border-border-strong bg-surface p-5" data-testid="today-credentials">
-          <h2 className="font-display text-[20px] font-semibold">My Credentials</h2>
-          <ul className="mt-2 divide-y divide-border-subtle">{d.credentials.map((x) => (
-            <li key={x.licence_id} className="py-2 flex items-center gap-3"><span className="flex-1 font-semibold">{String(x.licence_type || "").replace(/_/g, " ")}</span>
-              <span className="text-[14px] font-semibold">{x.provenance.status === "pending" ? "Waiting for approval" : x.provenance.days_until_expiry < 0 ? `Expired ${-x.provenance.days_until_expiry} days ago` : `${x.provenance.days_until_expiry} days left`}</span></li>))}</ul>
-          <Link to="/dashboard/passport" className="mt-3 h-12 px-4 inline-flex items-center rounded-md bg-brand text-ink-inverse font-semibold" data-testid="today-add-credential">Add A Licence Or Ticket</Link>
-        </section>
-      )}
+
+      <Attention items={items} siteId={c?.site_id} reload={reload} />
+
+      {p && (
+        <section className="rounded-2xl border border-border-subtle bg-surface" data-testid="today-project">
+          <button type="button" onClick={() => setMore(!more)} className="w-full flex items-center gap-3 p-5 text-left" data-testid="today-project-toggle">
+            <div className="flex-1 min-w-0"><p className="font-display text-[20px] font-semibold">Project Details</p>
+              <p className="text-[14px] text-ink-secondary truncate">{[p.client_name, p.start_date && `Starts ${new Date(p.start_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`, p.access_hours, p.manager_name].filter(Boolean).join(" · ")}</p></div>
+            {more ? <CaretUp size={20} /> : <CaretDown size={20} />}
+          </button>
+          {more && <div className="px-5 pb-5"><ProjectCard p={p} compact /></div>}
+        </section>)}
+
       {d.notices.length > 0 && (
-        <section className="rounded-lg border border-border-strong bg-surface p-5" data-testid="today-notices">
-          <h2 className="font-display text-[20px] font-semibold flex items-center gap-2"><Megaphone size={20} aria-hidden="true" />Notices</h2>
-          <ul className="mt-2 space-y-2">{d.notices.map((n) => (
-            <li key={n.notice_id} className={`rounded-md p-3 border ${n.read ? "border-border-subtle" : "border-brand bg-brand-50"}`}>
+        <section className="rounded-2xl border border-border-subtle bg-surface p-5" data-testid="today-notices">
+          <h2 className="font-display text-[20px] font-semibold flex items-center gap-2"><Megaphone size={22} aria-hidden="true" />Notices</h2>
+          <ul className="mt-3 space-y-2">{d.notices.map((n) => (
+            <li key={n.notice_id} className={`rounded-lg border p-3 ${n.read ? "border-border-subtle" : "border-[#fbbf24] bg-[#fef7e0]"}`}>
               <button type="button" className="text-left w-full" onClick={() => api.post(`/siteops/notices/${n.notice_id}/read`, { acknowledge: n.requires_ack }).then(load)} data-testid={`today-notice-${n.notice_id}`}>
-                <p className="font-semibold">{n.read ? "" : "Unread · "}{n.title}</p><p className="text-[14px] text-ink-secondary mt-1">{n.body}</p></button></li>))}</ul>
-        </section>
-      )}
+                <p className="font-semibold">{n.read ? "" : "Unread · "}{n.title}</p><p className="text-[14px]">{n.body}</p></button></li>))}</ul>
+        </section>)}
+
+      <Dialog open={pass} onOpenChange={setPass}>
+        <DialogContent className="max-w-sm rounded-2xl text-center" data-testid="access-pass-dialog">
+          <DialogHeader><DialogTitle className="font-display text-2xl">Access Pass</DialogTitle></DialogHeader>
+          {extra.passport?.qr_code && <div className="mx-auto bg-white p-3 rounded-xl border border-border-subtle"><QRCodeSVG value={extra.passport.qr_code} size={200} /></div>}
+          <p className="font-semibold">{extra.passport?.name}</p><p className="text-[14px] text-ink-secondary">{[extra.passport?.job_title, extra.passport?.employer].filter(Boolean).join(" · ")}</p>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

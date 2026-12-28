@@ -63,9 +63,9 @@ const light = {
   highlight: "#FBBF24",
   highlightTint: "#FEF7E0",
 
-  success: "#047857",
+  success: "#4338CA",
   onSuccess: "#FFFFFF",
-  successTint: "#E7F8F0",
+  successTint: "#EEF2FF",
   warning: "#8A3A06",
   onWarning: "#FFFFFF",
   warningTint: "#FEF4E6",

@@ -312,6 +312,10 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
         from routes.site_ops import site_ops_sweep
         asyncio.create_task(sweep(db))
         asyncio.create_task(site_ops_sweep(db))
+        from routes.project_packs import packs_sweep
+        from routes.swms_signoff import swms_sweep
+        asyncio.create_task(packs_sweep(db))
+        asyncio.create_task(swms_sweep(db))
         return {"ok": True}
 
     @api_router.post("/gov/psy/surveys/{sid}/remind")

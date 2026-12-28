@@ -47,7 +47,12 @@ def register_worker_tools_routes(api_router, *, db, get_current_user_dep):
         doc = {"submission_id": f"csub_{uuid.uuid4().hex[:10]}", "account_id": acct, "user_id": current_user.user_id, "user_name": current_user.name,
                "worker_id": (w or {}).get("worker_id"), "licence_type": str(body["licence_type"]).strip()[:80], "licence_number": str(body.get("licence_number") or "").strip()[:60],
                "issuing_authority": str(body.get("issuing_authority") or "").strip()[:80], "expiry_date": str(body["expiry_date"])[:10], "file_id": body["file_id"],
-               "status": "pending", "created_at": now_iso()}
+               "renews_licence_id": body.get("renews_licence_id") or None, "status": "pending", "created_at": now_iso()}
+        if doc["renews_licence_id"]:
+            old = [c for c in await my_creds(current_user) if c["licence_id"] == doc["renews_licence_id"]]
+            if not old:
+                raise HTTPException(404, "That credential is not yours to renew")
+            doc["renews_label"] = old[0].get("licence_type")
         await db.credential_submissions.insert_one({**doc})
         await db.files.update_one({"file_id": body["file_id"]}, {"$set": {"record_type": "credential_submission", "record_id": doc["submission_id"]}})
         async for u in db.users.find({"$or": [{"user_id": acct}, {"account_id": acct, "policy_group": {"$in": list(APPROVERS)}}], "suspended": {"$ne": True}}, {"_id": 0, "user_id": 1}):
@@ -86,10 +91,12 @@ def register_worker_tools_routes(api_router, *, db, get_current_user_dep):
                    "provenance": {"method": "photo_sighted", "verified_by": user.user_id, "verified_by_name": user.name, "verified_at": now_iso(), "source_reference": "Photo of the card"}}
             await db.licences.insert_one({**lic})
             upd["licence_id"] = lic["licence_id"]
+            if sub.get("renews_licence_id"):
+                await db.licences.update_one({"licence_id": sub["renews_licence_id"], "account_id": acct}, {"$set": {"archived": True, "superseded_by": lic["licence_id"], "superseded_at": now_iso()}})
         await db.credential_submissions.update_one({"submission_id": sid}, {"$set": upd})
         await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": sub["user_id"], "account_id": acct, "type": "credential_decision",
                                            "title": f"Your {sub['licence_type']} was {'approved' if approve else 'not approved'}" + (f": {reason}" if reason and not approve else ""),
-                                           "link": "/dashboard/licences?mine=1", "read": False, "created_at": now_iso()})
+                                           "link": "/dashboard/my-credentials", "read": False, "created_at": now_iso()})
         return {**sub, **upd}
 
     @api_router.post("/credentials/submissions/{sid}/approve")
@@ -145,7 +152,7 @@ def register_worker_tools_routes(api_router, *, db, get_current_user_dep):
         acct, today = account_id_for(current_user), datetime.now(timezone.utc).date().isoformat()
         me = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "site_ids": 1, "scope_site_ids": 1}) or {}
         my_sites = me.get("scope_site_ids") or me.get("site_ids") or []
-        wq = {**scope(acct), "deleted_at": None, "status": {"$nin": ["archived", "offboarded", "inactive"]}}
+        wq = {**scope(acct), "deleted_at": None, "archived_at": None, "status": {"$nin": ["archived", "offboarded", "inactive"]}}
         if my_sites:
             wq["site_ids"] = {"$in": my_sites}
         workers = await db.workers.find(wq, {"_id": 0, "worker_id": 1, "name": 1, "role": 1, "linked_user_id": 1, "site_ids": 1}).to_list(1000)

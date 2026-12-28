@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image } from "expo-image";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Camera } from "phosphor-react-native";
@@ -21,7 +21,8 @@ export default function CredentialCapture() {
   const { colors } = useTheme();
   const router = useRouter();
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
-  const [f, setF] = useState({ licence_type: "", licence_number: "", issuing_authority: "", expiry_date: "" });
+  const { renew, type } = useLocalSearchParams<{ renew?: string; type?: string }>();
+  const [f, setF] = useState({ licence_type: type || "", licence_number: "", issuing_authority: "", expiry_date: "" });
   const [blocked, setBlocked] = useState(false);
   const [explain, setExplain] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,7 +51,7 @@ export default function CredentialCapture() {
         headers: { Authorization: `Bearer ${getApiToken()}` } });
       const body = await up.json();
       if (!up.ok) throw { detail: body?.detail || "Upload failed. Try again." };
-      await api("/credentials/submissions", { method: "POST", body: { ...f, file_id: body.file_id } });
+      await api("/credentials/submissions", { method: "POST", body: { ...f, file_id: body.file_id, renews_licence_id: renew || undefined } });
       toast.success("Sent to your supervisor for approval");
       router.back();
     } catch (e) { toast.error(errText((e as any)?.detail, "Upload failed. Try again.")); } finally { setBusy(false); }
@@ -58,7 +59,7 @@ export default function CredentialCapture() {
   const ok = photo && f.licence_type.trim() && /^\d{4}-\d{2}-\d{2}$/.test(f.expiry_date);
   return (
     <Screen testID="credential-capture-screen">
-      <StackHeader title="Upload a licence" />
+      <StackHeader title={renew ? `Renew ${type || "licence"}` : "Upload a licence"} />
       <KeyboardAwareScrollView contentContainerStyle={s.main} bottomOffset={24}>
         {photo ? <Image source={{ uri: photo.uri }} style={s.photo} contentFit="cover" testID="credential-photo" /> : (
           <View style={s.empty}>

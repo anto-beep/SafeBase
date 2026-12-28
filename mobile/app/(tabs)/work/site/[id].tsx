@@ -5,6 +5,7 @@ import { useCached } from "@/src/cache";
 import { Screen } from "@/src/components/screen";
 import { LoadState, StackHeader, StaleNote } from "@/src/components/stack";
 import { fixItem, StateBadge } from "@/src/components/today";
+import { ProjectCard } from "@/src/components/project-card";
 import { fonts } from "@/src/fonts";
 import { makeStyles } from "@/src/theme";
 
@@ -28,7 +29,8 @@ export default function Workplace() {
           <StateBadge state={d.clearance.state} label={d.clearance.label} testID="workplace-state" />
           {d.clearance.reasons.map((r: any, i: number) => (
             <View key={i} style={s.todo}><Text style={s.bold}>{r.label}</Text>{(r.action || r.path) && <Pressable style={s.fix} onPress={() => fixItem(r, refresh, router)} testID={`wp-fix-${i}`}><Text style={s.fixText}>{r.fix}</Text></Pressable>}</View>))}
-          <Pressable style={s.ghost} onPress={() => Linking.openURL(d.navigate_url)} testID="workplace-navigate"><Text style={s.bold}>Navigate</Text></Pressable>
+          <ProjectCard p={d.project} />
+          <Pressable style={[s.ghost, s.roll]} onPress={() => router.push(`/work/rollcall/${id}` as any)} testID="workplace-rollcall"><Text style={s.rollText}>Evacuation Roll-Call</Text></Pressable>
           <View style={s.card} testID="wp-safety"><Text style={s.h2}>Safety Essentials</Text>
             <Pressable onPress={() => Linking.openURL(`tel:${d.safety.emergency_number}`)}><Text style={s.emergency}>Emergency: {d.safety.emergency_number}</Text></Pressable>
             <Text style={s.body}>Muster point: {d.safety.muster_point || "Ask your supervisor"}</Text>
@@ -36,6 +38,7 @@ export default function Workplace() {
           <View style={s.card} testID="wp-people"><Text style={s.h2}>People</Text>{people("Contacts", d.people)}</View>
           <View style={s.card} testID="wp-todo"><Text style={s.h2}>What I Need to Do</Text>
             {d.todo.swms.map((x: any) => <Text key={x.swms_id} style={s.body}>{x.title}: {x.signed ? "signed" : "not signed"}</Text>)}
+            {d.todo.swms.filter((x: any) => !x.signed).map((x: any) => <Pressable key={`s-${x.swms_id}`} style={s.fix} onPress={() => router.push(`/work/swms-sign/${x.swms_id}` as any)} testID={`wp-sign-${x.swms_id}`}><Text style={s.fixText}>Sign {x.title}</Text></Pressable>)}
             {!d.todo.swms.length && <Text style={s.sub}>Nothing outstanding.</Text>}</View>
           <View style={s.card} testID="wp-rules"><Text style={s.h2}>Site Rules and Hazards</Text><Text style={s.body}>{d.rules || "No site rules recorded."}</Text>
             {d.hazards.map((h: any) => <Text key={h.hazard_id} style={s.body}>• {h.title}</Text>)}</View>
@@ -62,6 +65,8 @@ const useStyles = makeStyles((c) => ({
   fix: { minHeight: 48, borderRadius: 10, backgroundColor: c.brand, alignItems: "center", justifyContent: "center" },
   fixText: { fontFamily: fonts.sansBold, fontSize: 15, color: c.onBrand },
   ghost: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: c.borderStrong, alignItems: "center", justifyContent: "center" },
+  roll: { borderColor: c.error, borderWidth: 2 },
+  rollText: { fontFamily: fonts.sansBold, fontSize: 16, color: c.error },
   call: { minHeight: 44, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: c.borderStrong, justifyContent: "center" },
   callText: { fontFamily: fonts.sansBold, fontSize: 14, color: c.onSurface },
 }));

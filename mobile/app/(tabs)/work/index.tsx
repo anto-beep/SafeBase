@@ -5,14 +5,16 @@ import { Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { ChatCircleText, Check, ClipboardText, FileText, GraduationCap, IdentificationBadge, ListChecks, MapPin, SignOut, SquaresFour, Wrench } from "phosphor-react-native";
 
-import { api, NetworkError } from "@/src/api";
+import { api, errText, NetworkError } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { Screen } from "@/src/components/screen";
 import { BrandLogo } from "@/src/components/brand-logo";
 import { toast } from "@/src/components/toast";
 import { Button, Eyebrow, Field } from "@/src/components/ui";
-import { useNavKeys } from "@/src/cache";
+import { useCached, useNavKeys } from "@/src/cache";
 import { MyWorkplaces } from "@/src/components/my-workplaces";
+import { SiteSheet } from "@/src/components/site-sheet";
+import { PROJECT_KEY, signAt } from "@/src/components/today";
 import { fonts } from "@/src/fonts";
 import { newEventId, sendOrQueue } from "@/src/outbox";
 import { makeStyles, useTheme } from "@/src/theme";
@@ -45,7 +47,8 @@ const TOOLS = [
   { key: "toolbox", label: "Toolbox talks", sub: "Record attendance", path: "/work/toolbox", Icon: ChatCircleText },
   { key: "inspections", feature: "inspection_checklists", label: "Inspection", sub: "Fill in on site", path: "/work/inspections/new", Icon: ClipboardText },
   { key: "actions", label: "Actions", sub: "Update and close", path: "/work/actions", Icon: ListChecks },
-  { key: "my_work", label: "Upload Licence", sub: "Photograph it for approval", path: "/work/credential", Icon: IdentificationBadge },
+  { key: "my_work", id: "my_credentials", label: "My Credentials", sub: "Every licence and ticket, renew in one tap", path: "/work/credentials", Icon: IdentificationBadge },
+  { key: "my_work", id: "upload_licence", label: "Upload Licence", sub: "Photograph it for approval", path: "/work/credential", Icon: IdentificationBadge },
 ];
 
 function Tools() {
@@ -58,8 +61,8 @@ function Tools() {
   return (
     <Section title="My work">
       <View style={s.tiles}>
-        {shown.map(({ key, label, sub, path, Icon }) => (
-          <Pressable key={key} style={({ pressed }) => [s.tile, pressed && s.pressed]} onPress={() => router.push(path as any)} testID={`work-tile-${key}`}>
+        {shown.map(({ key, id, label, sub, path, Icon }: any) => (
+          <Pressable key={id || key} style={({ pressed }) => [s.tile, pressed && s.pressed]} onPress={() => router.push(path as any)} testID={`work-tile-${id || key}`}>
             <Icon size={24} weight="duotone" color={colors.brand} />
             <Text style={s.tileTitle}>{label}</Text>
             <Text style={s.tileSub}>{sub}</Text>
@@ -83,7 +86,6 @@ export default function MobileWorker() {
   const [history, setHistory] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [checkinOpen, setCheckinOpen] = useState(false);
-  const [site, setSite] = useState("");
   const [saving, setSaving] = useState(false);
   const router = useRouter();
   const scroll = useRef<any>(null);
@@ -103,18 +105,17 @@ export default function MobileWorker() {
 
   useEffect(() => { load(); }, [load]);
 
-  const doCheckin = async () => {
-    if (!site.trim()) { toast.error("Site is required"); return; }
+  const { data: today, refresh: rToday } = useCached<any>("/siteops/today");
+  const signed = today?.signed_in;
+  const signIn = async (r: any) => {
+    setCheckinOpen(false); setSaving(true);
+    try { await signAt({ site_id: r.site_id, name: r.name }, "in", today?.vocabulary?.sign_in || "Sign in", r.state === "cleared"); storage.setItem(PROJECT_KEY, r.site_id); rToday(); load(); }
+    catch (e) { toast.error(errText((e as any)?.detail)); } finally { setSaving(false); }
+  };
+  const signOut = async () => {
     setSaving(true);
-    try {
-      const payload = { site: site.trim(), client_event_id: newEventId(), captured_at: new Date().toISOString() };
-      const r = await sendOrQueue("checkin", `Check-in at ${payload.site}`, "/worker/checkin", payload);
-      toast.success(r === "sent" ? `Checked in at ${payload.site}` : `Saved on this phone. Check-in at ${payload.site} sends when signal returns.`);
-      setCheckinOpen(false); setSite("");
-      load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Check-in failed");
-    } finally { setSaving(false); }
+    try { await signAt({ site_id: signed.site_id, name: signed.site_name || "site" }, "out", "Sign out", true); rToday(); load(); }
+    catch (e) { toast.error(errText((e as any)?.detail)); } finally { setSaving(false); }
   };
 
   if (!data) return <Screen><View style={s.center}><ActivityIndicator color={colors.brand} /><Text style={s.rowSub}>Loading…</Text></View></Screen>;
@@ -144,11 +145,15 @@ export default function MobileWorker() {
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={s.main} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-        <Pressable onPress={() => setCheckinOpen(true)} testID="mobile-checkin-btn" style={({ pressed }) => [s.checkin, pressed && s.pressed]}>
-          <MapPin size={28} weight="fill" color={colors.onSurface} />
-          <Text style={s.checkinTitle}>Check in</Text>
-          <Text style={s.checkinSub}>Tap to log arrival on site</Text>
+        <Pressable onPress={() => (signed ? signOut() : setCheckinOpen(true))} disabled={saving} testID="mobile-checkin-btn" style={({ pressed }) => [s.checkin, pressed && s.pressed]}>
+          <MapPin size={24} weight="fill" color="#ffffff" />
+          <View style={{ flex: 1 }}>
+            <Text style={s.checkinTitle}>{signed ? `Sign Out Of ${signed.site_name || "Site"}` : today?.vocabulary?.sign_in ? today.vocabulary.sign_in.replace(/\b\w/g, (m: string) => m.toUpperCase()) : "Sign In To Site"}</Text>
+            <Text style={s.checkinSub}>{signed ? `Signed in at ${new Date(signed.occurred_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}` : "Choose from your sites"}</Text>
+          </View>
+          {saving ? <ActivityIndicator color="#ffffff" /> : null}
         </Pressable>
+        <SiteSheet open={checkinOpen} title="Sign In To Which Site?" onClose={() => setCheckinOpen(false)} onPick={signIn} />
 
         <MyWorkplaces />
         <Tools />
@@ -197,19 +202,6 @@ export default function MobileWorker() {
         )}
       </ScrollView>
 
-      <Modal visible={checkinOpen} transparent animationType="fade" onRequestClose={() => setCheckinOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.overlay}>
-          <View style={s.modal} testID="checkin-dialog">
-            <Text style={s.modalTitle}>Site check-in</Text>
-            <Text style={s.rowSub}>Where are you working today?</Text>
-            <Field label="Site" required value={site} onChangeText={setSite} placeholder="E.g. 42 king st Sydney" testID="mobile-checkin-site" autoFocus />
-            <View style={s.modalBtns}>
-              <Button variant="outline" title="Cancel" onPress={() => setCheckinOpen(false)} testID="mobile-checkin-cancel" />
-              <Button title="Submit Check-in" onPress={doCheckin} loading={saving} testID="mobile-checkin-submit" />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </Screen>
   );
 }
@@ -222,10 +214,10 @@ const useStyles = makeStyles((c) => ({
   name: { fontFamily: fonts.display, fontSize: 15, color: c.onSurface },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 10 },
   main: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 48, gap: 32 },
-  checkin: { backgroundColor: c.highlightTint, borderWidth: 4, borderColor: c.warning, paddingVertical: 20, alignItems: "center" },
+  checkin: { backgroundColor: c.brand, borderRadius: 16, minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
-  checkinTitle: { fontFamily: fonts.display, fontSize: 20, color: c.onSurface, marginTop: 4 },
-  checkinSub: { fontFamily: fonts.sans, fontSize: 14, color: c.onSurface },
+  checkinTitle: { fontFamily: fonts.sansBold, fontSize: 17, color: "#ffffff" },
+  checkinSub: { fontFamily: fonts.sans, fontSize: 13, color: "rgba(255,255,255,0.85)" },
   section: { gap: 8 },
   empty: { borderWidth: 1, borderColor: c.border, padding: 12, flexDirection: "row", alignItems: "center", gap: 8 },
   okBox: { borderColor: "rgba(16,185,129,0.3)" },

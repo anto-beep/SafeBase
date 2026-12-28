@@ -58,9 +58,14 @@ def require_cap(user, cap: str, message: str = None):
 
 def site_scope(user):
     """None means every site. A list means only those site ids."""
-    if GROUPS[group_of(user)]["all_sites"]:
+    g = group_of(user)
+    if GROUPS[g]["all_sites"]:
         return None
-    return list(getattr(user, "site_ids", None) or [])
+    ids = list(getattr(user, "site_ids", None) or [])
+    # A supervisor or site manager not yet given sites leads the whole account's crew, same as the crew view.
+    if not ids and g in ("supervisor", "site_manager"):
+        return None
+    return ids
 
 
 def site_clause(user, field="site_id", name_field=None, names=None):

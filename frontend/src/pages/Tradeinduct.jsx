@@ -15,7 +15,8 @@ export default function Tradeinduct() {
   const [defaultQs, setDefaultQs] = useState({ industry: "trades", questions: [] });
 
   const load = () => api.get("/tradeinduct/programs").then((r) => setPrograms(r.data)).catch(() => {});
-  useEffect(() => { load(); }, []);
+  const [sites, setSites] = useState([]);
+  useEffect(() => { load(); api.get("/sites").then((r) => setSites(r.data || [])).catch(() => {}); }, []);
   // Fetch the industry-aware default question bank so the modal preview shows
   // the right credential checks (RSA for hospitality, AHPRA for healthcare,
   // White Card for trades, etc.)
@@ -70,9 +71,14 @@ export default function Tradeinduct() {
               <DialogDescription className="sr-only">Create a reusable induction with an invite code.</DialogDescription>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-              <div><Label className="label-eyebrow">Title</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" required data-testid="induction-f-title" /></div>
-              <div><Label className="label-eyebrow">Site</Label><Input value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
-              <div><Label className="label-eyebrow">Trade</Label><Input value={form.trade} onChange={(e) => setForm({ ...form, trade: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+              <div><Label className="label-eyebrow">Title</Label><Input list="induction-title-options" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Choose one or type your own" className="mt-2 h-11 rounded-md border-border-strong" required data-testid="induction-f-title" />
+                <datalist id="induction-title-options">{["General Site Induction", "Contractor Induction", "Visitor Induction", "New Starter Induction", "Working At Heights Induction", "Confined Space Induction", "Hot Works Induction", "Plant And Equipment Induction", "Emergency Procedures Induction"].map((t) => <option key={t} value={t} />)}</datalist></div>
+              <div><Label className="label-eyebrow">Site</Label>
+                <select value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })} className="mt-2 h-11 w-full px-3 rounded-md border border-border-strong bg-surface" data-testid="induction-f-site">
+                  <option value="">All sites</option>{sites.map((x) => <option key={x.site_id} value={x.name}>{x.name}</option>)}</select></div>
+              <div><Label className="label-eyebrow">Trade Or Work Type (Optional)</Label><Input list="induction-trade-options" value={form.trade} onChange={(e) => setForm({ ...form, trade: e.target.value })} placeholder="e.g. Electrical. Leave blank for everyone" className="mt-2 h-11 rounded-md border-border-strong" data-testid="induction-f-trade" />
+                <p className="mt-1 text-[13px] text-ink-secondary">Only fill this in if the induction is for one trade. Workers of that trade see it first.</p>
+                <datalist id="induction-trade-options">{["Electrical", "Plumbing", "HVAC", "Carpentry", "Concreting", "Scaffolding", "Painting", "Labourer", "Plant Operator"].map((t) => <option key={t} value={t} />)}</datalist></div>
               {defaultQs.questions?.length > 0 && (
                 <div className="border border-border-strong/20 bg-muted p-3" data-testid="induction-industry-preview">
                   <div className="label-eyebrow text-ink">Default {defaultQs.industry} questions</div>

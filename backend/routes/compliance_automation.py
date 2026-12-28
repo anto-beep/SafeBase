@@ -39,7 +39,7 @@ def register_compliance_automation_routes(api_router, *, db, get_current_user_de
         out = []
         lq = {"account_id": acct} if acct else {}
         workers = {}
-        async for w in db.workers.find(lq if acct else {}, {"_id": 0, "worker_id": 1, "name": 1, "account_id": 1, "user_id": 1}):
+        async for w in db.workers.find(lq if acct else {}, {"_id": 0, "worker_id": 1, "name": 1, "account_id": 1, "user_id": 1, "linked_user_id": 1, "email": 1}):
             workers[w["worker_id"]] = w
         lic_by_worker = {}
         async for l in db.licences.find({"$or": [{"account_id": acct}, {"user_id": acct}]} if acct else {}, {"_id": 0}):
@@ -54,7 +54,9 @@ def register_compliance_automation_routes(api_router, *, db, get_current_user_de
             cadence = LONG_DAYS if LONG_LEAD.search(kind) else SHORT_DAYS
             if days in cadence:
                 out.append({"rule": "credential_reminder", "account_id": owner, "key": f"cred:{l['licence_id']}:{days}", "record_id": l["licence_id"],
-                            "title": f"{name}'s {kind} expires in {days} days", "body": f"Expires {_fmt(exp)}. Start the renewal now{' (long-lead item)' if cadence is LONG_DAYS else ''}.", "link": "/dashboard/licences"})
+                            "title": f"{name}'s {kind} expires in {days} days", "body": f"Expires {_fmt(exp)}. Start the renewal now{' (long-lead item)' if cadence is LONG_DAYS else ''}.", "link": "/dashboard/licences",
+                            "holder_user_id": l.get("holder_user_id") or (workers.get(l.get("worker_id")) or {}).get("linked_user_id"),
+                            "holder_email": (workers.get(l.get("worker_id")) or {}).get("email"), "kind": kind, "days": days})
         horizon = (today + timedelta(days=30)).isoformat()
         async for sh in db.shifts.find({**({"account_id": acct} if acct else {}), "starts_at": {"$gte": today.isoformat(), "$lte": horizon + "T23:59:59"}, "status": {"$ne": "cancelled"}}, {"_id": 0}):
             job = _d(sh.get("ends_at") or sh.get("starts_at"))
@@ -86,8 +88,27 @@ def register_compliance_automation_routes(api_router, *, db, get_current_user_de
             await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": ev["account_id"], "tone": "critical" if ev["rule"] == "clearance_before_job" else "task",
                                                "tag": RULES[ev["rule"]]["label"], "title": ev["title"], "body": ev["body"], "link": ev["link"], "read": False,
                                                "created_at": datetime.now(timezone.utc).isoformat()})
+            if ev["rule"] == "credential_reminder" and (ev.get("holder_user_id") or ev.get("holder_email")):
+                await coach_holder(ev)
             fired += 1
         return fired
+
+    async def coach_holder(ev):
+        """The worker gets the reminder too, with a one-tap renew that opens the camera prefilled."""
+        link = f"/dashboard/my-credentials?renew={ev['record_id']}"
+        title = f"Your {ev['kind']} expires in {ev['days']} days. Retake its photo to renew"
+        if ev.get("holder_user_id"):
+            await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:12]}", "user_id": ev["holder_user_id"], "tone": "task", "tag": "Renew", "type": "credential_renew",
+                                               "title": title, "body": ev["body"], "link": link, "licence_id": ev["record_id"], "read": False, "created_at": datetime.now(timezone.utc).isoformat()})
+        u = await db.users.find_one({"user_id": ev.get("holder_user_id")}, {"_id": 0, "email": 1}) if ev.get("holder_user_id") else None
+        to = (u or {}).get("email") or ev.get("holder_email")
+        if to:
+            try:
+                from routes.email_util import send_email
+                await send_email(to=to, subject=f"SafeBase: {title}", account_id=ev["account_id"], kind="credential_renew",
+                                 html=f"<p>{title}.</p><p>{ev['body']}</p><p>Open SafeBase, go to My Credentials and tap Renew. Your supervisor approves the new card.</p>")
+            except Exception:  # noqa: BLE001
+                pass
 
     api_router.run_compliance_automations = run_compliance_automations
 

@@ -4,6 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { StateBadge } from "@/components/siteops/TodayCards";
+import { RollCallBoard } from "@/components/siteops/RollCallBoard";
+import { ProjectsTab, SignoffTab } from "@/components/siteops/Projects";
 
 const card = "rounded-lg border border-border-strong bg-surface p-5";
 const btn = "h-11 px-4 rounded-md bg-brand text-ink-inverse font-semibold hover:bg-brand-hover disabled:opacity-50";
@@ -14,31 +16,19 @@ const H = ({ children }) => <h2 className="font-display text-[20px] font-semibol
 
 function OnSite({ site }) {
   const [d, setD] = useState(null);
-  const [rc, setRc] = useState(null);
   const [att, setAtt] = useState(null);
   const load = useCallback(() => { api.get(`/siteops/sites/${site}/onsite`).then((r) => setD(r.data)); api.get(`/siteops/attendance?site_id=${site}`).then((r) => setAtt(r.data)); }, [site]);
   useEffect(() => { load(); }, [load]);
-  const start = async (drill) => { try { setRc((await api.post(`/siteops/sites/${site}/evacuation`, { drill })).data); toast.success(drill ? "Drill started" : "Evacuation alert sent"); } catch (e) { err(e); } };
-  const mark = async (k) => setRc((await api.post(`/siteops/rollcalls/${rc.rollcall_id}/account`, { person_key: k })).data);
-  const end = async () => { const r = (await api.post(`/siteops/rollcalls/${rc.rollcall_id}/end`)).data; toast.success(`Roll-call closed: ${r.report.accounted} of ${r.report.people} accounted for in ${r.report.minutes} minutes`); setRc(null); };
   return (
     <div className="space-y-4">
       <section className={card} data-testid="onsite-register">
         <div className="flex flex-wrap items-center justify-between gap-2"><H>On Site Now: {d?.count ?? "…"}{d?.blocked ? `, ${d.blocked} not cleared` : ""}</H>
-          <div className="flex gap-2"><button type="button" className={out} onClick={() => start(true)} data-testid="rollcall-drill">Start Drill</button>
-            <button type="button" className="h-11 px-4 rounded-md bg-danger text-white font-bold" onClick={() => start(false)} data-testid="rollcall-evacuate">Start Evacuation</button></div></div>
+        </div>
         <ul className="mt-3 divide-y divide-border-subtle">{(d?.people || []).map((p) => (
           <li key={p.person_key} className="py-2 flex flex-wrap gap-3 items-center"><span className="flex-1 font-semibold">{p.name}</span><span className="text-[13px]">since {new Date(p.since).toLocaleTimeString("en-AU")}{p.provisional ? " · offline, provisional" : ""}</span>
             {p.gate_result === "blocked_recorded_present" ? <StateBadge state="blocked" label="On site, not cleared" /> : p.gate_result === "visitor" ? <span className="text-[13px] font-semibold">Visitor</span> : <StateBadge state={p.gate_result === "cleared" ? "cleared" : "cleared_with_conditions"} label={p.gate_result === "cleared" ? "Cleared" : "Conditions"} />}</li>))}</ul>
       </section>
-      {rc && (
-        <section className="rounded-lg border-2 border-danger bg-surface p-5" data-testid="rollcall-panel">
-          <H>{rc.drill ? "Drill" : "Evacuation"} Roll-Call: {rc.people.filter((p) => !p.accounted_at).length} Unaccounted</H>
-          <ul className="mt-2 space-y-2">{rc.people.map((p) => (
-            <li key={p.person_key} className="flex items-center gap-3"><span className="flex-1">{p.name}</span>{p.accounted_at ? <span className="font-semibold text-[#14532d]">Accounted for</span> :
-              <button type="button" className={btn} onClick={() => mark(p.person_key)} data-testid={`rollcall-mark-${p.person_key}`}>Mark Accounted For</button>}</li>))}</ul>
-          <button type="button" className={`${out} mt-3`} onClick={end} data-testid="rollcall-end">End Roll-Call</button>
-        </section>)}
+      <RollCallBoard site={site} />
       <section className={card} data-testid="attendance-unresolved">
         <H>Presence Unresolved</H>
         <p className="text-[14px] text-ink-secondary">People who did not sign out. SafeBase never writes a sign-out they did not make. Record your welfare check.</p>
@@ -225,7 +215,7 @@ function Officer() {
   );
 }
 
-const TABS = [["onsite", "On Site And Roll-Call"], ["assignments", "Assignments"], ["setup", "Workplace Setup"], ["changes", "Changes"], ["alerts", "Alerts"], ["officer", "Officer Pack"]];
+const TABS = [["onsite", "On Site And Roll-Call"], ["projects", "Projects And Packs"], ["signoff", "SWMS Sign-Off"], ["assignments", "Assignments"], ["setup", "Workplace Setup"], ["changes", "Changes"], ["alerts", "Alerts"], ["officer", "Officer Pack"]];
 
 export default function SiteOps() {
   const [params, setParams] = useSearchParams();
@@ -235,7 +225,7 @@ export default function SiteOps() {
   const loadSites = useCallback(() => api.get("/sites").then((r) => setSites(r.data || [])), []);
   useEffect(() => { loadSites(); }, [loadSites]);
   const go = (k, v) => { const n = new URLSearchParams(params); n.set(k, v); setParams(n, { replace: true }); };
-  const needsSite = ["onsite", "assignments", "setup"].includes(tab);
+  const needsSite = ["onsite", "projects", "assignments", "setup"].includes(tab);
   return (
     <div className="space-y-5" data-testid="site-ops-page">
       <div className="flex flex-wrap items-end justify-between gap-3"><h1 className="font-display text-[32px] font-bold">Site Operations</h1>
@@ -244,7 +234,8 @@ export default function SiteOps() {
         <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go("tab", k)} className={`h-11 px-4 rounded-full border whitespace-nowrap font-semibold shrink-0 ${tab === k ? "bg-brand text-ink-inverse border-brand" : "bg-surface border-border-strong"}`} data-testid={`site-ops-tab-${k}`}>{l}</button>))}</div>
       {needsSite && !site ? <p>Add a workplace first under Sites.</p> : (
         <>{tab === "onsite" && <OnSite site={site} />}{tab === "assignments" && <Assignments site={site} />}{tab === "setup" && <Setup site={site} reloadSites={loadSites} />}
-          {tab === "changes" && <Changes />}{tab === "alerts" && <Alerts />}{tab === "officer" && <Officer />}</>)}
+          {tab === "changes" && <Changes />}{tab === "alerts" && <Alerts />}{tab === "officer" && <Officer />}
+          {tab === "projects" && <ProjectsTab site={site} onPick={(v) => go("site", v)} />}{tab === "signoff" && <SignoffTab />}</>)}
     </div>
   );
 }

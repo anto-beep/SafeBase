@@ -1210,3 +1210,9 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Decisions: Title Case everywhere; no SMS; workers see same-site names; client sees counts only
 - Tested: iteration_98 backend 16/16; web + mobile smoke passed
 - Backlog: deep tests for brief sections 5–19 (PIN, roll-call, surveillance gate, requirement profile versions, change impact preview, officer pack, noise budget, offline window); split site_ops.py (1050 lines); legal review items flagged in brief need counsel
+
+## 28/12/2026 (Iter 101)
+- Project Documents: owners/delegates (manage_records) pick documents to generate for a project from Site Ops > Projects And Packs; AI drafts filled from project details (GET /api/projects/document-options, GET/POST /api/projects/{site_id}/documents). Workers/supervisors without rights get 403.
+- Trade Inductions form: title suggestions with free text, site dropdown of all sites, clearer Trade Or Work Type field.
+- Supervisor dashboard redesigned (web + mobile embed): greeting and quick actions, indigo Crew Today hero with ready ring and KPI tiles, Needs Your Attention list, Crew Today, Run The Site shortcuts, Incidents This Week.
+- Backlog: PackView RSVP button visibility check on web; disambiguate New Project vs New Project Pack labels.

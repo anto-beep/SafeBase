@@ -74,6 +74,9 @@ import Licences from "@/pages/Licences";
 import MyWork from "@/pages/siteops/MyWork";
 import { NdisPage, WorkerAppPage } from "@/pages/site/WorkerAndNdis";
 import Passport from "@/pages/siteops/Passport";
+import MyCredentials from "@/pages/siteops/MyCredentials";
+import SwmsSign from "@/pages/siteops/SwmsSign";
+import PackView from "@/pages/siteops/PackView";
 import SiteOps from "@/pages/siteops/SiteOps";
 import { DevicePage, VisitPage } from "@/pages/public/VisitDevice";
 import Notifications from "@/pages/Notifications";
@@ -275,6 +278,9 @@ function AppRouter() {
         <Route path="my-work" element={<MyWork />} />
         <Route path="my-work/:siteId" element={<MyWork />} />
         <Route path="passport" element={<Passport />} />
+        <Route path="my-credentials" element={<MyCredentials />} />
+        <Route path="swms-sign/:id" element={<SwmsSign />} />
+        <Route path="packs/:id" element={<PackView />} />
         <Route path="site-ops" element={<SiteOps />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />

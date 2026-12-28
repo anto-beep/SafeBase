@@ -1,0 +1,31 @@
+{
+  "summary": "Iter 101 covers: (1) new /api/projects/document-options + /api/projects/{site_id}/documents endpoints with role gating, (2) Projects And Packs > Project Documents card, (3) Tradeinduct create form fields (title datalist, site select, trade label/help), (4) redesigned Supervisor Dashboard on desktop (1920) and mobile (390). Backend: 10/10 pytest pass (role gates, empty/unknown doc_types rejected, owner single-doc generate succeeded, GET list reflects queued job, crew/overview regression ok). Web: project-docs card renders with 9 industry doc checkboxes + generate disabled until selection + results list. Tradeinduct modal: title has datalist of 9 suggestions and accepts custom text, Site is a <select> listing all sites (3 options incl. 'All Sites'), trade field labelled 'Trade or Work Type (Optional)' with help text 'Only fill this in if the induction is for one trade. Workers of that trade see it first.'. Supervisor dashboard renders greeting ('G'day, Supervisor'), toolbox link -> /dashboard/toolbox-talks, Report Incident -> /dashboard/incidents/new, indigo hero with 50% ring, 4 KPI tiles (crew/expired/soon/actions), Needs Your Attention with 4 items (Review/Track/View/See Crew), crew list matches crew count (2 rendered for crew_size=2), Run The Site shortcuts link to site-ops tabs, Incidents This Week section present. Mobile 390px: no horizontal overflow (scrollWidth == viewportWidth), dashboard still renders.",
+  "platforms_tested": ["web"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Tradeinduct create modal", "issues": ["Trade field label reads 'Trade or Work Type (Optional)' — the lowercase 'or' breaks Title Case brand rule; should be 'Trade Or Work Type (Optional)'. Minor."]}
+      ]
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": ["/app/backend/tests/test_project_documents.py", "/app/test_reports/pytest/iter101.xml"],
+  "action_items": [
+    "Minor: Title-case the Tradeinduct trade label to 'Trade Or Work Type (Optional)' to match brand Title Case rule."
+  ],
+  "critical_code_review_comments": [
+    "generate_project_docs raises HTTPException(422) for empty/unknown doc_types, but the spec/review_request mentions 400 for these — tests accept both. Consider using 400 for clearer client semantics if the product spec insists on 400.",
+    "project_packs.py generate_project_docs calls the ai-docs generate endpoint directly via api_router route lookup (route.endpoint(...)) — tight coupling; if route path changes, this breaks silently. Consider importing the handler as a function."
+  ],
+  "updated_files": ["/app/backend/tests/test_project_documents.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Project document generation flow (/api/projects/document-options, GET/POST /api/projects/{site_id}/documents) is covered by /app/backend/tests/test_project_documents.py and uses owner.trades/supervisor.trades/worker.trades test accounts. Supervisor dashboard redesign verified visually on 1920 and 390. Only lingering nit is Title Case on the Tradeinduct trade label.",
+  "rca of the issue": ""
+}

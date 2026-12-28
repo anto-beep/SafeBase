@@ -146,7 +146,7 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
         if ind == "trades":
             async for s in db.swms.find({**scope(acct), "site_id": site["site_id"], "status": {"$nin": ["archived", "draft"]}, "deleted_at": None}, {"_id": 0, "swms_id": 1, "title": 1, "signatures": 1}):
                 if not any(x.get("user_id") == uid for x in s.get("signatures") or []):
-                    reasons.append({"kind": "swms", "label": f"SWMS for {s.get('title') or 'this work'} unsigned", "fix": "Sign now", "path": f"/dashboard/swms/{s['swms_id']}"})
+                    reasons.append({"kind": "swms", "label": f"SWMS for {s.get('title') or 'this work'} unsigned", "fix": "Sign now", "path": f"/dashboard/swms-sign/{s['swms_id']}"})
                     continue
                 v = await current_version(acct, "swms", s["swms_id"])
                 if v and v.get("classification") == "material" and not await acked(acct, uid, "swms", s["swms_id"], v["version"]):
@@ -164,6 +164,10 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
                 reasons.append({"kind": "declaration", "label": "Declared not fit for duty today", "fix": "Call your supervisor"})
             elif d["outcome"] == "fit_with_restrictions":
                 conditions.append({"kind": "restriction", "label": f"Restriction: {d.get('restriction') or 'as declared'}"})
+        from routes.project_packs import pack_warning
+        pw = await pack_warning(db, acct, site["site_id"], worker, uid)
+        if pw:
+            conditions.append(pw)
         ovr = await db.clearance_overrides.find_one({"account_id": acct, "worker_id": (worker or {}).get("worker_id") or uid, "expires_at": {"$gt": at}}, {"_id": 0})
         state = "blocked" if reasons else "on_hold" if holds else "cleared_with_conditions" if conditions else "cleared"
         if ovr and state in ("blocked", "on_hold"):
@@ -211,11 +215,14 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
 
     # ---------- Today, My work and workplace detail ----------
     @api_router.get("/siteops/today")
-    async def today(current_user=Depends(get_current_user_dep)):
+    async def today(site_id: str = "", current_user=Depends(get_current_user_dep)):
+        from routes.project_packs import project_card
         acct, uid = account_id_for(current_user), current_user.user_id
         worker = await my_worker(current_user)
         v = await vocab(acct)
-        places = [p for p in await workplaces_for(acct, worker, uid) if p[2] == "today"]
+        every = [p for p in await workplaces_for(acct, worker, uid) if p[2] != "recent"]
+        places = [p for p in every if p[1]["site_id"] == site_id] or [p for p in every if p[2] == "today"]
+        projects = [{"site_id": s["site_id"], "name": (s.get("project") or {}).get("project_name") or s.get("name"), "group": g} for _, s, g in every]
         ctx, clr, signed = None, None, None
         if places:
             r, s, _ = places[0]
@@ -225,7 +232,7 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
             win = r.get("window") or {}
             ctx = {"site_id": s["site_id"], "name": s.get("name"), "address": s.get("address"), "suburb": (s.get("address") or "").split(",")[1].strip() if "," in (s.get("address") or "") else "",
                    "client": (s.get("details") or {}).get("principal_contractor") or (s.get("safety") or {}).get("client"), "window": win, "activity": ", ".join(r.get("activity_ids") or []),
-                   "zone": r.get("zone")}
+                   "zone": r.get("zone"), "project": project_card(s)}
         creds = await creds_of(acct, worker, uid)
         attention = [{**c, "provenance": provenance(c)} for c in creds if provenance(c)["status"] in ("expired", "expiring", "pending")]
         notices = []
@@ -237,7 +244,7 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
         action = None
         if ctx:
             action = {"key": "sign_out", "label": v["sign_out"]} if signed else {"key": "sign_in", "label": v["sign_in"]}
-        return {"vocabulary": v, "context": ctx, "clearance": clr, "signed_in": signed, "primary_action": action,
+        return {"vocabulary": v, "context": ctx, "clearance": clr, "projects": projects, "signed_in": signed, "primary_action": action,
                 "before_you_start": (clr or {}).get("reasons", []), "credentials": attention, "notices": notices,
                 "nothing_scheduled": None if ctx else f"Nothing is scheduled for you today. Your credentials and training are below."}
 
@@ -254,13 +261,15 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
 
     @api_router.get("/siteops/workplaces/{site_id}")
     async def workplace(site_id: str, current_user=Depends(get_current_user_dep)):
+        from routes.project_packs import project_card, swms_signed
         acct, uid = account_id_for(current_user), current_user.user_id
         s = await site_of(acct, site_id)
         worker = await my_worker(current_user)
         sf = s.get("safety") or {}
         c = await evaluate(acct, worker, s, uid)
-        swms = [{"swms_id": x["swms_id"], "title": x.get("title"), "signed": any(y.get("user_id") == uid for y in x.get("signatures") or [])}
-                async for x in db.swms.find({**scope(acct), "site_id": site_id, "status": {"$nin": ["archived", "draft"]}, "deleted_at": None}, {"_id": 0, "swms_id": 1, "title": 1, "signatures": 1})]
+        swms = [{"swms_id": x["swms_id"], "title": x.get("title") or x.get("work_activity"), "signed": await swms_signed(db, x, uid, (worker or {}).get("worker_id"))}
+                async for x in db.swms.find({**scope(acct), "site_id": site_id, "status": {"$nin": ["archived", "draft"]}, "deleted_at": None},
+                                            {"_id": 0, "swms_id": 1, "title": 1, "work_activity": 1, "signatures": 1, "signoff": 1, "workers": 1})]
         notices = await db.site_notices.find({"account_id": acct, "site_id": site_id, "active": True}, {"_id": 0}).sort("created_at", -1).to_list(30)
         for n in notices:
             n["read"] = bool(await db.notice_reads.find_one({"notice_id": n["notice_id"], "user_id": uid}))
@@ -274,7 +283,7 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
                           "first_aiders": sf.get("first_aiders") or [], "wardens": sf.get("wardens") or [], "evacuation_map_file_id": sf.get("evacuation_map_file_id")},
                "people": sf.get("people") or [], "todo": {"induction_required": bool(sf.get("induction_required")), "swms": swms},
                "rules": sf.get("site_rules") or "", "hazards": hazards, "notices": notices, "my_shifts": mine,
-               "dates": {"start": (s.get("details") or {}).get("start_date"), "end": (s.get("details") or {}).get("end_date")}}
+               "dates": {"start": (s.get("details") or {}).get("start_date"), "end": (s.get("details") or {}).get("end_date")}, "project": project_card(s)}
         if group_of(current_user) in MANAGERS:
             out["manager"] = {"details": s.get("details"), "safety": sf, "requirement_profile_id": s.get("requirement_profile_id"), "published": bool(s.get("published_at")),
                               "signin_code": s.get("signin_code"), "visitor_token": s.get("visitor_token"), "location_features": s.get("location_features") or {}}
@@ -489,11 +498,29 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
         return {"ok": True}
 
     # ---------- emergency roll-call ----------
-    @api_router.post("/siteops/sites/{site_id}/evacuation")
-    async def evacuate(site_id: str, body: dict, current_user=Depends(get_current_user_dep)):
-        mgr(current_user)
+    async def warden_or_mgr(user, site):
+        if group_of(user) in MANAGERS:
+            return
+        sf = site.get("safety") or {}
+        if any(x.get("user_id") == user.user_id or (x.get("name") or "").lower() == (user.name or "").lower() for x in (sf.get("wardens") or []) + (sf.get("first_aiders") or [])):
+            return
+        raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Roll-call is run by wardens, supervisors and managers."})
+
+    @api_router.get("/siteops/sites/{site_id}/rollcall/active")
+    async def active_rollcall(site_id: str, current_user=Depends(get_current_user_dep)):
         acct = account_id_for(current_user)
         s = await site_of(acct, site_id)
+        rc = await db.rollcalls.find_one({"account_id": acct, "site_id": site_id, "ended_at": None}, {"_id": 0}, sort=[("started_at", -1)])
+        sf = s.get("safety") or {}
+        can = group_of(current_user) in MANAGERS or any(x.get("user_id") == current_user.user_id or (x.get("name") or "").lower() == (current_user.name or "").lower()
+                                                         for x in (sf.get("wardens") or []) + (sf.get("first_aiders") or []))
+        return {"rollcall": await get_rollcall(rc["rollcall_id"], current_user) if rc else None, "can_run": can, "muster_point": sf.get("muster_point"), "site_name": s.get("name")}
+
+    @api_router.post("/siteops/sites/{site_id}/evacuation")
+    async def evacuate(site_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        acct = account_id_for(current_user)
+        s = await site_of(acct, site_id)
+        await warden_or_mgr(current_user, s)
         reg = await onsite(site_id, current_user)
         rc = {"rollcall_id": f"rcl_{uuid.uuid4().hex[:10]}", "account_id": acct, "site_id": site_id, "site_name": s.get("name"), "drill": bool(body.get("drill")), "started_at": now_iso(),
               "started_by": current_user.name, "ended_at": None, "people": [{**p, "accounted_at": None, "accounted_by": None} for p in reg["people"]]}
@@ -510,21 +537,35 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
         if not rc:
             raise HTTPException(404, "Roll-call not found")
         rc["unaccounted"] = [p for p in rc["people"] if not p["accounted_at"]]
+        rc["counts"] = {"total": len(rc["people"]), "safe": sum(p.get("status", "safe" if p["accounted_at"] else None) == "safe" for p in rc["people"]),
+                        "missing": sum(p.get("status") == "missing" for p in rc["people"]), "off_site": sum(p.get("status") == "off_site" for p in rc["people"])}
         return rc
 
     @api_router.post("/siteops/rollcalls/{rid}/account")
     async def account_person(rid: str, body: dict, current_user=Depends(get_current_user_dep)):
-        mgr(current_user)
+        rc0 = await db.rollcalls.find_one({"rollcall_id": rid, "account_id": account_id_for(current_user)}, {"_id": 0, "site_id": 1})
+        if not rc0:
+            raise HTTPException(404, "Roll-call not found")
+        await warden_or_mgr(current_user, await site_of(account_id_for(current_user), rc0["site_id"]))
+        st = body.get("status") or "safe"
+        if st not in ("safe", "missing", "off_site", "undo"):
+            raise HTTPException(422, "Status is safe, missing or off site")
+        missing = st in ("missing", "undo")
         r = await db.rollcalls.update_one({"rollcall_id": rid, "account_id": account_id_for(current_user), "ended_at": None, "people.person_key": body.get("person_key")},
-                                          {"$set": {"people.$.accounted_at": now_iso(), "people.$.accounted_by": current_user.name}})
+                                          {"$set": {"people.$.accounted_at": None if missing else now_iso(), "people.$.accounted_by": current_user.name,
+                                                    "people.$.status": None if st == "undo" else st, "people.$.marked_at": now_iso()}})
+        if st == "missing":
+            p = next((x for x in (await db.rollcalls.find_one({"rollcall_id": rid}, {"_id": 0, "people": 1}))["people"] if x["person_key"] == body.get("person_key")), {})
+            await emit(db, account_id_for(current_user), "duress", f"Missing at roll-call: {p.get('name')}", f"Marked missing by {current_user.name}. Tell the emergency services.",
+                       f"/dashboard/site-ops?rollcall={rid}", site_id=rc0["site_id"])
         if not r.matched_count:
             raise HTTPException(404, "Person not on this roll-call, or it has ended")
         return await get_rollcall(rid, current_user)
 
     @api_router.post("/siteops/rollcalls/{rid}/end")
     async def end_rollcall(rid: str, current_user=Depends(get_current_user_dep)):
-        mgr(current_user)
         rc = await get_rollcall(rid, current_user)
+        await warden_or_mgr(current_user, await site_of(account_id_for(current_user), rc["site_id"]))
         secs = (datetime.now(timezone.utc) - datetime.fromisoformat(rc["started_at"])).total_seconds()
         rep = {"ended_at": now_iso(), "ended_by": current_user.name, "report": {"people": len(rc["people"]), "accounted": len(rc["people"]) - len(rc["unaccounted"]),
                                                                                  "unaccounted": [p["name"] for p in rc["unaccounted"]], "minutes": round(secs / 60, 1)}}
@@ -726,6 +767,12 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
                 raise HTTPException(409, "There is no draft version to publish")
             await db.requirement_profiles.update_one({"profile_id": p["profile_id"], "version": p["version"]}, {"$set": {"status": "published", "published_by": c["requested_by_name"],
                                                                                                                          "approved_by": current_user.name, "published_at": now.isoformat(), "classification": c["classification"]}})
+        if c["doc_type"] == "swms":
+            from routes.swms_signoff import open_round
+            sw = await db.swms.find_one({"swms_id": c["doc_id"]}, {"_id": 0})
+            res = await open_round(db, acct, sw, classification=c["classification"], summary=c["summary"], by_name=c["requested_by_name"])
+            await db.change_requests.update_one({"change_id": cid}, {"$set": {"status": "approved", "approved_by": current_user.name, "approved_at": now.isoformat(), "version": res["version"]}})
+            return {"ok": True, "version": res}
         last = await current_version(acct, c["doc_type"], c["doc_id"])
         site = await db.sites.find_one({"site_id": sites[0]}, {"_id": 0}) if sites else None
         ver = {"account_id": acct, "doc_type": c["doc_type"], "doc_id": c["doc_id"], "doc_title": title, "version": ((last or {}).get("version") or 1) + 1, "classification": c["classification"],

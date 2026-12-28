@@ -30,7 +30,7 @@ export default function ProfileMenu() {
         </div>
         <DropdownMenuSeparator />
         {link("/dashboard/settings?tab=profile", "My details and password", "profile-my-details")}
-        {link("/dashboard/licences?mine=1", "My credentials", "profile-my-credentials")}
+        {link("/dashboard/my-credentials", "My Credentials", "profile-my-credentials")}
         {link("/dashboard/settings?tab=notifications", "Profile and notifications", "profile-notifications")}
         {link("/dashboard/settings?tab=accessibility", "Accessibility", "profile-accessibility")}
         <DropdownMenuItem onSelect={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))} data-testid="profile-shortcuts">Keyboard shortcuts</DropdownMenuItem>
