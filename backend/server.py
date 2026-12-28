@@ -2595,7 +2595,7 @@ api_router.include_router(_inc_router)
 _comp_router = register_competency_routes(db, get_current_user)
 api_router.include_router(_comp_router)
 
-_swms_router = register_swms_routes(db, get_current_user, LlmChat, UserMessage, EMERGENT_LLM_KEY, feature_gate=require_feature("swms_generator"))
+_swms_router = register_swms_routes(db, get_current_user, LlmChat, UserMessage, EMERGENT_LLM_KEY, feature_gate=require_feature("swms_signoff"), author_gate=require_feature("swms_generator"))
 api_router.include_router(_swms_router)
 
 _docs_router = register_docs_routes(db, get_current_user, LlmChat, UserMessage, EMERGENT_LLM_KEY)

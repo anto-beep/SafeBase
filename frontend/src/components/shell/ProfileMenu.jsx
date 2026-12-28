@@ -8,7 +8,7 @@ import { initials } from "./shellUtils";
 
 const ROLE = { owner: "Owner", manager: "Manager", safety_lead: "Safety manager", supervisor: "Supervisor", worker: "Worker" };
 
-export default function ProfileMenu({ onSwitchBusiness }) {
+export default function ProfileMenu() {
   const { user, logout } = useAuth();
   const { caps } = useCapabilities();
   const signOut = async () => { await logout(); window.location.assign("/"); };
@@ -29,10 +29,10 @@ export default function ProfileMenu({ onSwitchBusiness }) {
           <p className="text-[12px] text-ink-muted truncate">{ROLE[user?.role_variant] || "Owner"}{caps?.business_name ? ` · ${caps.business_name}` : ""}</p>
         </div>
         <DropdownMenuSeparator />
+        {link("/dashboard/settings?tab=profile", "My details and password", "profile-my-details")}
         {link("/dashboard/licences?mine=1", "My credentials", "profile-my-credentials")}
         {link("/dashboard/settings?tab=notifications", "Profile and notifications", "profile-notifications")}
         {link("/dashboard/settings?tab=accessibility", "Accessibility", "profile-accessibility")}
-        <DropdownMenuItem onSelect={onSwitchBusiness} data-testid="profile-switch-business">Switch business or industry</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))} data-testid="profile-shortcuts">Keyboard shortcuts</DropdownMenuItem>
         {link("/resources", "Help", "profile-help")}
         <DropdownMenuSeparator />

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MagnifyingGlass, LockSimple } from "@phosphor-icons/react";
 import SuperViewSwitcher from "./SuperViewSwitcher";
@@ -8,7 +7,6 @@ import { useCapabilities } from "@/context/CapabilitiesContext";
 import NotificationsPanel from "./NotificationsPanel";
 import ProfileMenu from "./ProfileMenu";
 import MobileNavDrawer from "./MobileNavDrawer";
-import IndustryChangeDialog from "./IndustryChangeDialog";
 
 function PlanState({ account }) {
   if (!account || account.state === "paid") return null;
@@ -30,24 +28,12 @@ function PlanState({ account }) {
 export default function TopHeader({ onSearch }) {
   const { user } = useAuth();
   const { caps } = useCapabilities();
-  const [changeOpen, setChangeOpen] = useState(false);
-  const industry = caps?.industry || user?.industry || "trades";
   const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
 
   return (
     <header className="fixed top-0 inset-x-0 z-40 h-14 bg-surface border-b border-border-subtle flex items-center gap-3 px-3 lg:px-4" data-testid="desktop-top-bar">
       <MobileNavDrawer />
       <BrandMark />
-      <button
-        type="button"
-        onClick={() => setChangeOpen(true)}
-        className="hidden"
-        data-testid="industry-switcher-button"
-        aria-label={`Industry: ${caps?.industry_label || industry}. Change industry`}
-      >
-        <span className={`w-[3px] h-4 rounded-full bg-industry-${industry}`} aria-hidden="true" />
-        {caps?.industry_label || industry}
-      </button>
       <button
         type="button"
         onClick={onSearch}
@@ -65,9 +51,8 @@ export default function TopHeader({ onSearch }) {
         <span className="sb-app-hide contents"><TrainingToggle /></span>
         <span className="sb-app-hide contents"><SupportButton /></span>
         <NotificationsPanel />
-        <ProfileMenu onSwitchBusiness={() => setChangeOpen(true)} />
+        <ProfileMenu />
       </div>
-      <IndustryChangeDialog open={changeOpen} onOpenChange={setChangeOpen} />
     </header>
   );
 }

@@ -1184,3 +1184,10 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Native phone Billing screen (Me → Billing, financial roles only): plan/state, counts, total, invoices, link to full page.
 - Monthly increases now use payment_behavior pending_if_incomplete (applied only after payment).
 - Tests: /app/test_reports/iteration_95.json all green.
+
+## Iter96 (28 Dec 2026) — Worker experience, role gating, industry lock, SWMS for workers
+- WorkerDashboard redesigned in the owner overview style (gradient greeting, summary, KPI tiles, credentials/actions panels, Go to tiles); used for every policy-group worker on web and inside the mobile Dashboard tab.
+- Workers: People and Risk Management groups hidden; Settings shows only My details (PATCH /api/auth/me/profile) and Change password (POST /api/auth/change-password). Role-blocked pages show a "managed by your supervisor" gate; search excludes them.
+- Industry/business switching removed for all non-super users (UI removed; PATCH /auth/me/industry, PUT /auth/me/industries, GET /capabilities/industry-change → 403). Existing multi-industry data left as is.
+- SWMS: router gated by swms_signoff (workers read/sign); create/edit/delete/duplicate/send/status need swms_generator.
+- Tests: /app/test_reports/iteration_96.json — 17/17 backend, web + Expo preview green; policy-groups gate fixed after the report.

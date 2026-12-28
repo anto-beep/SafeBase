@@ -116,6 +116,7 @@ MODULES = [
     M("ai_log", "AI decision log", "/dashboard/governance/ai-log", "Robot", "settings", desc="Every AI assisted output with its inputs, model and review.", roles_min=2),
     M("speak_up", "Confidential reports", "/dashboard/confidential-reports", "ChatCircleDots", "records", desc="Named, confidential and anonymous reports.", roles_min=3),
     # settings (owner + safety manager only)
+    M("my_details", "My details", "/dashboard/settings?tab=profile", "UserCircle", "settings", desc="Your name, contact details and password."),
     M("setup", "Business profile", "/dashboard/settings?tab=business", "Buildings", "settings", "settings_business", desc="Business details, logo, industry and contacts in one place.", roles_min=2),
     M("team", "Team", "/dashboard/settings?tab=team", "Users", "settings", "settings_users", desc="Invite people and set their roles.", roles_min=2),
     M("people_access", "People access", "/dashboard/people-access", "UserPlus", "settings", desc="Invite by email, QR self registration, contractors and overrides.", roles_min=2),
@@ -196,10 +197,15 @@ def account_state(user_doc: dict) -> dict:
     return {"state": "trial", "plan": user_doc.get("subscription_tier"), "days_left": int(secs // 86400) + 1, "trial_ends_at": ends}
 
 
+ALT_FEATURE = {"swms_generator": "swms_signoff"}  # workers open SWMS to read and sign them
+WORKER_HIDDEN_GROUPS = {"people", "risk"}
+WORKER_SETTINGS = {"my_details"}
+
+
 def module_allowed(mod: dict, industry: str, enabled: set, tier: int) -> bool:
     if mod["industries"] and industry not in mod["industries"]:
         return False
-    if mod["feature"] and mod["feature"] not in enabled:
+    if mod["feature"] and mod["feature"] not in enabled and ALT_FEATURE.get(mod["feature"]) not in enabled:
         return False
     return tier >= mod["min_tier"]
 
@@ -212,16 +218,21 @@ def _module_industries(mod: dict) -> list:
     return sorted(INDUSTRY_LABEL) if inds == "ALL" else sorted(inds)
 
 
-def resolve(industry, enabled, tier, usage, opted_in, badges):
+def resolve(industry, enabled, tier, usage, opted_in, badges, worker=False):
     nav, modules, search_items = [], [], []
     site_labels = {"trades": "Sites", "hospitality": "Venues", "transport": "Depots and Facilities", "healthcare": "Facilities", "retail": "Stores"}
     for mod in MODULES:
         allowed = module_allowed(mod, industry, enabled, tier)
+        role_blocked = worker and (mod["group"] in WORKER_HIDDEN_GROUPS or (mod["group"] == "settings" and mod["key"] not in WORKER_SETTINGS))
+        if not worker and mod["key"] in WORKER_SETTINGS:
+            allowed = False
+        if role_blocked and allowed:
+            allowed = False
         if mod["key"] == "sites":
             mod = {**mod, "label": site_labels.get(industry, "Sites")}
         info = {"key": mod["key"], "label": mod["label"], "path": mod["path"], "allowed": allowed,
                 "description": mod["description"], "group": mod["group"],
-                "industries": [INDUSTRY_LABEL[i] for i in _module_industries(mod)]}
+                "industries": [INDUSTRY_LABEL[i] for i in _module_industries(mod)], "reason": "role" if role_blocked else None}
         modules.append(info)
         if not allowed:
             continue
@@ -251,13 +262,15 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         tier = role_tier(current_user)
         acct = account_id_for(current_user)
         usage = await _usage_counts(db, acct)
-        owner_doc = user_doc if acct == current_user.user_id else (await db.users.find_one({"user_id": acct}, {"_id": 0, "subscription_tier": 1, "subscription_status": 1, "trial_ends_at": 1}) or user_doc)
+        owner_doc = user_doc if acct == current_user.user_id else (await db.users.find_one({"user_id": acct}, {"_id": 0, "subscription_tier": 1, "subscription_status": 1, "trial_ends_at": 1, "company_name": 1, "business_name": 1}) or user_doc)
         state = {"state": "paid", "plan": "enterprise", "days_left": None} if user_doc.get("is_super") else account_state(owner_doc)
         badges = await _badges(acct, current_user)
         opted = set(user_doc.get("opted_in_capabilities") or [])
         if user_doc.get("is_sample"):
             opted |= {m["key"] for m in MODULES if m["visibility"] == "opt_in"}
-        tree, modules, search_items = resolve(industry, enabled, tier, usage, opted, badges)
+        from policy import group_of
+        worker = group_of(current_user) == "worker" and not user_doc.get("is_super")
+        tree, modules, search_items = resolve(industry, enabled, tier, usage, opted, badges, worker)
         from plan_gates import plan_of, has, MODULE_FEATURE, FEATURES, PLAN_LABEL
         acct_plan = await plan_of(db, current_user)
         for grp in tree:
@@ -271,12 +284,12 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         return {
             "industry": industry, "industry_label": INDUSTRY_LABEL[industry],
             "industry_group": INDUSTRY_GROUP[industry], "role": role, "plan": plan, "account_plan": acct_plan, "account_plan_label": PLAN_LABEL[acct_plan],
-            "account": state, "business_name": user_doc.get("business_name") or user_doc.get("company_name"),
+            "account": state, "business_name": user_doc.get("business_name") or user_doc.get("company_name") or owner_doc.get("business_name") or owner_doc.get("company_name"),
             "enabled_features": sorted(enabled), "nav": tree, "modules": modules,
             "search_items": search_items, "optional": optional, "usage": usage,
             "document_types": [{"doc_type": k, "label": v["label"]} for k, v in ai_doc_registry.get(industry, {}).items()],
             "credential_types": CREDENTIAL_TYPES[industry], "pipelines": PIPELINES[industry],
-            "can_write": state["state"] != "view_only",
+            "can_write": state["state"] != "view_only", "is_worker": worker, "industry_locked": True,
         }
 
     async def _badges(acct, current_user) -> dict:
@@ -324,28 +337,7 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
 
     @api_router.get("/capabilities/industry-change")
     async def preview_industry_change(to: str, current_user=Depends(get_current_user_dep)):
-        if to not in INDUSTRY_LABEL:
-            raise HTTPException(400, "Unknown industry")
-        user_doc = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0}) or {}
-        cur = (user_doc.get("industry") or "trades").lower()
-        role = (user_doc.get("role_variant") or "owner").lower()
-        plan = await resolve_plan(current_user.user_id, db)
-        tier = role_tier(current_user)
-
-        def mods(ind):
-            en = compute_features(ind, role, plan)
-            return {m["label"] for m in MODULES if module_allowed(m, ind, en, tier) and m["group"] != "hidden"}
-
-        def docs(ind):
-            return {v["label"] for v in ai_doc_registry.get(ind, {}).values()}
-        a, b = mods(cur), mods(to)
-        return {
-            "from": INDUSTRY_LABEL[cur], "to": INDUSTRY_LABEL[to],
-            "modules_added": sorted(b - a), "modules_removed": sorted(a - b),
-            "documents_added": sorted(docs(to) - docs(cur)), "documents_removed": sorted(docs(cur) - docs(to)),
-            "credentials_tracked": CREDENTIAL_TYPES[to], "pipelines": PIPELINES[to],
-            "note": "Existing records are kept. Modules that no longer apply are hidden, not deleted.",
-        }
+        raise HTTPException(403, "The industry is fixed for this account. To use SafeBase for another industry, sign up again with a different email.")
 
     SEARCH = [
         ("workers", "Workers", ["workers"], ["name", "email", "role", "trade"], "name", "worker_id", "/dashboard/workers", "workers"),
@@ -367,6 +359,7 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         ("add risk", "/dashboard/risk-register/new", "risk_register"),
     ]
 
+
     @api_router.get("/search")
     async def command_search(q: str = "", current_user=Depends(get_current_user_dep)):
         # Scope is enforced BEFORE anything is returned: account + role visibility + feature gate.
@@ -375,8 +368,10 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         acct = account_id_for(current_user)
         q = q.strip()
         groups = []
+        paths_ok = {m["path"].split("?")[0] for m in caps["modules"] if m["allowed"]}
+        worker_ok = lambda p: not caps["is_worker"] or any(p.startswith(x) for x in paths_ok)  # noqa: E731
         actions = [{"label": a[0][0].upper() + a[0][1:], "path": a[1]} for a in ACTIONS
-                   if a[2] in enabled and (not q or q.lower() in a[0])]
+                   if a[2] in enabled and worker_ok(a[1]) and (not q or q.lower() in a[0])]
         if actions:
             groups.append({"type": "actions", "label": "Actions", "items": actions[:6]})
         pages = [{"label": s["label"], "path": s["path"]} for s in caps["search_items"]
@@ -388,7 +383,7 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
         rx = {"$regex": re.escape(q), "$options": "i"}
         from data_isolation import visibility_filter
         for key, label, colls, fields, title_f, id_f, path, feature in SEARCH:
-            if feature not in enabled:
+            if feature not in enabled or not worker_ok(path):
                 continue
             items = []
             for c in colls:

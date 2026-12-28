@@ -31,7 +31,7 @@ function GatedOutlet() {
   const { pathname } = useLocation();
   if (!caps) return <div className="space-y-3" aria-busy="true" data-testid="page-loading">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-lg bg-surface-sunken animate-pulse" />)}</div>;
   const mod = findModule(caps, pathname);
-  if (mod && !mod.allowed && mod.group !== "settings") return <CapabilityGate module={mod} />;
+  if (mod && !mod.allowed && (mod.group !== "settings" || mod.reason === "role")) return <CapabilityGate module={mod} />;
   const locked = caps.nav.flatMap((g) => g.items).find((i) => i.locked && (pathname === i.path.split("?")[0] || pathname.startsWith(`${i.path.split("?")[0]}/`)));
   if (locked) return <PlanLocked item={locked} current={caps.account_plan_label} />;
   return <Outlet />;

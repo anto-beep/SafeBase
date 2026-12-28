@@ -1,0 +1,46 @@
+{
+  "summary": "Iter96 — Worker dashboard redesign verified. Backend: 17 pass / 1 skip (destructive change-password test skipped and manually verified). Web and mobile show the new WorkerDashboard (greeting, summary, 4 KPIs, panels, shortcuts) with correct role gating. No People or Risk Management in nav, Settings shows only My details + password, SWMS list loads for the trades worker with no 'not part of this account' message, New SWMS button is hidden, POST/PATCH/DELETE SWMS return 403, sign endpoint allowed. Industry switching removed on both UI and API (PATCH /auth/me/industry, PUT /auth/me/industries, GET /capabilities/industry-change all 403). Owner/supervisor still see People and Risk. Change-password happy-path manually verified (temp pw revert succeeded) — worker.trades password is SafeBase!Test26.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {"component": "CapabilityGate on /dashboard/policy-groups", "issue": "capability-gate-role testid not rendered for worker on /dashboard/policy-groups (works for /dashboard/workers and /dashboard/risk-register). Confirm the gate renders here too or that the Settings-group route falls through to a role-gate page.", "selector": "[data-testid='capability-gate-role']", "priority": "LOW"}
+      ],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter96_worker_redesign.py",
+    "/app/test_reports/pytest/iter96_results.xml"
+  ],
+  "action_items": [
+    "Optional: ensure /dashboard/policy-groups renders the capability-gate-role testid for workers (currently the gate is applied via caps but the role-reason testid did not appear on this specific path)."
+  ],
+  "critical_code_review_comments": [
+    "capabilities.py:resolve() correctly flags worker-blocked modules with reason='role' and hides People/Risk/Settings-except-my_details groups — consistent single source of truth.",
+    "swms_module.py uses require_feature('swms_signoff') for list/get/sign (workers can access) and require_feature('swms_generator') for create/update/delete/duplicate/send-links (owners only) — matches the acceptance criteria.",
+    "auth.py PATCH /auth/me/industry, PUT /auth/me/industries, GET /capabilities/industry-change all unconditionally raise HTTPException(403) — industry switching fully removed."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter96_worker_redesign.py"
+  ],
+  "success_rate": {"backend": "100% (17/17 run, 1 destructive test skipped and verified manually)", "frontend": "~95% (web dashboard, sidebar, SWMS, Settings, mobile iframe dashboard all verified; policy-groups role-gate testid not confirmed)"},
+  "test_credentials": "worker.trades@test.safebase.com.au / SafeBase!Test26 — password confirmed back to original after change-password test (verified manually via curl).",
+  "seed_data_creation": "None.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login rate limit is 5 attempts per 5 minutes per email. Keep the change-password test skipped in CI and verify it manually. The module-scoped worker_token fixture is destroyed by password change, so do not reuse cached tokens after that flow. iter96_results.xml at /app/test_reports/pytest/.",
+  "rca of the issue": "Original bug — 'SWMS Is Not Part of This Account' for tradie worker — fixed in capabilities.py by adding ALT_FEATURE={'swms_generator':'swms_signoff'} and splitting swms_module.py gates (list/sign via swms_signoff, author via swms_generator), so workers now get the SWMS list and sign flow without the 'feature not enabled' message."
+}

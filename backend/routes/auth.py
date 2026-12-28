@@ -327,8 +327,50 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         await db.users.update_one({"user_id": current_user.user_id}, {"$set": {"timezone": tz}})
         return {"timezone": tz}
 
+    @api_router.patch("/auth/me/profile")
+    async def update_my_profile(body: dict, current_user=Depends(get_current_user)):
+        upd = {}
+        for k, n in (("name", 80), ("phone", 30), ("job_title", 80)):
+            if k in body:
+                v = str(body.get(k) or "").strip()[:n]
+                if k == "name" and not v:
+                    raise HTTPException(400, "Enter your name")
+                upd[k] = v
+        if "phone" in upd and upd["phone"] and not re.fullmatch(r"[+()0-9 ]{8,20}", upd["phone"]):
+            raise HTTPException(400, "Enter a valid phone number")
+        if upd:
+            await db.users.update_one({"user_id": current_user.user_id}, {"$set": upd})
+            if "name" in upd or "phone" in upd:
+                await db.workers.update_many({"linked_user_id": current_user.user_id}, {"$set": {k: v for k, v in upd.items() if k in ("name", "phone")}})
+        doc = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "name": 1, "email": 1, "phone": 1, "job_title": 1, "auth_provider": 1})
+        return doc
+
+    @api_router.post("/auth/change-password")
+    async def change_password(body: dict, request: Request, current_user=Depends(get_current_user)):
+        await security.limit(db, "pwchange_user", current_user.user_id, 5, 900)
+        await security.record(db, "pwchange_user", current_user.user_id)
+        user_doc = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0}) or {}
+        if not user_doc.get("password_hash"):
+            raise HTTPException(400, "You sign in with Google, so there is no SafeBase password to change.")
+        if not verify_password(str(body.get("current_password") or ""), user_doc["password_hash"]):
+            raise HTTPException(400, "Your current password is not right.")
+        new = str(body.get("new_password") or "")
+        errors = _validate_password(new)
+        if errors:
+            raise HTTPException(400, "Password needs " + ", ".join(errors))
+        if verify_password(new, user_doc["password_hash"]):
+            raise HTTPException(422, "New password must be different from your current password.")
+        await security.check_new_password(new)
+        await db.users.update_one({"user_id": current_user.user_id}, {"$set": {"password_hash": hash_password(new), "password_changed_at": datetime.now(timezone.utc).isoformat()},
+                                                                      "$inc": {"auth_revision": 1}})
+        return {"ok": True}
+
     @api_router.patch("/auth/me/industry")
     async def update_industry(body: dict, current_user=Depends(get_current_user)):
+        # One business account per owner and one industry per account. A second industry is a separate signup with a different email.
+        user_doc0 = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "is_super": 1, "super_training": 1}) or {}
+        if not (user_doc0.get("is_super") or user_doc0.get("super_training")):
+            raise HTTPException(403, "The industry is fixed for this account. To use SafeBase for another industry, sign up again with a different email.")
         industry = body.get("industry")
         if industry not in ("trades", "hospitality", "transport", "healthcare", "retail"):
             raise HTTPException(400, "Invalid industry")
@@ -365,28 +407,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
     @api_router.put("/auth/me/industries")
     async def set_industries(body: IndustriesUpdate, current_user=Depends(get_current_user)):
         """Owner-level: update the full active_industries roster + primary."""
-        if not body.active_industries:
-            raise HTTPException(400, "At least one industry required")
-        primary = body.primary_industry or body.active_industries[0]
-        if primary not in body.active_industries:
-            raise HTTPException(400, "primary_industry must be in active_industries")
-        # Switch the live `industry` to primary if user is currently on a now-removed industry
-        user_doc = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0}) or {}
-        current = user_doc.get("industry") or primary
-        if current not in body.active_industries:
-            current = primary
-        await db.users.update_one(
-            {"user_id": current_user.user_id},
-            {"$set": {
-                "active_industries": body.active_industries,
-                "primary_industry": primary,
-                "industry": current,
-                "industries_updated_at": datetime.now(timezone.utc).isoformat(),
-            }},
-        )
-        return {"active_industries": body.active_industries,
-                "primary_industry": primary,
-                "current": current}
+        raise HTTPException(403, "The industry is fixed for this account. To use SafeBase for another industry, sign up again with a different email.")
 
     @api_router.post("/auth/logout")
     async def logout(response: Response, session_token: Optional[str] = Cookie(None)):

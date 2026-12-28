@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { RecordHistoryButton } from "@/components/RecordHistory";
+import { useCapabilities } from "@/context/CapabilitiesContext";
 
 const STATUS_COLOURS = {
   draft: "bg-muted text-ink",
@@ -35,6 +36,8 @@ const STATUS_LABEL = {
 };
 
 export default function SwmsLibraryPage() {
+  const { caps } = useCapabilities() || {};
+  const canAuthor = (caps?.enabled_features || []).includes("swms_generator");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -117,15 +120,14 @@ export default function SwmsLibraryPage() {
         <div>
 <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">Safe Work Method Statements</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            All SWMS you've generated. Legal retention is enforced, notifiable-incident-linked
-            SWMS cannot be deleted for 2 years from incident date.
+            {canAuthor ? "All SWMS you've generated. Legal retention is enforced, notifiable-incident-linked SWMS cannot be deleted for 2 years from incident date." : "Read the SWMS for your work and sign that you understand them before you start."}
           </p>
         </div>
-        <Link to="/dashboard/swms/new">
+        {canAuthor && <Link to="/dashboard/swms/new">
           <Button className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="new-swms-btn">
             <Plus className="mr-2" weight="bold" />New SWMS
           </Button>
-        </Link>
+        </Link>}
       </div>
 
       {(needsReview.length > 0 || linkedToIncident.length > 0) && (
@@ -242,11 +244,13 @@ export default function SwmsLibraryPage() {
                       <Eye className="inline mr-0.5" size={12} />View
                     </Link>
                     <button onClick={() => downloadPdf(r)} className="text-xs text-muted-foreground hover:text-ink px-1" title="Download PDF" data-testid={`pdf-${r.swms_id}`}><FilePdf size={14} /></button>
+                    {canAuthor && <>
                     <button onClick={() => duplicate(r.swms_id)} className="text-xs text-muted-foreground hover:text-ink px-1" title="Duplicate" data-testid={`dup-${r.swms_id}`}><Copy size={14} /></button>
                     <button onClick={() => sendSms(r.swms_id)} className="text-xs text-muted-foreground hover:text-ink px-1" title="Send sign links" data-testid={`sms-${r.swms_id}`}><PaperPlaneTilt size={14} /></button>
                     {!r.locked_by_incident && r.status !== "archived" && (
                       <button onClick={() => archive(r.swms_id)} className="text-xs text-muted-foreground hover:text-destructive px-1" title="Archive" data-testid={`arc-${r.swms_id}`}><ArchiveIcon size={14} /></button>
                     )}
+                    </>}
                   </td>
                 </tr>
               );

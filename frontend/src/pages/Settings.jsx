@@ -12,9 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash, Warning, Database, Bell, UsersThree, Buildings, CreditCard, PlugsConnected } from "@phosphor-icons/react";
+import { Plus, Trash, Warning, Database, Bell, UsersThree, Buildings, CreditCard, PlugsConnected, UserCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { TrialPanel } from "@/components/settings/TrialPanel";
+import { MyProfile } from "@/components/settings/MyProfile";
+import { useCapabilities } from "@/context/CapabilitiesContext";
 import { BillingSummary } from "@/components/settings/BillingSummary";
 import EnterpriseUpsellModal from "@/components/EnterpriseUpsellModal";
 import useTier from "@/hooks/useTier";
@@ -29,8 +31,10 @@ const ROLES = [
 
 export default function Settings() {
   const [sp, setSp] = useSearchParams();
-  const tabParam = sp.get("tab") || "business";
   const { user, setUser } = useAuth();
+  const { caps } = useCapabilities() || {};
+  const isWorker = !!caps?.is_worker;
+  const tabParam = isWorker ? "profile" : sp.get("tab") || "business";
   const { isEnterprise } = useTier();
   const [biz, setBiz] = useState({});
   const [team, setTeam] = useState([]);
@@ -42,7 +46,7 @@ export default function Settings() {
   const [apiTargets, setApiTargets] = useState(null);
   const [newKeyToken, setNewKeyToken] = useState(null);
   const [newKeyLabel, setNewKeyLabel] = useState("");
-  const [industry, setIndustry] = useState(user?.industry || "trades");
+  const industry = user?.industry || "trades";
   const [roleTitle, setRoleTitle] = useState(user?.role_title || "owner");
 
   const loadApiKeys = async () => {
@@ -92,26 +96,6 @@ export default function Settings() {
     try { await api.put("/settings/business", biz); toast.success("Business profile saved"); }
     catch (e) { toast.error(e?.response?.data?.detail || "Save failed"); }
   };
-  const saveIndustry = async (nextIndustry) => {
-    setIndustry(nextIndustry);
-    try {
-      await api.patch("/auth/me/industry", { industry: nextIndustry });
-      // Reset role to default for new industry, then persist
-      const firstRole = (ROLES_BY_INDUSTRY[nextIndustry] || [])[0];
-      if (firstRole) {
-        setRoleTitle(firstRole.id);
-        await api.patch("/auth/me/role", { role_title: firstRole.id, role_variant: firstRole.variant });
-        if (setUser && user) setUser({ ...user, industry: nextIndustry, role_title: firstRole.id, role_variant: firstRole.variant });
-      } else if (setUser && user) {
-        setUser({ ...user, industry: nextIndustry });
-      }
-      toast.success("Industry updated, dashboard has been re-tuned.");
-    } catch (e) {
-      toast.error(e?.response?.data?.detail || "Could not update industry");
-      setIndustry(user?.industry || "trades");
-    }
-  };
-
   const saveRoleTitle = async (nextRoleId) => {
     setRoleTitle(nextRoleId);
     const role = findRole(industry, nextRoleId);
@@ -154,6 +138,8 @@ export default function Settings() {
 
       <Tabs value={tabParam} onValueChange={(v) => setSp({ tab: v })} className="space-y-4">
         <TabsList className="bg-muted rounded-md border border-border p-1 h-auto flex flex-wrap gap-1">
+          <TabsTrigger value="profile" className="rounded-md" data-testid="settings-tab-profile"><UserCircle className="mr-2" />My details</TabsTrigger>
+          {!isWorker && <>
           <TabsTrigger value="business" className="rounded-md" data-testid="settings-tab-business"><Buildings className="mr-2" />Business profile</TabsTrigger>
           <TabsTrigger value="team" className="rounded-md" data-testid="settings-tab-team"><UsersThree className="mr-2" />Team</TabsTrigger>
           <TabsTrigger value="notifications" className="rounded-md" data-testid="settings-tab-notifications"><Bell className="mr-2" />Notifications</TabsTrigger>
@@ -165,39 +151,15 @@ export default function Settings() {
           ><PlugsConnected className="mr-2" />API</TabsTrigger>
           <TabsTrigger value="data" className="rounded-md" data-testid="settings-tab-data"><Database className="mr-2" />Data & privacy</TabsTrigger>
           <TabsTrigger value="danger" className="rounded-md text-destructive" data-testid="settings-tab-danger"><Warning className="mr-2" />Danger</TabsTrigger>
+          </>}
         </TabsList>
+
+        <TabsContent value="profile" className="space-y-4"><MyProfile /></TabsContent>
 
         {/* BUSINESS */}
         <TabsContent value="business" className="space-y-4">
           <BrandingCard />
           <TimezoneCard />
-          {/* Industry, drives vocabulary + gated document library */}
-          <div className="bg-background border border-border p-6" data-testid="settings-industry-card">
-            <div className="flex items-end justify-between flex-wrap gap-2">
-              <div>
-                <div className="label-eyebrow">Industry</div>
-                <div className="font-display font-bold text-xl mt-1">Which industry are you in?</div>
-                <div className="text-sm text-muted-foreground mt-1 max-w-xl">
-                  SafeBase tailors your dashboard, terminology, and available document templates to this choice. Change it any time.
-                </div>
-              </div>
-              <div className="w-full md:w-72">
-                <Label className="label-eyebrow">Current industry</Label>
-                <Select value={industry} onValueChange={saveIndustry}>
-                  <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="settings-industry-select">
-                    <SelectValue placeholder="Select industry" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="trades" data-testid="settings-industry-trades">Trades and Construction</SelectItem>
-                    <SelectItem value="hospitality" data-testid="settings-industry-hospitality">Hospitality</SelectItem>
-                    <SelectItem value="transport" data-testid="settings-industry-transport">Transport and Logistics</SelectItem>
-                    <SelectItem value="healthcare" data-testid="settings-industry-healthcare">Healthcare and Aged Care</SelectItem>
-                    <SelectItem value="retail" data-testid="settings-industry-retail">Retail</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
 
           {/* Role, drives which dashboard variant the user sees */}
           <div className="bg-background border border-border p-6" data-testid="settings-role-card">

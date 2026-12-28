@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import { useCapabilities } from "@/context/CapabilitiesContext";
 import WorkerDashboard from "./dashboards/WorkerDashboard";
 import SafetyLeadDashboard from "./dashboards/SafetyLeadDashboard";
 import SupervisorDashboard from "./dashboards/SupervisorDashboard";
@@ -7,6 +8,8 @@ import { RoleVariantDashboard } from "@/pages/dashboards/RoleVariantDashboard";
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { caps } = useCapabilities() || {};
+  if (caps?.is_worker) return <WorkerDashboard />;
   const variant = user?.role_variant || "owner";
   const industry = user?.industry || "trades";
   const role_title = (user?.role_title || "").toLowerCase();
