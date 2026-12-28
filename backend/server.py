@@ -346,7 +346,7 @@ require_feature = make_require_feature(get_current_user, db)
 from policy import require_cap, site_scope, mask_personal  # noqa: E402
 from data_isolation import (  # noqa: E402
     account_id_for, visibility_filter, assert_account, stamp_account, role_tier,
-    log_audit, register_audit_routes,
+    log_audit, register_audit_routes, owner_view,
 )
 register_audit_routes(api_router, db=db, get_current_user_dep=get_current_user)
 
@@ -629,13 +629,14 @@ async def generate_document(body: DocumentGenerateIn, current_user: User = Depen
         "content": response,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    doc.setdefault("account_id", account_id_for(current_user))
     await db.documents.insert_one({**doc})
     return doc
 
 
 @api_router.get("/documents")
 async def list_documents(current_user: User = Depends(get_current_user)):
-    return await db.documents.find({"user_id": current_user.user_id, "deleted_at": {"$exists": False}}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return await db.documents.find({**owner_view(current_user), "deleted_at": {"$exists": False}}, {"_id": 0}).sort("created_at", -1).to_list(200)
 
 
 @api_router.get("/documents/{document_id}")
@@ -1671,7 +1672,7 @@ async def workflows_summary(current_user: User = Depends(get_current_user)):
     """Counts per workflow type + status distribution."""
     out = {}
     for t in _WORKFLOW_TYPES:
-        rows = await db.workflows.find({"user_id": current_user.user_id, "workflow_type": t}, {"_id": 0}).to_list(1000)
+        rows = await db.workflows.find({**owner_view(current_user), "workflow_type": t}, {"_id": 0}).to_list(1000)
         dist = {"not_started": 0, "in_progress": 0, "complete": 0}
         for r in rows:
             prog = _workflow_progress(r.get("steps", []))
@@ -1709,6 +1710,7 @@ async def create_workflow(wtype: str, body: dict, current_user: User = Depends(g
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
+    doc.setdefault("account_id", account_id_for(current_user))
     await db.workflows.insert_one({**doc})
     doc.update(_workflow_progress(doc["steps"]))
     return doc
@@ -1822,7 +1824,7 @@ INDUCTION_DEFAULT_QUESTIONS = {
 # -------- TradeInduct: induction programs + invite codes --------
 @api_router.get("/tradeinduct/programs")
 async def list_induction_programs(current_user: User = Depends(get_current_user)):
-    rows = await db.induction_programs.find({"user_id": current_user.user_id}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    rows = await db.induction_programs.find(owner_view(current_user), {"_id": 0}).sort("created_at", -1).to_list(200)
     return rows
 
 
@@ -1866,6 +1868,7 @@ async def create_induction_program(body: dict, current_user: User = Depends(get_
         "questions": body.get("questions") or default_qs,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    doc.setdefault("account_id", account_id_for(current_user))
     await db.induction_programs.insert_one({**doc})
     return doc
 
@@ -3009,6 +3012,8 @@ from routes.project_packs import register_project_pack_routes  # noqa: E402
 register_project_pack_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.swms_signoff import register_swms_signoff_routes  # noqa: E402
 register_swms_signoff_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.handovers import register_handover_routes  # noqa: E402
+register_handover_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402
 register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402

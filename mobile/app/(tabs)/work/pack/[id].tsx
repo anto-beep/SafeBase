@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CheckCircle, CircleDashed } from "phosphor-react-native";
@@ -19,11 +20,16 @@ export default function Pack() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: d, loading, error, refresh } = useCached<any>(`/packs/mine/${id}`);
+  const [doc, setDoc] = useState<any>(null);
+  const openDoc = async (i: any) => { try { setDoc({ item_id: i.item_id, ...(await api(`/packs/mine/${id}/documents/${i.ref_id}`)) }); } catch (e) { toast.error(errText((e as any)?.detail)); } };
+  const plain = (t: string) => String(t || "").replace(/^#+\s*/gm, "").replace(/\*\*/g, "").replace(/^\|?[-| :]+\|?$/gm, "").replace(/\|/g, "  ").replace(/\n{3,}/g, "\n\n").trim();
   const run = async (fn: () => Promise<any>, msg: string) => { try { await fn(); toast.success(msg); refresh(); } catch (e) { toast.error(errText((e as any)?.detail)); } };
   const doItem = (i: any) => {
     if (i.kind === "induction") return run(() => api("/siteops/ack", { method: "POST", body: { doc_type: "induction", doc_id: i.ref_id } }), "Induction done");
     if (i.kind === "swms") return router.push(`/work/swms-sign/${i.ref_id}` as any);
     if (i.kind === "credential") return router.push("/work/credentials" as any);
+    if (i.kind === "document" && i.ref_id && doc?.item_id !== i.item_id) return openDoc(i);
+    setDoc(null);
     return run(() => api(`/packs/mine/${id}/items/${i.item_id}/read`, { method: "POST" }), "Marked as read");
   };
   return (
@@ -40,7 +46,9 @@ export default function Pack() {
               <View key={i.item_id} style={s.item} testID={`pack-item-${i.item_id}`}>
                 {i.done ? <CheckCircle size={26} weight="fill" color="#4338ca" /> : <CircleDashed size={26} />}
                 <View style={s.flex}><Text style={s.bold}>{i.kind === "credential" ? `Hold a current ${i.label}` : i.label}</Text>{i.detail ? <Text style={s.sub}>{i.detail}</Text> : null}
-                  {!i.done && <Pressable style={s.btn} onPress={() => doItem(i)} testID={`pack-do-${i.item_id}`}><Text style={s.btnText}>{ACTION[i.kind]}</Text></Pressable>}</View>
+                  {!i.done && <Pressable style={s.btn} onPress={() => doItem(i)} testID={`pack-do-${i.item_id}`}><Text style={s.btnText}>{i.kind === "document" && i.ref_id ? (doc?.item_id === i.item_id ? "I Have Read It" : "Read It") : ACTION[i.kind]}</Text></Pressable>}
+                  {i.done && i.kind === "document" && i.ref_id && doc?.item_id !== i.item_id ? <Pressable style={[s.btn, s.no]} onPress={() => openDoc(i)} testID={`pack-open-${i.item_id}`}><Text style={s.noText}>Open</Text></Pressable> : null}
+                  {doc?.item_id === i.item_id ? <View style={s.docBox} testID={`pack-doc-${i.item_id}`}><Text style={s.docText}>{plain(doc.content)}</Text></View> : null}</View>
               </View>))}
           </View>
           <ProjectCard p={d.project} />
@@ -58,6 +66,8 @@ export default function Pack() {
 
 const useStyles = makeStyles((c) => ({
   main: { padding: 16, gap: 12, paddingBottom: 48 },
+  docBox: { marginTop: 8, padding: 12, borderRadius: 8, backgroundColor: c.surfaceTertiary },
+  docText: { fontSize: 15, lineHeight: 22, color: c.onSurface },
   card: { borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 14, gap: 10 },
   item: { flexDirection: "row", gap: 10, alignItems: "flex-start", borderTopWidth: 1, borderColor: c.border, paddingTop: 10 },
   flex: { flex: 1, gap: 4 },

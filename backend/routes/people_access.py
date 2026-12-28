@@ -35,6 +35,19 @@ def _base(request):
     return o.rstrip("/")
 
 
+SITE_MANAGER_LABEL = {"trades": "Site Manager", "hospitality": "Venue Manager", "transport": "Fleet Manager", "retail": "Store Manager",
+                      "agedcare": "Service Manager", "ndis": "Service Manager", "allied": "Practice Manager", "healthcare": "Practice Manager"}
+SUPERVISOR_LABEL = {"trades": "Supervisor or Leading Hand", "hospitality": "Shift Supervisor", "transport": "Depot Supervisor", "retail": "Team Leader",
+                    "agedcare": "Team Leader", "ndis": "Team Leader", "allied": "Senior Clinician", "healthcare": "Team Leader"}
+TEAM_ROLES = [("administrator", 5), ("safety_manager", 5), ("site_manager", 20), ("supervisor", 50), ("worker", 200), ("billing_manager", 2)]
+
+
+def role_label(group, user):
+    ind = (getattr(user, "industry", None) or "trades").lower()
+    return {"site_manager": SITE_MANAGER_LABEL.get(ind, "Site Manager"), "supervisor": SUPERVISOR_LABEL.get(ind, "Supervisor"),
+            "safety_manager": "Safety Manager", "administrator": "Administrator", "billing_manager": "Billing Manager", "worker": "Worker"}.get(group, GROUPS[group]["label"])
+
+
 def register_people_access_routes(api_router, *, db, get_current_user_dep, worker_blockers, hash_password, active_permit_for):
     async def business_name(acct):
         u = await db.users.find_one({"user_id": acct}, {"_id": 0, "company_name": 1, "business_name": 1, "name": 1}) or {}
@@ -57,7 +70,8 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
             raise HTTPException(400, "Choose a policy group")
         if GROUPS[group]["tier"] >= GROUPS[group_of(current_user)]["tier"] and group_of(current_user) != "owner":
             raise HTTPException(403, "You can only invite people into a group below your own.")
-        emails = sorted({e.lower() for e in EMAIL_RE.findall(body.get("emails") or "")})
+        raw = body.get("emails") or ""
+        emails = sorted({e.lower() for e in EMAIL_RE.findall(" ".join(map(str, raw)) if isinstance(raw, list) else str(raw))})
         if not emails:
             raise HTTPException(400, "Paste at least one email address")
         site_ids = [body["site_id"]] if body.get("site_id") else []
@@ -78,6 +92,13 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
             exp = min(exp, datetime.fromisoformat(str(body["expires_at"])[:10] + "T23:59:59+00:00"))
         if st["state"] == "trial" and st["trial_ends_at"]:
             exp = min(exp, datetime.fromisoformat(st["trial_ends_at"]))
+        cap = dict(TEAM_ROLES).get(group)
+        if cap:
+            used = await db.users.count_documents({"account_id": acct, "policy_group": group, "suspended": {"$ne": True}}) + \
+                await db.user_invites.count_documents({"account_id": acct, "policy_group": group, "status": "pending"})
+            if used + len(emails) > cap:
+                left = max(0, cap - used)
+                raise HTTPException(422, f"{role_label(group, current_user)} allows up to {cap} people. {left} {'place is' if left == 1 else 'places are'} left.")
         sent, skipped = [], []
         for e in emails[:200]:
             if await db.users.find_one({"email": e}) or await db.user_invites.find_one({"account_id": acct, "email": e, "status": "pending"}):
@@ -89,11 +110,36 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
                    "invited_by_name": current_user.name, "created_at": now_iso(), "expires_at": exp.isoformat()}
             await db.user_invites.insert_one({**doc})
             link = f"{_base(request)}/accept-invite/{token}"
-            res = await send_email(to=e, subject=f"{biz} invited you to SafeBase",
-                                   html=f"<p>{current_user.name} invited you to {biz} on SafeBase as {GROUPS[group]['label']}.</p><p><a href='{link}'>Set up your account</a>. Complete your profile and upload your own credentials.</p><p>This link works once and expires {exp.astimezone(timezone(timedelta(hours=10))).strftime('%d %b %Y %I:%M %p')} AEST.</p>")
+            role_name = role_label(group, current_user)
+            perms = "".join(f"<li>{CAP_LABEL[c]}</li>" for c in GROUPS[group]["caps"])
+            res = await send_email(to=e, subject=f"{biz} invited you to SafeBase as {role_name}",
+                                   html=f"<p>Hi,</p><p>{current_user.name} has invited you to join {biz} on SafeBase, the safety and compliance system the business uses.</p>"
+                                        f"<p><b>Your role: {role_name}</b><br>{GROUPS[group]['summary']}</p><p>What you can do:</p><ul>{perms}</ul>"
+                                        f"<p><a href='{link}' style='display:inline-block;background:#4338CA;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none'>Accept And Set Your Password</a></p>"
+                                        f"<p>Choose your own password when you accept. As soon as you sign in you have the access of this role.</p>"
+                                        f"<p>This link works once and expires {exp.astimezone(timezone(timedelta(hours=10))).strftime('%d %b %Y %I:%M %p')} AEST.</p>", account_id=acct, kind="invite")
             sent.append({"email": e, "link": link, "emailed": bool(res.get("sent"))})
         return {"sent": sent, "skipped": skipped, "expires_at": exp.isoformat(),
                 "summary": f"{len(sent)} invites created, {len(skipped)} skipped. An invitation grants no paid capacity and costs nothing."}
+
+    # ---------- build your team, offered once right after sign-up ----------
+    @api_router.get("/team-setup")
+    async def team_setup(current_user=Depends(get_current_user_dep)):
+        require_cap(current_user, "manage_people")
+        acct = account_id_for(current_user)
+        me = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "team_setup_pending": 1})
+        roles = []
+        for g, cap in TEAM_ROLES:
+            used = await db.users.count_documents({"account_id": acct, "policy_group": g, "suspended": {"$ne": True}}) + \
+                await db.user_invites.count_documents({"account_id": acct, "policy_group": g, "status": "pending"})
+            roles.append({"policy_group": g, "label": role_label(g, current_user), "summary": GROUPS[g]["summary"], "permissions": [CAP_LABEL[c] for c in GROUPS[g]["caps"]],
+                          "max": cap, "used": used, "remaining": max(0, cap - used)})
+        return {"pending": bool((me or {}).get("team_setup_pending")), "roles": roles}
+
+    @api_router.post("/team-setup/done")
+    async def team_setup_done(body: dict, current_user=Depends(get_current_user_dep)):
+        await db.users.update_one({"user_id": current_user.user_id}, {"$set": {"team_setup_pending": False, "team_setup_at": now_iso(), "team_setup_skipped": bool(body.get("skipped"))}})
+        return {"ok": True}
 
     @api_router.post("/people/invites/{invite_id}/revoke")
     async def revoke_invite(invite_id: str, current_user=Depends(get_current_user_dep)):

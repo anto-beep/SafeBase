@@ -157,7 +157,8 @@ async def _notify(db, user_id: str, payload: dict):
 
 def _scope(user):
     if role_tier(user) >= 2:
-        return {"user_id": account_id_for(user)}
+        uid = user.user_id
+        return {"user_id": account_id_for(user), "$or": [{"restricted_to.0": {"$exists": False}}, {"restricted_to": uid}, {"reporter_id": uid}, {"investigator.user_id": uid}]}
     return {"$or": [{"reporter_id": user.user_id, "anonymous": {"$ne": True}}, {"user_id": user.user_id}]}
 
 

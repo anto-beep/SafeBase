@@ -21,12 +21,12 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
 
     async def can_view(doc, user):
         uid = user.user_id
-        if uid == doc.get("user_id") or uid in (doc.get("restricted_to") or []):
-            return True
-        if uid == doc.get("reporter_id"):
+        if uid in (doc.get("restricted_to") or []) or uid == doc.get("reporter_id") or uid == (doc.get("investigator") or {}).get("user_id"):
             return True
         if doc.get("restricted_to"):
             return False
+        if uid == doc.get("user_id"):
+            return True
         owner = await db.users.find_one({"user_id": doc.get("user_id")}, {"_id": 0, "account_id": 1, "user_id": 1})
         same = owner and (owner.get("account_id") or owner["user_id"]) == account_id_for(user)
         return bool(same and role_tier(user) >= 2)
@@ -47,6 +47,8 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         return order, done, current
 
     def is_responder(user, doc):
+        if doc.get("restricted_to") and user.user_id not in doc["restricted_to"] and user.user_id != doc.get("reporter_id") and user.user_id != (doc.get("investigator") or {}).get("user_id"):
+            return False
         return role_tier(user) >= 2 or user.user_id in (doc.get("restricted_to") or []) or user.user_id == doc.get("user_id") or user.user_id == (doc.get("investigator") or {}).get("user_id")
 
     async def notify_investigator(doc, actor, title, body):

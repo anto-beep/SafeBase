@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import { CredentialReview, ReadyCheck } from "@/components/worker/WorkerTools";
 import { CrewNudge, WeeklyReport } from "@/components/worker/CrewTools";
+import { HandoverForm, LastShift } from "@/components/siteops/Handover";
 
 const card = "bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 shadow-xs";
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -56,6 +57,8 @@ export default function SupervisorDashboard() {
         </div>
       </header>
 
+      <LastShift />
+
       <section className="rounded-2xl bg-brand text-white p-5 sm:p-7" data-testid="supervisor-hero">
         <div className="grid grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto] gap-4 sm:gap-6 items-center">
           <div className="relative w-20 h-20 sm:w-28 sm:h-28 shrink-0" aria-label={`${pct}% of crew ready`}>
@@ -98,7 +101,7 @@ export default function SupervisorDashboard() {
         <div className="lg:col-span-4 space-y-5">
           <section className={card} data-testid="supervisor-shortcuts">
             <h2 className="font-display text-[20px] font-semibold">Run The Site</h2>
-            <ul className="mt-2 divide-y divide-border-subtle">{[["On Site And Roll-Call", "/dashboard/site-ops?tab=onsite"], ["Projects And Packs", "/dashboard/site-ops?tab=projects"], ["SWMS Sign-Off", "/dashboard/site-ops?tab=signoff"], ["Assignments", "/dashboard/site-ops?tab=assignments"]].map(([l, to]) => (
+            <ul className="mt-2 divide-y divide-border-subtle">{[["On Site And Roll-Call", "/dashboard/site-ops?tab=onsite"], ["Projects And Packs", "/dashboard/site-ops?tab=projects"], ["SWMS Sign-Off", "/dashboard/site-ops?tab=signoff"], ["Assignments", "/dashboard/site-ops?tab=assignments"], ["Shift Handovers", "/dashboard/site-ops?tab=handovers"]].map(([l, to]) => (
               <li key={to}><Link to={to} className="flex items-center gap-3 min-h-[48px] font-semibold text-[15px] hover:text-brand-700" data-testid={`sup-go-${l.split(" ")[0].toLowerCase()}`}><span className="flex-1">{l}</span><ArrowRight size={16} className="text-ink-secondary" /></Link></li>))}</ul>
           </section>
           <section className={card} data-testid="supervisor-incidents">
@@ -110,6 +113,7 @@ export default function SupervisorDashboard() {
           </section>
         </div>
       </div>
+      <HandoverForm />
       <WeeklyReport />
       <ReadyCheck />
     </div>

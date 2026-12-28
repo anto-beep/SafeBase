@@ -132,6 +132,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             "segment": q["segment"], "tier": q["tier"], "plan": q["tier"], "billing_interval": q["interval"],
             "original_tier_version": q["catalogue_version"], "signup_quote": {k: q[k] for k in ("segment", "tier", "interval", "qty", "sites", "monthly_cents", "total_cents")},
             "access_revision": 1,
+            "team_setup_pending": True,
             "signup_ip": security.client_ip(request),
         }
         await db.users.insert_one(doc)
@@ -222,6 +223,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
                 "role": "owner",
                 "auth_provider": "google",
                 "created_at": now.isoformat(),
+                "team_setup_pending": True,
                 "trial_started_at": now.isoformat(),
                 "trial_ends_at": (now + timedelta(days=trial_length_days)).isoformat(),
                 "subscription_status": "trial",
@@ -281,6 +283,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             data["active_industries"] = user_doc.get("active_industries") or [data["industry"]]
             data["primary_industry"] = user_doc.get("primary_industry") or data["industry"]
             data["mfa_setup_required"] = _mfa_setup_needed(user_doc)
+            data["team_setup_pending"] = bool(user_doc.get("team_setup_pending"))
         data.pop("group_caps", None)
         # Embed the feature flag set so the SPA can hide nav items + cards
         # without an extra round-trip. The 403 hard-block on the API side

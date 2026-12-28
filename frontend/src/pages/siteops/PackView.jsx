@@ -13,11 +13,13 @@ export default function PackView() {
   const { id } = useParams();
   const nav = useNavigate();
   const [d, setD] = useState(null);
+  const [doc, setDoc] = useState(null);
   const load = useCallback(() => api.get(`/packs/mine/${id}`).then((r) => setD(r.data)).catch((e) => { err(e); setD(false); }), [id]);
   useEffect(() => { load(); }, [load]);
   const doItem = async (i) => {
     if (i.kind === "induction") { await runFix({ action: { type: "ack", doc_type: "induction", doc_id: i.ref_id } }, load); return; }
-    if (["note", "document"].includes(i.kind)) { try { setD((await api.post(`/packs/mine/${id}/items/${i.item_id}/read`)).data); } catch (e) { err(e); } return; }
+    if (i.kind === "document" && i.ref_id && doc?.item_id !== i.item_id) { try { setDoc({ item_id: i.item_id, ...(await api.get(`/packs/mine/${id}/documents/${i.ref_id}`)).data }); } catch (e) { err(e); } return; }
+    if (["note", "document"].includes(i.kind)) { setDoc(null); try { setD((await api.post(`/packs/mine/${id}/items/${i.item_id}/read`)).data); } catch (e) { err(e); } return; }
     if (i.path) nav(i.path);
   };
   const rsvp = async (answer) => { const note = answer === "no" ? window.prompt("Tell your supervisor why (optional)") ?? "" : ""; try { await api.post(`/packs/mine/${id}/rsvp`, { answer, note }); toast.success(answer === "yes" ? "Thanks. Your supervisor knows you are coming" : "Your supervisor has been told"); load(); } catch (e) { err(e); } };
@@ -35,7 +37,9 @@ export default function PackView() {
           <li key={i.item_id} className="rounded-md border border-border-subtle p-3 flex flex-wrap items-center gap-3" data-testid={`pack-item-${i.item_id}`}>
             {i.done ? <CheckCircle size={26} weight="fill" className="text-[#4338ca]" /> : <Circle size={26} className="text-ink-secondary" />}
             <div className="flex-1 min-w-[200px]"><p className="font-semibold">{i.kind === "credential" ? `Hold a current ${i.label}` : i.label}</p>{i.detail && <p className="text-[14px] text-ink-secondary">{i.detail}</p>}</div>
-            {!i.done && <button type="button" onClick={() => doItem(i)} className="h-12 px-4 rounded-md bg-brand text-ink-inverse font-semibold" data-testid={`pack-do-${i.item_id}`}>{action[i.kind]}</button>}</li>))}</ul>
+            {!i.done && <button type="button" onClick={() => doItem(i)} className="h-12 px-4 rounded-md bg-brand text-ink-inverse font-semibold" data-testid={`pack-do-${i.item_id}`}>{i.kind === "document" && i.ref_id ? (doc?.item_id === i.item_id ? "I Have Read It" : "Read It") : action[i.kind]}</button>}
+            {i.done && i.kind === "document" && i.ref_id && doc?.item_id !== i.item_id && <button type="button" onClick={async () => { try { setDoc({ item_id: i.item_id, ...(await api.get(`/packs/mine/${id}/documents/${i.ref_id}`)).data }); } catch (e) { err(e); } }} className="h-12 px-4 rounded-md border border-border-strong font-semibold" data-testid={`pack-open-${i.item_id}`}>Open</button>}
+            {doc?.item_id === i.item_id && <div className="basis-full max-h-[480px] overflow-y-auto rounded-md bg-surface-sunken p-4 text-[15px] leading-6 [&_h1]:text-[22px] [&_h1]:font-bold [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:mt-3 [&_table]:w-full [&_td]:border [&_td]:border-border-subtle [&_td]:p-1 [&_th]:border [&_th]:p-1 [&_ul]:list-disc [&_ul]:pl-5" data-testid={`pack-doc-${i.item_id}`} dangerouslySetInnerHTML={{ __html: doc.html }} />}</li>))}</ul>
       </section>
       <ProjectCard p={d.project} />
       <section className="rounded-lg border border-border-strong bg-surface p-5 flex flex-wrap items-center gap-3" data-testid="pack-rsvp">

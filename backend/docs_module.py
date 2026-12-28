@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from docs_pdf import STATE_REGULATORS  # noqa: F401 (re-exported for back-compat)
 from docs_registry import DOC_TYPES, CATEGORIES, register_doc_type  # noqa: F401
+from data_isolation import owner_view, account_id_for as _acct_of
 
 
 def allowed_doc_types(industry: str) -> list:
@@ -144,6 +145,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
             "doc_id": doc_id,
             "reference": ref,
             "user_id": current_user.user_id,
+            "account_id": _acct_of(current_user),
             "doc_type": doc_type,
             "category": spec["category"],
             "label": spec["label"],
@@ -162,7 +164,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
         """Aggregated per-category + per-doc-type + per-status counts + recent (<=5) docs.
         Single query beats the legacy Hub pattern of fetching the full doc list."""
         pipeline = [
-            {"$match": {"user_id": current_user.user_id,
+            {"$match": {**owner_view(current_user),
                         "status": {"$ne": "archived"}}},
             {"$group": {"_id": {"category": "$category", "doc_type": "$doc_type",
                                  "status": "$status"},
@@ -182,7 +184,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
             by_type[dt] = by_type.get(dt, 0) + n
             by_status[st] = by_status.get(st, 0) + n
         recent = await app_db.compliance_docs.find(
-            {"user_id": current_user.user_id},
+            {**owner_view(current_user)},
             {"_id": 0, "doc_id": 1, "reference": 1, "doc_type": 1,
              "label": 1, "category": 1, "status": 1, "updated_at": 1}
         ).sort("updated_at", -1).to_list(5)
@@ -194,7 +196,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
     async def list_docs(doc_type: Optional[str] = None,
                          category: Optional[str] = None,
                          current_user=Depends(get_current_user)):
-        q = {"user_id": current_user.user_id, "generation_status": {"$ne": "failed"},
+        q = {**owner_view(current_user), "generation_status": {"$ne": "failed"},
              "doc_type": {"$in": allowed_doc_types(getattr(current_user, "industry", None) or "trades")}}
         if doc_type:
             q["doc_type"] = doc_type
@@ -219,7 +221,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
     @docs_router.get("/docs/{doc_id}")
     async def get_doc(doc_id: str, current_user=Depends(get_current_user)):
         doc = await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+            {"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
         if not doc:
             raise HTTPException(404, "Document not found")
         return doc
@@ -231,14 +233,14 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
 
     @docs_router.get("/docs/{doc_id}/versions")
     async def doc_versions(doc_id: str, current_user=Depends(get_current_user)):
-        if not await app_db.compliance_docs.find_one({"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 1}):
+        if not await app_db.compliance_docs.find_one({"doc_id": doc_id, **owner_view(current_user)}, {"_id": 1}):
             raise HTTPException(404, "Document not found")
         rows = await app_db.doc_versions.find({"doc_id": doc_id}, {"_id": 0, "data": 0}).sort("saved_at", -1).to_list(100)
         return rows
 
     @docs_router.post("/docs/{doc_id}/versions/{version}/restore")
     async def restore_version(doc_id: str, version: int, current_user=Depends(get_current_user)):
-        cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+        cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
         if not cur:
             raise HTTPException(404, "Document not found")
         old = await app_db.doc_versions.find_one({"doc_id": doc_id, "version": version}, {"_id": 0}, sort=[("saved_at", -1)])
@@ -253,7 +255,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
     @docs_router.patch("/docs/{doc_id}")
     async def update_doc(doc_id: str, body: dict, current_user=Depends(get_current_user)):
         spec_check = await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0, "doc_type": 1})
+            {"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0, "doc_type": 1})
         if not spec_check:
             raise HTTPException(404, "Document not found")
         spec = DOC_TYPES.get(spec_check.get("doc_type"))
@@ -271,11 +273,11 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
                 # Silently drop unknown field keys (prevents typos from persisting)
                 body.pop(k, None)
         if spec and body.get("status") and body["status"] not in ("draft", "archived"):
-            cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+            cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
             miss = missing_required(spec, {**(cur or {}), **body})
             if miss:
                 raise HTTPException(400, f"Complete the required fields before finalising: {', '.join(miss)}")
-        cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+        cur = await app_db.compliance_docs.find_one({"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
         reason = amendment_reason
         if cur and cur.get("status") == "final" and body.get("status") != "archived":
             if not reason:
@@ -284,35 +286,35 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
         await _snapshot(cur, current_user, reason)
         body["updated_at"] = datetime.now(timezone.utc).isoformat()
         res = await app_db.compliance_docs.update_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id},
+            {"doc_id": doc_id, **owner_view(current_user)},
             {"$set": body, "$inc": {"version": 1}},
         )
         if res.matched_count == 0:
             raise HTTPException(404, "Document not found")
         return await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0}
+            {"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0}
         )
 
     @docs_router.delete("/docs/{doc_id}")
     async def delete_doc(doc_id: str, current_user=Depends(get_current_user)):
         doc = await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id})
+            {"doc_id": doc_id, **owner_view(current_user)})
         if not doc:
             raise HTTPException(404, "Document not found")
         if doc.get("status") != "archived":
             await app_db.compliance_docs.update_one(
-                {"doc_id": doc_id, "user_id": current_user.user_id},
+                {"doc_id": doc_id, **owner_view(current_user)},
                 {"$set": {"status": "archived",
                           "archived_at": datetime.now(timezone.utc).isoformat()}})
             return {"archived": True}
         await app_db.compliance_docs.delete_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id})
+            {"doc_id": doc_id, **owner_view(current_user)})
         return {"deleted": True}
 
     @docs_router.post("/docs/{doc_id}/ai-draft")
     async def ai_draft(doc_id: str, current_user=Depends(get_current_user)):
         doc = await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+            {"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
         if not doc:
             raise HTTPException(404, "Document not found")
         spec = DOC_TYPES.get(doc.get("doc_type"))
@@ -330,7 +332,7 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
     @docs_router.get("/docs/{doc_id}/pdf")
     async def get_pdf(doc_id: str, current_user=Depends(get_current_user)):
         doc = await app_db.compliance_docs.find_one(
-            {"doc_id": doc_id, "user_id": current_user.user_id}, {"_id": 0})
+            {"doc_id": doc_id, **owner_view(current_user)}, {"_id": 0})
         if not doc:
             raise HTTPException(404, "Document not found")
         spec = DOC_TYPES.get(doc.get("doc_type"))

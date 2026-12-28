@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 
 from data_isolation import account_id_for
 from policy import group_of, now_iso
@@ -126,6 +126,8 @@ def pack_email(pack, card, name):
 async def deliver(db, pack, *, only_new=True):
     from routes.email_util import send_email
     acct = pack["account_id"]
+    if await sync_approved_docs(db, pack):
+        pack = await db.project_packs.find_one({"pack_id": pack["pack_id"]}, {"_id": 0})
     site = await db.sites.find_one({"site_id": pack["site_id"]}, {"_id": 0})
     if not site:
         return 0
@@ -155,9 +157,50 @@ async def deliver(db, pack, *, only_new=True):
     return sent
 
 
+async def sync_approved_docs(db, pack):
+    """Approved (final) project documents join the site's pack; crew who already have the pack get an in-app and email notice."""
+    from routes.email_util import send_email
+    site = await db.sites.find_one({"site_id": pack["site_id"]}, {"_id": 0, "project": 1, "name": 1})
+    have = {i.get("ref_id") for i in pack.get("items") or [] if i.get("kind") == "document"}
+    new = []
+    for d in ((site or {}).get("project") or {}).get("documents") or []:
+        if d["job_id"] in have:
+            continue
+        rec = await db.compliance_docs.find_one({"doc_id": d["job_id"], "account_id": pack["account_id"], "status": "final"}, {"_id": 0, "label": 1, "reference": 1})
+        if rec:
+            new.append({"item_id": f"itm_{uuid.uuid4().hex[:8]}", "kind": "document", "ref_id": d["job_id"], "label": f"Read: {rec.get('label') or d['label']}",
+                        "detail": f"Approved project document {rec.get('reference') or ''}".strip(), "url": None, "required": True, "auto_added": True})
+    if not new:
+        return 0
+    await db.project_packs.update_one({"pack_id": pack["pack_id"]}, {"$push": {"items": {"$each": new}}, "$set": {"updated_at": now_iso()}})
+    if pack.get("status") == "sent":
+        names = ", ".join(i["label"][6:] for i in new)
+        async for dl in db.pack_deliveries.find({"pack_id": pack["pack_id"]}, {"_id": 0}):
+            if dl.get("user_id"):
+                await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": dl["user_id"], "account_id": pack["account_id"], "type": "project_pack",
+                                                   "tone": "task", "title": f"New in your project pack: {names}", "body": "Read it before your next shift.",
+                                                   "link": f"/dashboard/packs/{pack['pack_id']}", "read": False, "created_at": now_iso()})
+            if dl.get("email"):
+                try:
+                    await send_email(to=dl["email"], subject=f"New document in your project pack: {pack.get('title')}",
+                                     html=f"<p>Hi {dl.get('name') or 'there'},</p><p>These approved documents were added to your project pack for {(site or {}).get('name') or 'your site'}: <b>{names}</b>.</p><p>Open SafeBase and go to My Work to read them before your next shift.</p>",
+                                     account_id=pack["account_id"], kind="project_pack")
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("[pack] doc email failed: %s", exc)
+    return len(new)
+
+
+def md_html(text):
+    import html
+    import markdown
+    return markdown.markdown(html.escape(str(text or ""), quote=False), extensions=["tables", "sane_lists"])
+
+
 async def packs_sweep(db):
     """Scheduled sends, late assignees on sent site packs, and one day-before reminder for unfinished packs."""
     today = date.today().isoformat()
+    async for p in db.project_packs.find({"deleted_at": None, "status": {"$in": ["scheduled", "sent", "draft"]}}, {"_id": 0}):
+        await sync_approved_docs(db, p)
     async for p in db.project_packs.find({"deleted_at": None, "status": {"$in": ["scheduled", "sent"]}}, {"_id": 0}):
         if p["status"] == "scheduled" and (p.get("send") or {}).get("send_on", "9999") > today:
             continue
@@ -244,7 +287,7 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
     # ---------- documents generated for a project ----------
     def doc_creator(user):
         from policy import require_cap
-        require_cap(user, "manage_records", "Only the owner or someone they have given project rights can generate project documents.")
+        require_cap(user, "manage_records", "Only the owner or someone they have given project rights can generate or approve project documents.")
 
     @api_router.get("/projects/document-options")
     async def doc_options(current_user=Depends(get_current_user_dep)):
@@ -295,6 +338,61 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
             done.append({"doc_type": t, "label": spec["label"], "job_id": job["job_id"], "requested_by": current_user.name, "requested_at": now_iso()})
         await db.sites.update_one({"site_id": site_id}, {"$push": {"project.documents": {"$each": done}}})
         return {"queued": len(done), "documents": done}
+
+    async def project_doc(acct, site_id, doc_id):
+        s = await site_of(acct, site_id)
+        if not any(d["job_id"] == doc_id for d in (s.get("project") or {}).get("documents") or []):
+            raise HTTPException(404, "Document not found on this project")
+        rec = await db.compliance_docs.find_one({"doc_id": doc_id, "account_id": acct}, {"_id": 0})
+        if not rec:
+            raise HTTPException(404, "Document not found")
+        return rec
+
+    @api_router.get("/projects/{site_id}/documents/{doc_id}")
+    async def review_project_doc(site_id: str, doc_id: str, current_user=Depends(get_current_user_dep)):
+        mgr(current_user)
+        rec = await project_doc(account_id_for(current_user), site_id, doc_id)
+        return {"doc_id": doc_id, "label": rec.get("label"), "reference": rec.get("reference"), "status": rec.get("status"), "html": md_html(rec.get("content")),
+                "approved_by": rec.get("approved_by_name"), "approved_at": rec.get("approved_at")}
+
+    @api_router.post("/projects/{site_id}/documents/{doc_id}/approve")
+    async def approve_project_doc(site_id: str, doc_id: str, current_user=Depends(get_current_user_dep)):
+        doc_creator(current_user)
+        acct = account_id_for(current_user)
+        rec = await project_doc(acct, site_id, doc_id)
+        if rec.get("status") != "draft" or not rec.get("content"):
+            raise HTTPException(422, "Only a finished draft can be approved")
+        await db.compliance_docs.update_one({"doc_id": doc_id, "account_id": acct}, {"$set": {"status": "final", "approved_by": current_user.user_id, "approved_by_name": current_user.name,
+                                                                                           "approved_at": now_iso(), "updated_at": now_iso()}})
+        added = 0
+        async for p in db.project_packs.find({"account_id": acct, "site_id": site_id, "deleted_at": None, "status": {"$in": ["draft", "scheduled", "sent"]}}, {"_id": 0}):
+            added += await sync_approved_docs(db, p)
+        return {"ok": True, "status": "final", "packs_updated": added}
+
+    @api_router.get("/projects/{site_id}/documents-bundle")
+    async def docs_bundle(site_id: str, current_user=Depends(get_current_user_dep)):
+        mgr(current_user)
+        acct = account_id_for(current_user)
+        s = await site_of(acct, site_id)
+        card = project_card(s)
+        recs = []
+        for d in (s.get("project") or {}).get("documents") or []:
+            rec = await db.compliance_docs.find_one({"doc_id": d["job_id"], "account_id": acct, "status": {"$in": ["draft", "final"]}}, {"_id": 0})
+            if rec and rec.get("content"):
+                recs.append(rec)
+        if not recs:
+            raise HTTPException(404, "No generated documents to bundle yet")
+        from docs_pdf import _common_css, _esc
+        toc = "".join(f"<li>{_esc(r.get('label'))} <span style='color:#555'>({_esc(r.get('reference') or '')}, {'Approved' if r.get('status') == 'final' else 'Draft, needs review'})</span></li>" for r in recs)
+        body = "".join(f"<section style='page-break-before:always'><p style='color:#4338CA;font-weight:700'>{_esc(r.get('reference') or '')} · {'Approved' if r.get('status') == 'final' else 'Draft, needs review'}</p>{md_html(r['content'])}</section>" for r in recs)
+        html = (f"<!doctype html><html><head><meta charset='utf-8'><style>{_common_css()} table{{border-collapse:collapse;width:100%}} td,th{{border:1px solid #ccc;padding:4px;font-size:10pt}}</style></head><body>"
+                f"<h1>{_esc(card['project_name'])} Project Documents</h1><p>{_esc(card['address'] or '')}</p><p>Client: {_esc(card['client_name'] or 'Not set')} · Starts: {_esc(card['start_date'] or 'Not set')}</p>"
+                f"<p>Bundled {datetime.now(timezone.utc).strftime('%d %b %Y')} by {_esc(current_user.name)}. AI generated documents must be reviewed by a qualified person before use.</p><h2>Contents</h2><ol>{toc}</ol>{body}</body></html>")
+        import asyncio
+        from weasyprint import HTML
+        pdf = await asyncio.to_thread(lambda: HTML(string=html).write_pdf())
+        fname = "".join(c if c.isalnum() else "-" for c in card["project_name"] or "project")[:60]
+        return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{fname}-documents.pdf"'})
 
     @api_router.get("/projects/overview")
     async def projects_overview(current_user=Depends(get_current_user_dep)):
@@ -489,6 +587,17 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
         await db.pack_reads.update_one({"pack_id": pid, "item_id": item_id, "person": current_user.user_id},
                                        {"$setOnInsert": {"pack_id": pid, "item_id": item_id, "person": current_user.user_id, "name": current_user.name, "at": now_iso()}}, upsert=True)
         return await worker_view(current_user, p, d, w)
+
+    @api_router.get("/packs/mine/{pid}/documents/{doc_id}")
+    async def my_pack_doc(pid: str, doc_id: str, current_user=Depends(get_current_user_dep)):
+        await my_delivery(current_user, pid)
+        p = await pack_of(account_id_for(current_user), pid)
+        if not any(i.get("kind") == "document" and i.get("ref_id") == doc_id for i in p.get("items") or []):
+            raise HTTPException(404, "This document is not in your pack")
+        rec = await db.compliance_docs.find_one({"doc_id": doc_id, "account_id": account_id_for(current_user), "status": "final"}, {"_id": 0, "label": 1, "reference": 1, "content": 1})
+        if not rec:
+            raise HTTPException(404, "This document is no longer available")
+        return {"label": rec.get("label"), "reference": rec.get("reference"), "content": rec.get("content") or "", "html": md_html(rec.get("content"))}
 
     @api_router.post("/packs/mine/{pid}/rsvp")
     async def rsvp(pid: str, body: dict, current_user=Depends(get_current_user_dep)):

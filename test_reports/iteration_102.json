@@ -1,0 +1,56 @@
+{
+  "summary": "Iter 102 covers project document bundle PDF, project doc review/approve role gates, approved doc auto-added to project pack and visible to worker, supervisor shift handovers (create/latest/list/seen + role gates), confidential incident list endpoint, owner account-wide reads (documents/tradeinduct/docs/workflows), and Team Setup (Bring In Your Team) flow. Backend: 24/25 pytest pass (1 failure is a defensive-hardening miss on /people/invites/bulk when emails is sent as a list — user frontend sends string so not user-visible). Web UI verified at desktop 1920: Projects And Packs tab renders Project Documents card with 'Download All as One PDF (2)' button, 'Add a New Project Site' and 'Create a Pack to Send Workers' labels (testids project-new, pack-new, project-docs-bundle present). Supervisor Dashboard renders handover form (End of Day Handover) with testids handover-start/site/note/save; Shift Handovers tab lists handovers for owner/safety. Worker PackView /dashboard/packs/pck_demo_northbourne shows the approved document item 'Read: Site Emergency Response Plan' with 'Read It' button and reference SERP-2026-0001. Team Setup page renders 'Bring In Your Team' with 6 roles (Administrator, Safety Manager, Site Manager, Supervisor…), each with testid team-role-* + team-emails-*, plus team-setup-send and team-setup-skip. Title Case brand violations detected across these labels (lowercase a/and/to/as/of/in).",
+  "platforms_tested": ["web"],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/people/invites/bulk", "issue": "Returns HTTP 500 (TypeError at people_access.py:73 'EMAIL_RE.findall(body.get(\"emails\") or \"\")') when the client sends emails as a JSON list instead of a string. Server should coerce list/str or return 422. UI sends string today so user-facing impact is low."}
+    ]
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Projects And Packs", "issues": [
+          "Button label 'Add a New Project Site' should be Title Case 'Add A New Project Site' per brand rule (also matches the review request).",
+          "Button label 'Create a Pack to Send Workers' should be 'Create A Pack To Send Workers'.",
+          "Button label 'Download All as One PDF' should be 'Download All As One PDF'.",
+          "Tab label 'Projects and Packs' should be 'Projects And Packs'. Same pattern on 'On Site and Roll-Call'."
+        ]},
+        {"screen": "Supervisor Dashboard", "issues": [
+          "Section heading 'End of Day Handover' should be 'End Of Day Handover' (Title Case)."
+        ]},
+        {"screen": "Team Setup (Bring In Your Team)", "issues": [
+          "Row caption 'Up to 4 places' / 'Up to 20 places' should be Title Case 'Up To 4 Places'."
+        ]}
+      ]
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter102_bundle_handover_confidential.py",
+    "/app/test_reports/pytest/iter102.xml"
+  ],
+  "action_items": [
+    "Fix Title Case on brand labels across siteops (Add A New Project Site, Create A Pack To Send Workers, Download All As One PDF, Projects And Packs tab, On Site And Roll-Call tab, End Of Day Handover, Up To N Places).",
+    "Harden /api/people/invites/bulk to accept emails as either a list or a string, or return 422 instead of 500 on wrong type."
+  ],
+  "critical_code_review_comments": [
+    "project_packs.py docs_bundle endpoint loads WeasyPrint synchronously in a thread — fine, but no length limit on number of docs; huge projects could time out. Consider capping or paginating.",
+    "handovers.py latest_handovers keys only by site_id and takes the first entry — with many sites a supervisor sees newest-per-site; fine, but add a limit test if site count grows.",
+    "people_access.py bulk_invite uses EMAIL_RE.findall on body['emails']; typing is assumed to be str. Consider coercing: `str(body.get('emails') or '') if not isinstance(body.get('emails'), list) else ' '.join(body['emails'])` before findall."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter102_bundle_handover_confidential.py",
+    "/app/test_reports/pytest/iter102.xml"
+  ],
+  "success_rate": {"backend": "96% (24/25)", "frontend": "100% of tested flows"},
+  "seed_data_creation": "Created 3 TEST_ handover notes on site_demo_northbourne (supervisor.trades) during test_supervisor_create runs; they are low-impact demo data on an already demo site. No user data touched.",
+  "test_credentials": "owner.trades/supervisor.trades/worker.trades @test.safebase.com.au / SafeBase!Test26 — all MFA-exempt.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Approved doc aidoc_1c6e7d9633 is already final and auto-synced into pck_demo_northbourne. Supervisor.trades is author of recent handovers so /handovers/latest excludes them for that user; to exercise the 'From The Last Shift' banner, impersonate a different supervisor on the same site, or seed a note authored by owner.trades and log in as supervisor.trades. Mobile Expo worker pack screen was not visually verified in this iteration — backend endpoints that power it (/packs/mine/list, /packs/mine/{pid}/documents/{doc_id}) are fully covered by test_iter102_bundle_handover_confidential.py.",
+  "rca of the issue": "The /people/invites/bulk 500 is caused by a type assumption at people_access.py:73 — EMAIL_RE.findall expects a string; sending JSON array raises TypeError. Reproduction: POST with {\"policy_group\":\"worker\",\"emails\":[\"a@b.com\"]}. Fix: normalize the input to a string before regex (`v = body.get('emails'); s = ' '.join(v) if isinstance(v, list) else str(v or '')`)."
+}

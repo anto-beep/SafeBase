@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { HandoverLog } from "@/components/siteops/Handover";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import api from "@/lib/api";
@@ -215,7 +216,7 @@ function Officer() {
   );
 }
 
-const TABS = [["onsite", "On Site And Roll-Call"], ["projects", "Projects And Packs"], ["signoff", "SWMS Sign-Off"], ["assignments", "Assignments"], ["setup", "Workplace Setup"], ["changes", "Changes"], ["alerts", "Alerts"], ["officer", "Officer Pack"]];
+const TABS = [["onsite", "On Site And Roll-Call"], ["projects", "Projects And Packs"], ["signoff", "SWMS Sign-Off"], ["assignments", "Assignments"], ["setup", "Workplace Setup"], ["changes", "Changes"], ["alerts", "Alerts"], ["officer", "Officer Pack"], ["handovers", "Shift Handovers"]];
 
 export default function SiteOps() {
   const [params, setParams] = useSearchParams();
@@ -234,7 +235,7 @@ export default function SiteOps() {
         <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go("tab", k)} className={`h-11 px-4 rounded-full border whitespace-nowrap font-semibold shrink-0 ${tab === k ? "bg-brand text-ink-inverse border-brand" : "bg-surface border-border-strong"}`} data-testid={`site-ops-tab-${k}`}>{l}</button>))}</div>
       {needsSite && !site ? <p>Add a workplace first under Sites.</p> : (
         <>{tab === "onsite" && <OnSite site={site} />}{tab === "assignments" && <Assignments site={site} />}{tab === "setup" && <Setup site={site} reloadSites={loadSites} />}
-          {tab === "changes" && <Changes />}{tab === "alerts" && <Alerts />}{tab === "officer" && <Officer />}
+          {tab === "changes" && <Changes />}{tab === "alerts" && <Alerts />}{tab === "officer" && <Officer />}{tab === "handovers" && <HandoverLog site={params.get("site") || ""} />}
           {tab === "projects" && <ProjectsTab site={site} onPick={(v) => go("site", v)} />}{tab === "signoff" && <SignoffTab />}</>)}
     </div>
   );

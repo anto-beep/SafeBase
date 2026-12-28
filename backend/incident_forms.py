@@ -45,7 +45,7 @@ FORMS = {
             ("secondary", "Any other secondary impacts", "multi", False, ["Physical injury", "Psychological injury", "Illness or disease"]),
             ("involves", "The incident involves", "multi", True, ["Occupational violence", "Bullying or harassment", "Discrimination", "None of these"])]},
         {"key": "severity", "label": "Severity", "fields": [("severity", "Current severity based on the circumstances", "radio", True, SEVERITY)]},
-        {"key": "sensitivity", "label": "Sensitivity", "fields": [("restricted", "Should this incident be marked as restricted", "yesno", True, YN)]},
+        {"key": "sensitivity", "label": "Sensitivity", "fields": [("restricted", "Mark this report as confidential (only the reporter and named investigators can open it)", "yesno", True, YN)]},
         {"key": "signoff", "label": "Sign off", "fields": [("completed_by", "Triage completed by", "person", True, None), ("completed_at", "Triage completion date", "datetime", True, None)]},
     ]},
     "manager_response": {"label": "Manager response", "intro": "The manager response reviews the incident to identify causation.", "sections": [

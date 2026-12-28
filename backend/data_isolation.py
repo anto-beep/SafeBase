@@ -107,6 +107,14 @@ def visibility_filter(user, collection: str) -> dict:
 
 # ---------------- Cross-account guard ---------------------------------------
 
+def owner_view(user) -> dict:
+    """Owners and everyone with business-wide rights read the whole account; others read their own rows."""
+    from policy import has_cap
+    if has_cap(user, "view_all"):
+        return {"$or": [{"account_id": account_id_for(user)}, {"user_id": getattr(user, "user_id")}, {"user_id": account_id_for(user)}]}
+    return {"user_id": getattr(user, "user_id")}
+
+
 def assert_account(record: Optional[dict], user) -> dict:
     """Raise 403 if the record's account_id does not match the caller's
     account_id. Use this for single-record fetches (GET by id, PATCH, DELETE).

@@ -89,6 +89,7 @@ import Inspections from "@/pages/safety/Inspections";
 import InspectionDetail from "@/pages/safety/InspectionDetail";
 import SecurityAlerts from "@/pages/SecurityAlerts";
 import MfaSetup from "@/pages/MfaSetup";
+import TeamSetup from "@/pages/TeamSetup";
 import RiskRegister from "@/pages/safety/RiskRegister";
 import FirstAidPpe from "@/pages/safety/FirstAidPpe";
 import Reports from "@/pages/Reports";
@@ -180,6 +181,7 @@ function Protected({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center label-eyebrow">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.team_setup_pending && !user.mfa_setup_required) return <Navigate to="/team-setup" replace />;
   return children;
 }
 
@@ -232,6 +234,7 @@ function AppRouter() {
       <Route path="/about" element={<About />} />
       <Route path="/login" element={<Login />} />
       <Route path="/mfa-setup" element={<MfaSetup />} />
+      <Route path="/team-setup" element={<TeamSetup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/forgot-email" element={<ForgotEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />

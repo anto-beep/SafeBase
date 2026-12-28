@@ -50,7 +50,7 @@ function PackBuilder({ site, opts, pack, onDone }) {
   };
   return (
     <section className={`${card} space-y-4`} data-testid="pack-builder">
-      <H>{pack ? "Edit Project Pack" : "New Project Pack"}</H>
+      <H>{pack ? "Edit Worker Pack" : "Create A Pack To Send Workers"}</H>
       <div className="grid sm:grid-cols-2 gap-3" data-no-draft>
         <F label="Title"><input className={inp} value={p.title} onChange={(e) => setP({ ...p, title: e.target.value })} placeholder={`${opts.project.project_name} project pack`} data-testid="pack-title" /></F>
         <F label="Message To Workers"><input className={inp} value={p.message} onChange={(e) => setP({ ...p, message: e.target.value })} placeholder="Welcome aboard. Please finish these before day one." data-testid="pack-message" /></F>
@@ -118,6 +118,16 @@ function ProjectDocs({ site }) {
   const load = useCallback(() => api.get(`/projects/${site}/documents`).then((r) => setMade(r.data)).catch(() => {}), [site]);
   useEffect(() => { api.get("/projects/document-options").then((r) => setOpts(r.data)).catch(() => {}); load(); setPick([]); }, [load]);
   useEffect(() => { if (!made.some((d) => ["queued", "generating"].includes(d.status))) return undefined; const t = setInterval(load, 6000); return () => clearInterval(t); }, [made, load]);
+  const ready = made.filter((d) => ["draft", "final"].includes(d.status));
+  const [view, setView] = useState(null);
+  const review = async (id) => { if (view?.doc_id === id) { setView(null); return; } try { setView((await api.get(`/projects/${site}/documents/${id}`)).data); } catch (e) { err(e); } };
+  const approve = async (id) => { try { const r = await api.post(`/projects/${site}/documents/${id}/approve`); toast.success(r.data.packs_updated ? "Approved and added to this site's worker pack" : "Approved. It joins the next worker pack for this site"); setView(null); load(); } catch (e) { err(e); } };
+  const bundle = async () => {
+    try {
+      const r = await api.get(`/projects/${site}/documents-bundle`, { responseType: "blob" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(r.data); a.download = "project-documents.pdf"; a.click(); URL.revokeObjectURL(a.href);
+    } catch (e) { err(e); }
+  };
   const go = async () => { setBusy(true); try { const r = await api.post(`/projects/${site}/documents`, { doc_types: pick }); toast.success(`Generating ${r.data.queued} document${r.data.queued === 1 ? "" : "s"} from the project details`); setPick([]); load(); } catch (e) { err(e); } finally { setBusy(false); } };
   return (
     <section className={card} data-testid="project-docs">
@@ -129,8 +139,14 @@ function ProjectDocs({ site }) {
       <button type="button" className={`${btn} mt-3`} disabled={!pick.length || busy} onClick={go} data-testid="project-docs-generate">{busy ? "Starting…" : `Generate ${pick.length || ""} Document${pick.length === 1 ? "" : "s"}`}</button>
       {made.length > 0 && <ul className="mt-4 divide-y divide-border-subtle" data-testid="project-docs-list">{made.map((d) => (
         <li key={d.job_id} className="py-2 flex flex-wrap items-center gap-3"><span className="flex-1 font-semibold">{d.label}{d.reference ? ` · ${d.reference}` : ""}</span>
-          <span className={`text-[13px] font-semibold ${d.status === "failed" ? "text-danger" : ["queued", "generating"].includes(d.status) ? "text-[#8a3a06]" : "text-brand-800"}`}>{d.status === "generating" || d.status === "queued" ? "Generating…" : d.status === "failed" ? "Failed, try again" : "Ready to review"}</span>
-          <a href="/dashboard/ai-docs" className="text-[13px] underline">Open In AI Documents</a></li>))}</ul>}
+          <span className={`text-[13px] font-semibold ${d.status === "failed" ? "text-danger" : ["queued", "generating"].includes(d.status) ? "text-[#8a3a06]" : "text-brand-800"}`} data-testid={`project-doc-status-${d.job_id}`}>{d.status === "generating" || d.status === "queued" ? "Generating…" : d.status === "failed" ? "Failed, Try Again" : d.status === "final" ? "Approved, Goes Out With The Pack" : "Draft, Needs Review"}</span>
+          {["draft", "final"].includes(d.status) && <button type="button" className="text-[13px] font-semibold underline" onClick={() => review(d.job_id)} data-testid={`project-doc-review-${d.job_id}`}>{view?.doc_id === d.job_id ? "Close" : d.status === "final" ? "View" : "Review"}</button>}
+          {view?.doc_id === d.job_id && <div className="basis-full">
+            <div className="max-h-[420px] overflow-y-auto rounded-md bg-surface-sunken p-4 text-[15px] leading-6 [&_h1]:text-[22px] [&_h1]:font-bold [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:mt-3 [&_table]:w-full [&_td]:border [&_td]:border-border-subtle [&_td]:p-1 [&_th]:border [&_th]:p-1 [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: view.html }} data-testid="project-doc-preview" />
+            {view.status === "draft" ? <button type="button" className={`${btn} mt-2`} onClick={() => approve(d.job_id)} data-testid={`project-doc-approve-${d.job_id}`}>I Have Reviewed It, Approve</button>
+              : <p className="mt-2 text-[13px] text-ink-secondary">Approved by {view.approved_by || "a manager"}{view.approved_at ? ` on ${new Date(view.approved_at).toLocaleDateString("en-AU")}` : ""}.</p>}</div>}</li>))}</ul>}
+      {made.length > 0 && <p className="mt-3 text-[13px] text-ink-secondary">Approved documents are added to this site's worker pack and go out with the next scheduled send. Crew who already have the pack get an in-app message and email.</p>}
+      {ready.length > 0 && <button type="button" className={`${out} mt-3`} onClick={bundle} data-testid="project-docs-bundle">Download All As One PDF ({ready.length})</button>}
     </section>
   );
 }
@@ -142,8 +158,8 @@ function AllProjects({ current, onPick }) {
   return (
     <section className={card} data-testid="all-projects">
       <div className="flex flex-wrap items-center justify-between gap-2"><H>All Projects</H>
-        <a href="/dashboard/sites?new=1" className={`${btn} inline-flex items-center`} data-testid="project-new">New Project</a></div>
-      <p className="text-[14px] text-ink-secondary">A project is a site in your Sites register. Add one with New Project, then pick it here to set the details workers see and send its pack.</p>
+        <a href="/dashboard/sites?new=1" className={`${btn} inline-flex items-center`} data-testid="project-new">Add A New Project Site</a></div>
+      <p className="text-[14px] text-ink-secondary">A project is a site in your Sites register. Use Add A New Project Site to create one, then pick it here to set the details workers see and send its pack.</p>
       {rows === null ? <div className="h-24 mt-3 rounded-md bg-surface-sunken animate-pulse" /> : (
         <div className="mt-3 overflow-x-auto"><table className="w-full text-[14px]" data-testid="all-projects-table">
           <thead><tr className="text-left text-ink-secondary border-b border-border-subtle"><th className="py-2 pr-3">Project</th><th className="pr-3">Status</th><th className="pr-3">Starts</th><th className="pr-3">Crew</th><th className="pr-3">On Site</th><th className="pr-3">Packs</th><th className="pr-3">SWMS To Sign</th></tr></thead>
@@ -155,7 +171,7 @@ function AllProjects({ current, onPick }) {
               <td className="pr-3 font-mono">{r.crew}</td><td className="pr-3 font-mono">{r.on_site_now}</td>
               <td className="pr-3">{r.packs ? `${r.packs_sent} of ${r.packs} sent` : "None"}</td>
               <td className={`pr-3 font-mono ${r.swms_unsigned ? "text-[#8a3a06] font-bold" : ""}`}>{r.swms_unsigned}</td></tr>))}</tbody></table>
-          {!rows.length && <p className="mt-2">No projects yet. Use New Project to add your first site.</p>}</div>)}
+          {!rows.length && <p className="mt-2">No projects yet. Use Add A New Project Site to create your first one.</p>}</div>)}
     </section>
   );
 }
@@ -175,7 +191,7 @@ export function ProjectsTab({ site, onPick }) {
       <ProjectDocs site={site} />
       {edit !== undefined ? <PackBuilder site={site} opts={opts} pack={edit} onDone={() => { setEdit(undefined); load(); }} /> : (
         <section className={card} data-testid="packs-list">
-          <div className="flex items-center justify-between gap-2"><H>Project Packs</H><button type="button" className={btn} onClick={() => setEdit(null)} data-testid="pack-new">New Project Pack</button></div>
+          <div className="flex items-center justify-between gap-2"><H>Project Packs</H><button type="button" className={btn} onClick={() => setEdit(null)} data-testid="pack-new">Create A Pack To Send Workers</button></div>
           <p className="text-[14px] text-ink-secondary">Send workers everything they need before day one: project details, map, access pass, induction, SWMS to sign and the tickets they must hold. Sent by in-app message and email.</p>
           <ul className="mt-3 space-y-3">{packs.map((p) => (
             <li key={p.pack_id} className="rounded-md border border-border-subtle p-3" data-testid={`pack-row-${p.pack_id}`}>

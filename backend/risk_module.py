@@ -645,7 +645,7 @@ def register_library_routes(app_db, get_current_user):
 
     @risk_router.get("/risks/summary")
     async def risks_summary(current_user=Depends(get_current_user)):
-        rows = await app_db.risks.find({"user_id": current_user.user_id, "status": {"$ne": "archived"}}, {"_id": 0}).to_list(5000)
+        rows = await app_db.risks.find({**_account_filter(current_user), "status": {"$ne": "archived"}}, {"_id": 0}).to_list(5000)
         counts = {"extreme": 0, "high": 0, "medium": 0, "low": 0}
         total_score = 0
         scored = 0

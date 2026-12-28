@@ -1216,3 +1216,11 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Trade Inductions form: title suggestions with free text, site dropdown of all sites, clearer Trade Or Work Type field.
 - Supervisor dashboard redesigned (web + mobile embed): greeting and quick actions, indigo Crew Today hero with ready ring and KPI tiles, Needs Your Attention list, Crew Today, Run The Site shortcuts, Incidents This Week.
 - Backlog: PackView RSVP button visibility check on web; disambiguate New Project vs New Project Pack labels.
+
+## 28/12/2026 (Iter 102)
+- Project documents: review inline, approve (owner/delegates with manage_records), download all as one PDF (GET /api/projects/{site_id}/documents-bundle). Approved docs auto-join the site's worker packs (sent with next scheduled send; existing recipients get in-app + email notice). Workers read them in the pack (web + mobile).
+- Supervisor shift handovers (routes/handovers.py): End Of Day Handover form, From The Last Shift card first on supervisor dashboard, Site Ops > Shift Handovers log for owner/safety.
+- Labels: Add A New Project Site / Create A Pack To Send Workers.
+- Owner visibility: data_isolation.owner_view used for Document Library, documents, inductions, workflows, risks; backfill script scripts/backfill_account_ids.py. Confidential (restricted) incidents hidden from owner/managers unless reporter, restricted_to or named investigator.
+- Sign-up team setup: /team-setup page after sign-up (skippable), per-role caps, role-explaining invite email, invitees set own password and get role access on first sign-in.
+- Backlog: broader audit of remaining user_id-only reads in analytics/report modules; PackView RSVP visibility check.
