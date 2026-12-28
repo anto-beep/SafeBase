@@ -1175,3 +1175,12 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Phase 5 (routes/stripe_billing.py, Emergent Stripe sandbox, test mode): graduated tiered AUD prices per segment/tier/interval, server Checkout (card + BECS), signed webhook /api/stripe/webhook with event dedupe and re-fetch, Stripe invoice-preview quotes (10 min, bound to revision), confirm (always_invoice increases, schedule-phase reductions, withdraw), portal (no plan change/cancel), invoices, cancellation, dunning day 0/2/5/7 (+2 BECS) into shared read-only state, nightly reconciliation. New BillingSummary replaces old plan panels.
 - Open: Stripe Tax not activated in sandbox (no GST charged until enabled); PayTo not enabled; annual-term rules and retrieval window still owner decisions; native WebView prompt needs on-device check.
 - Tests: /app/test_reports/iteration_94.json — backend 18/18; web + Expo preview flows green.
+
+## Iter95 (28 Dec 2026) — Brief Phases 6–7 completion, annual terms, phone billing, renewal heads-up
+- Downgrade checklist page /dashboard/settings/downgrade (POST /api/billing/downgrade-check): hard blockers (regulator case, SSO, live API keys, approvals without approver, site hard max) + acknowledged losses/costs-more; rechecked at confirm and 3 days before the transition (auto-withdraws and notifies).
+- A later addition while a reduction is scheduled must explicitly revise or cancel it (409 SCHEDULED_REDUCTION_CONFLICT).
+- Annual terms (owner decision): mid-term additions charged for months left at 1/12 annual rate (invoice first, applied on payment); reductions at renewal, no credit; cancel keeps access to year end, no refund. Shown on billing page and public pricing FAQ.
+- Renewal heads-up: daily job, 10 days before renewal when renewal count > paid cover; email + in-app to owner and billing managers, once per period.
+- Native phone Billing screen (Me → Billing, financial roles only): plan/state, counts, total, invoices, link to full page.
+- Monthly increases now use payment_behavior pending_if_incomplete (applied only after payment).
+- Tests: /app/test_reports/iteration_95.json all green.

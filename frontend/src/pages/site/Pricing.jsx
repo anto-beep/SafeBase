@@ -16,6 +16,7 @@ const FAQ = [
   ["What counts as a store, a bed or a driver?", "A store is one trading location. A bed is a serviceable bed in your contracted scope, so occupancy changes do not change your bill. A driver counts once, even across depots. The full definitions are published before you sign anything."],
   ["What if I import a spreadsheet with everyone on it?", "Importing is not purchasing. We never change your plan or bill you because a file briefly created more records."],
   ["Can I get out?", "Monthly plans cancel at renewal. You can export everything you have put in, at any time, on any plan, including while read only."],
+  ["How does annual billing work?", "Annual is ten times the monthly quote, paid upfront. People added partway through the year are charged for the months left at one twelfth of the annual rate. Reductions take effect at renewal with no credit. If you cancel, you keep full access until the end of the paid year, with no refund."],
   ["Is my data in Australia?", "Yes. Details are on the security and data page."],
   ["How long until we are actually using it?", "The target is under an hour from signup to a working system with your own people and one real document in it. Nobody from SafeBase is involved unless you ask for us."],
   ["What happens to our data if we leave?", "You export everything at any time on any plan, including after a trial lapses, and including documents rather than just data. There is no retention hostage in this product."],

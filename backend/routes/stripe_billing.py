@@ -191,17 +191,7 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
         down = cat.PLANS.index(target_tier) < cat.PLANS.index(tier) or qty < main["covered"] or (target_interval != interval)
         lost = [cat.CAP_LABELS[c] for c in cat.CAPABILITIES[tier] if c not in cat.CAPABILITIES[target_tier]]
         gained = [cat.CAP_LABELS[c] for c in cat.CAPABILITIES[target_tier] if c not in cat.CAPABILITIES[tier]]
-        blockers = []
-        if cat.PLANS.index(target_tier) < cat.PLANS.index(tier):
-            if "regulator_clocks" not in cat.CAPABILITIES[target_tier] and await db.regulator_cases.count_documents({"account_id": owner["user_id"], "status": {"$in": ["draft", "ready", "submitted"]}}):
-                blockers.append({"code": "REGULATOR_CASE", "message": "An active regulator case relies on regulator clocks. Close it first."})
-            if "sso" not in cat.CAPABILITIES[target_tier] and owner.get("sso_enabled"):
-                blockers.append({"code": "SSO_STRANDED", "message": "Single sign-on is on. Set up a verified owner password or Google login first."})
-            if dims.get("site") and cat.SITES[target_tier]["hard_max"] is not None and dims["site"]["active"] > cat.SITES[target_tier]["hard_max"]:
-                blockers.append({"code": "HARD_LIMIT", "message": f"You have {dims['site']['active']} active sites and {target_tier.title()} allows {cat.SITES[target_tier]['hard_max']}. Close sites first."})
-            cur_m, new_m = recurring(seg, tier, "monthly", main["covered"], sites), recurring(seg, target_tier, "monthly", max(main["active"] or 0, 1), sites)
-            if cur_m and new_m and new_m > cur_m:
-                blockers.append({"code": "COSTS_MORE", "message": f"At your count this downgrade costs more: {money(new_m)} instead of {money(cur_m)} a month.", "soft": True})
+        blockers = await downgrade_checks(owner, seg, tier, target_tier, dims, sites) if cat.PLANS.index(target_tier) < cat.PLANS.index(tier) else []
         out = {"current": {"tier": tier, "interval": interval, "covered": main["covered"], "active": main["active"]},
                "target": {"tier": target_tier, "interval": target_interval, "quantity": qty, "sites": sites},
                "features_gained": gained, "features_lost": lost, "blockers": blockers, "recurring_cents": q["total_cents"], "lines": q["lines"],
@@ -214,7 +204,12 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
             out["action_label"] = f"Schedule change for {str(owner.get('period_end') or '')[:10] or 'renewal'}"
             out["note"] = "No credit and no refund for the rest of this period."
         sub_id = owner.get("stripe_subscription_id")
-        if sub_id and up and not down:
+        if up and not down and interval == "annual" and target_interval == "annual":
+            old = recurring(seg, tier, "annual", main["covered"], (dims.get("site") or {}).get("covered") or 1) or 0
+            due, months = annual_charge(owner, old, q["total_cents"])
+            out.update({"source": "annual_terms", "due_now_cents": due, "months_left": months, "tax_cents": 0,
+                        "annual_rule": f"Charged for {months} remaining month(s) at one twelfth of the annual rate. GST is added on the invoice."})
+        elif sub_id and up and not down:
             ready()
             proration = int(datetime.now(timezone.utc).timestamp())
             sub = (await run_in_threadpool(stripe.Subscription.retrieve, sub_id)).to_dict()
@@ -233,6 +228,49 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
         out["quote_id"] = qid
         out["expires_at"] = (datetime.now(timezone.utc) + QUOTE_TTL).isoformat()
         return out
+
+    async def downgrade_checks(owner, seg, tier, target_tier, dims, sites):
+        """Every conflict a downgrade creates. Hard items block until resolved; soft items need an explicit acknowledgement."""
+        acct, out = owner["user_id"], []
+        lost = [c for c in cat.CAPABILITIES[tier] if c not in cat.CAPABILITIES[target_tier]]
+        if "regulator_clocks" in lost and await db.regulator_cases.count_documents({"account_id": acct, "status": {"$in": ["draft", "ready", "submitted"]}}):
+            out.append({"code": "REGULATOR_CASE", "message": "An active regulator case relies on regulator clocks. Close it first.", "resolve": "/dashboard/regulator"})
+        if "sso" in lost and owner.get("sso_enabled"):
+            out.append({"code": "SSO_STRANDED", "message": "Single sign-on is on. Set up a verified owner password or Google login first.", "resolve": "/dashboard/settings?tab=security"})
+        if "api" in lost and await db.api_keys.count_documents({"account_id": acct, "revoked_at": None}):
+            out.append({"code": "INTEGRATION_BREAK", "message": "Live API keys would stop working. Revoke them or move the integration first.", "resolve": "/dashboard/settings?tab=api"})
+        if "separation_of_duties" in lost and await db.risk_reviews.count_documents({"account_id": acct, "status": "pending_approval", "deleted_at": None}):
+            out.append({"code": "APPROVER_MISSING", "message": "Risk reviews are waiting for a separate approver. Approve or return them first.", "resolve": "/dashboard/risk-register"})
+        if dims.get("site") and cat.SITES[target_tier]["hard_max"] is not None and dims["site"]["active"] > cat.SITES[target_tier]["hard_max"]:
+            out.append({"code": "HARD_LIMIT", "message": f"You have {dims['site']['active']} active sites and {target_tier.title()} allows {cat.SITES[target_tier]['hard_max']}. Close sites first. People and records are never archived to fit a cheaper plan.", "resolve": "/dashboard/sites"})
+        for c in lost:
+            out.append({"code": f"LOSES_{c.upper()}", "message": f"You lose {cat.CAP_LABELS[c]}. Records made with it stay readable.", "soft": True, "ack": True})
+        cur_m, new_m = recurring(seg, tier, "monthly", dims["main"]["covered"], sites), recurring(seg, target_tier, "monthly", max(dims["main"]["active"] or 0, 1), sites)
+        if cur_m and new_m and new_m > cur_m:
+            out.append({"code": "COSTS_MORE", "message": f"At your count this downgrade costs more: {money(new_m)} instead of {money(cur_m)} a month.", "soft": True, "ack": True})
+        return out
+
+    def annual_charge(owner, old_cents, new_cents):
+        """Annual terms: additions prorate at one twelfth of the annual rate per remaining month, part months rounded up."""
+        end = owner.get("period_end")
+        if not end or new_cents <= old_cents:
+            return 0, 0
+        days = (datetime.fromisoformat(end) - datetime.now(timezone.utc)).days
+        months = max(1, min(12, -(-days // 30)))
+        return -(-(new_cents - old_cents) * months // 12), months
+
+    @api_router.post("/billing/downgrade-check")
+    async def downgrade_check(body: dict, current_user=Depends(get_current_user_dep)):
+        await need_financial(current_user)
+        owner = await owner_of(db, current_user)
+        seg, tier, interval, dims = await coverage(db, owner)
+        target = body.get("tier")
+        if target not in cat.PLANS or cat.PLANS.index(target) >= cat.PLANS.index(tier):
+            _err(422, "NOT_A_DOWNGRADE", "Choose a lower plan to check.")
+        sites = max((dims.get("site") or {}).get("active") or 0, 1)
+        items = await downgrade_checks(owner, seg, tier, target, dims, sites)
+        return {"current": tier, "target": target, "items": items, "hard": [i for i in items if not i.get("soft")],
+                "effective": owner.get("period_end"), "checked_at": now_iso()}
 
     @api_router.post("/billing/preview")
     async def preview(body: dict, current_user=Depends(get_current_user_dep)):
@@ -255,6 +293,22 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
         if (owner.get("dunning") or {}).get("overdue") and bq["preview"]["direction"] == "up":
             _err(409, "PAYMENT_ACTION_REQUIRED", "An invoice is overdue, so new paid capacity is paused. Pay the invoice first.")
         p = bq["preview"]
+        if p["direction"] == "up" and owner.get("scheduled_change") and body.get("scheduled_reduction") not in ("revise", "cancel"):
+            _err(409, "SCHEDULED_REDUCTION_CONFLICT", "A reduction is already scheduled. Choose to revise it to the new figure or cancel it before adding.",
+                 scheduled=owner["scheduled_change"])
+        if p["direction"] != "up" and cat.PLANS.index(p["target"]["tier"]) < cat.PLANS.index(p["current"]["tier"]):
+            seg0, _, _, dims0 = await coverage(db, owner)
+            fresh = await downgrade_checks(owner, seg0, p["current"]["tier"], p["target"]["tier"], dims0, p["target"].get("sites") or 1)
+            hard = [b for b in fresh if not b.get("soft")]
+            if hard:
+                _err(409, hard[0]["code"], hard[0]["message"], blockers=hard)
+            missing = [b["code"] for b in fresh if b.get("ack") and b["code"] not in (body.get("acknowledged") or [])]
+            if missing:
+                _err(422, "ACK_REQUIRED", "Tick each item on the downgrade checklist first.", missing=missing)
+        if body.get("scheduled_reduction") == "cancel":
+            await db.users.update_one({"user_id": acct}, {"$set": {"scheduled_change": None}})
+            await db.subscription_changes.update_many({"account_id": acct, "status": "scheduled", "kind": "down"}, {"$set": {"status": "cancelled_by_addition"}})
+            owner["scheduled_change"] = None
         await db.billing_quotes.update_one({"quote_id": bq["quote_id"], "used": False}, {"$set": {"used": True}})
         prev = p["current"]
         sub_id = owner.get("stripe_subscription_id")
@@ -269,14 +323,29 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
             return {"ok": True, "change": ch}
         ready()
         key = f"{acct}:{current_user.user_id}:{bq['quote_id']}"
+        if p["direction"] == "up" and p.get("source") == "annual_terms":
+            # Settle first, then apply: the item changes only when this invoice is paid.
+            await run_in_threadpool(lambda: stripe.InvoiceItem.create(customer=owner["stripe_customer_id"], currency="aud", amount=p["due_now_cents"],
+                                                                      description=f"Mid-term addition, {p.get('months_left')} month(s) remaining", tax_behavior="exclusive",
+                                                                      idempotency_key=f"{key}:item"))
+            inv = await run_in_threadpool(lambda: stripe.Invoice.create(customer=owner["stripe_customer_id"], auto_advance=True, pending_invoice_items_behavior="include",
+                                                                         metadata={"change_quote": bq["quote_id"], "account_id": acct}, idempotency_key=f"{key}:inv"))
+            ch = await change_record(acct, current_user, "up", prev, p["target"], p, "awaiting_settlement", quote_id=bq["quote_id"], invoice_id=inv.id, apply_on_paid=True)
+            try:
+                await run_in_threadpool(lambda: stripe.Invoice.pay(inv.id))
+            except stripe.StripeError as e:
+                log.info("annual addition invoice not paid yet: %s", e)
+            return {"ok": True, "change": ch, "message": "Invoice raised. The new capacity unlocks as soon as it is paid."}
         if p["direction"] == "up":
             if owner.get("stripe_schedule_id"):
                 await run_in_threadpool(stripe.SubscriptionSchedule.release, owner["stripe_schedule_id"])
-            sub = await run_in_threadpool(lambda: stripe.Subscription.modify(sub_id, items=[{k: v for k, v in i.items() if k in ("id", "price", "quantity")} for i in p["items"]], proration_behavior="always_invoice", proration_date=p["proration_date"],
+            sub = await run_in_threadpool(lambda: stripe.Subscription.modify(sub_id, items=[{k: v for k, v in i.items() if k in ("id", "price", "quantity")} for i in p["items"]], proration_behavior="always_invoice", proration_date=p["proration_date"], payment_behavior="pending_if_incomplete",
                                                                                  metadata={"change_quote": bq["quote_id"]}, idempotency_key=key))
             ch = await change_record(acct, current_user, "up", prev, p["target"], p, "awaiting_settlement", quote_id=bq["quote_id"], invoice_id=sub.latest_invoice)
-            if owner.get("scheduled_change"):
-                await stage_reduction(acct, sub_id, owner["scheduled_change"])
+            if owner.get("scheduled_change") and body.get("scheduled_reduction") == "revise":
+                revised = {**owner["scheduled_change"], "quantity": max(owner["scheduled_change"]["quantity"], p["target"]["quantity"])}
+                await stage_reduction(acct, sub_id, revised)
+                await db.users.update_one({"user_id": acct}, {"$set": {"scheduled_change": revised}})
             return {"ok": True, "change": ch, "message": "Change sent. The new capacity unlocks as soon as the payment settles."}
         await stage_reduction(acct, sub_id, p["target"])
         ch = await change_record(acct, current_user, "down", prev, p["target"], p, "scheduled", quote_id=bq["quote_id"], effective=owner.get("period_end"))
@@ -358,7 +427,7 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
         owner = await owner_of(db, current_user)
         end = str(owner.get("period_end") or "")[:10]
         if not body.get("confirm"):
-            return {"preview": True, "ends": end, "message": f"Your plan stays active until {end or 'the end of this period'}. After that the account is read only: nothing is deleted and you can still export everything."}
+            return {"preview": True, "ends": end, "message": f"Your plan stays active until {end or 'the end of this period'}. There is no refund for the rest of the {'year' if owner.get('billing_interval') == 'annual' else 'period'}. After that the account is read only: nothing is deleted and you can still export everything."}
         if owner.get("cancel_at_period_end"):
             _err(409, "CHANGE_PENDING", "Cancellation is already scheduled.")
         if owner.get("stripe_subscription_id"):
@@ -472,6 +541,15 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
                     sub = await run_in_threadpool(lambda: stripe.Subscription.retrieve(sid, expand=["items.data.price"]))
                     await sync_from_subscription(acct, sub)
                 await db.users.update_one({"user_id": acct}, {"$set": {"dunning": None, "billing_restricted": False, "restricted_reason": None}})
+                async for ch in db.subscription_changes.find({"account_id": acct, "invoice_id": inv["id"], "status": "awaiting_settlement", "apply_on_paid": True}, {"_id": 0}):
+                    o = await db.users.find_one({"user_id": acct}, {"_id": 0})
+                    items = [{k: v for k, v in i.items() if k in ("id", "price", "quantity")} for i in ch["quote"].get("items") or []]
+                    if not items:
+                        seg2, _, _ = plan_of(o)
+                        sub = (await run_in_threadpool(stripe.Subscription.retrieve, o["stripe_subscription_id"])).to_dict()
+                        new = await run_in_threadpool(_items, seg2, ch["new"]["tier"], "annual", ch["new"]["quantity"], ch["new"].get("sites") or 1)
+                        items = [{"id": sub["items"]["data"][i]["id"], **new[i]} if i < len(sub["items"]["data"]) else new[i] for i in range(len(new))]
+                    await run_in_threadpool(lambda: stripe.Subscription.modify(o["stripe_subscription_id"], items=items, proration_behavior="none", idempotency_key=f"apply-{ch['change_id']}"))
                 await db.subscription_changes.update_many({"account_id": acct, "invoice_id": inv["id"], "status": "awaiting_settlement"},
                                                           {"$set": {"status": "applied", "settled_at": now_iso()}})
                 await db.offline_replay.insert_one({"account_id": acct, "at": now_iso(), "reason": "payment_restored"})
@@ -546,4 +624,62 @@ def register_stripe_billing_routes(api_router, *, db, get_current_user_dep):
                 await db.billing_reviews.insert_one({"account_id": o["user_id"], "reason": "quantity_mismatch", "stripe": q, "safebase": o.get("paid_quantity"), "created_at": now_iso()})
         return bad
 
-    return {"run_dunning": run_dunning, "reconcile": reconcile}
+    async def notify_financial(acct, title, html, kind):
+        targets = [u async for u in db.users.find({"$or": [{"user_id": acct}, {"account_id": acct, "policy_group": "billing_manager", "suspended": {"$ne": True}}]}, {"_id": 0, "user_id": 1, "email": 1})]
+        for u in targets:
+            await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": u["user_id"], "account_id": acct, "type": kind, "title": title,
+                                               "link": "/dashboard/settings?tab=billing", "read": False, "created_at": now_iso()})
+            if u.get("email"):
+                await send_email(to=u["email"], subject=title, html=html)
+        return len(targets)
+
+    async def renewal_heads_up():
+        """10 days before renewal: if usage is above what is paid, tell the owner and billing managers the new figure. Informational, once per period."""
+        now = datetime.now(timezone.utc)
+        lo, hi = (now + timedelta(days=9)).isoformat(), (now + timedelta(days=10, hours=23)).isoformat()
+        sent = 0
+        async for o in db.users.find({"subscription_status": "active", "period_end": {"$gte": lo, "$lte": hi}, "account_id": None}, {"_id": 0}):
+            if (o.get("renewal_alerted") or "") == o["period_end"]:
+                continue
+            seg, tier, interval, dims = await coverage(db, o)
+            m = dims["main"]
+            if m["active"] is None or m["next_renewal"] <= m["covered"]:
+                continue
+            sites = (dims.get("site") or {}).get("active") or 1
+            old_c, new_c = recurring(seg, tier, interval, m["covered"], sites), recurring(seg, tier, interval, m["next_renewal"], sites)
+            per = "year" if interval == "annual" else "month"
+            day = str(o["period_end"])[:10]
+            title = f"Your SafeBase renewal on {day} will be {money(new_c)} a {per}"
+            html = (f"<p>You have {m['next_renewal']} {m['units']} active and have paid for {m['covered']}.</p>"
+                    f"<p>At renewal on {day} your subscription moves from {money(old_c)} to <strong>{money(new_c)}</strong> a {per}, plus GST.</p>"
+                    "<p>This is for information only. Nothing changes until renewal, and you can offboard people or change plan before then.</p>")
+            await notify_financial(o["user_id"], title, html, "renewal_heads_up")
+            await db.users.update_one({"user_id": o["user_id"]}, {"$set": {"renewal_alerted": o["period_end"]}})
+            sent += 1
+        return sent
+
+    async def recheck_scheduled():
+        """Recheck a scheduled downgrade right before it starts. A new hard blocker withdraws it and tells the owner."""
+        soon = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+        n = 0
+        async for o in db.users.find({"scheduled_change": {"$ne": None}, "period_end": {"$lte": soon}}, {"_id": 0}):
+            sc = o["scheduled_change"]
+            seg, tier, _, dims = await coverage(db, o)
+            if cat.PLANS.index(sc["tier"]) >= cat.PLANS.index(tier):
+                continue
+            hard = [b for b in await downgrade_checks(o, seg, tier, sc["tier"], dims, sc.get("sites") or 1) if not b.get("soft")]
+            if not hard:
+                continue
+            if o.get("stripe_schedule_id") and os.environ.get("STRIPE_SECRET_KEY"):
+                ready()
+                await run_in_threadpool(stripe.SubscriptionSchedule.release, o["stripe_schedule_id"])
+            await db.users.update_one({"user_id": o["user_id"]}, {"$set": {"scheduled_change": None, "stripe_schedule_id": None}})
+            await db.subscription_changes.update_many({"account_id": o["user_id"], "status": "scheduled", "kind": "down"}, {"$set": {"status": "blocked_at_recheck", "blockers": hard}})
+            await notify_financial(o["user_id"], "Your scheduled plan change was paused", f"<p>{hard[0]['message']}</p><p>Your current plan continues. Resolve this and schedule the change again.</p>", "downgrade_blocked")
+            n += 1
+        return n
+
+    async def run_all():
+        return {"dunning": await run_dunning(), "heads_up": await renewal_heads_up(), "recheck": await recheck_scheduled(), "reconcile": await reconcile()}
+
+    return {"run_dunning": run_dunning, "reconcile": reconcile, "renewal_heads_up": renewal_heads_up, "recheck_scheduled": recheck_scheduled, "run_all": run_all}

@@ -114,7 +114,6 @@ export default function AccessibilityWidget() {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         data-testid="a11y-toggle"
-        aria-label="Accessibility options"
         title="Accessibility options"
         className={`fixed ${btnPosition} z-[9995] w-10 h-10 inline-flex items-center justify-center bg-surface text-blue-700 border border-border-strong rounded-full shadow-md hover:scale-105 hover:shadow-lg transition-[transform,box-shadow,opacity] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${scrollHidden && !open ? "opacity-0 pointer-events-none" : ""}`}
       >

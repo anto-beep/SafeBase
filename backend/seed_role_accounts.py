@@ -37,7 +37,7 @@ async def main():
             uid = owner_id if key == "owner" else (existing or {}).get("user_id") or f"user_t{secrets.token_hex(5)}"
             doc = {"user_id": uid, "email": email, "name": f"{label_role} ({label})", "password_hash": pw, "auth_provider": "email",
                    "industry": industry, "primary_industry": industry, "segment": seg, "policy_group": group, "role_variant": variant,
-                   "role": "owner" if key == "owner" else "member", "mfa_exempt": True, "onboarding_complete": True, "onboarding_completed": True,
+                   "role": "owner" if key == "owner" else "member", "role_title": variant, "mfa_exempt": True, "onboarding_complete": True, "onboarding_completed": True,
                    "failed_logins": 0, "locked_until": None, "test_account": True}
             if key == "owner":
                 doc.update({"company_name": company, "business_name": company, "subscription_status": "active", "tier": "professional", "plan": "professional",

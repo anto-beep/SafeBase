@@ -2995,7 +2995,7 @@ from coverage import register_coverage_routes  # noqa: E402
 register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402
 _sb_jobs = register_stripe_billing_routes(api_router, db=db, get_current_user_dep=get_current_user)
-api_router.run_dunning, api_router.run_reconcile = _sb_jobs["run_dunning"], _sb_jobs["reconcile"]
+api_router.run_billing_jobs = _sb_jobs["run_all"]
 from routes.catalogue_routes import register_catalogue_routes  # noqa: E402
 register_catalogue_routes(api_router)
 from routes.files_store import register_file_routes  # noqa: E402

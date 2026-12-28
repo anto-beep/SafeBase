@@ -43,12 +43,14 @@ function ChangePlan({ open, onClose, current, onDone }) {
     catch (e) { setP(null); setErr(e?.response?.data?.detail?.message || errText(e)); }
   }, []);
   useEffect(() => { if (!open) return undefined; const t = setTimeout(() => preview(f), 400); return () => clearTimeout(t); }, [f, open, preview]);
-  const confirm = async () => {
+  const [conflict, setConflict] = useState(false);
+  const confirm = async (scheduled_reduction) => {
     setBusy(true);
-    try { const r = await api.post("/billing/confirm", { quote_id: p.quote_id, accept: true }); toast.success(r.data.message || "Change saved"); onDone(); onClose(); }
-    catch (e) { const d = e?.response?.data?.detail; setErr(d?.message || errText(e)); if (d?.error === "QUOTE_STALE") preview(f); } finally { setBusy(false); }
+    try { const r = await api.post("/billing/confirm", { quote_id: p.quote_id, accept: true, scheduled_reduction }); toast.success(r.data.message || "Change saved"); onDone(); onClose(); }
+    catch (e) { const d = e?.response?.data?.detail; setErr(d?.message || errText(e)); setConflict(d?.error === "SCHEDULED_REDUCTION_CONFLICT"); if (d?.error === "QUOTE_STALE") preview(f); } finally { setBusy(false); }
   };
   const hard = (p?.blockers || []).filter((b) => !b.soft);
+  const tierDown = p && ["essential", "professional", "enterprise"].indexOf(p.target.tier) < ["essential", "professional", "enterprise"].indexOf(p.current.tier);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="rounded-md max-w-2xl border-border-strong" data-testid="change-plan-dialog">
@@ -67,6 +69,7 @@ function ChangePlan({ open, onClose, current, onDone }) {
           <div className="sm:col-span-2 space-y-1">
             {p.lines?.map((l) => <p key={l.label} className="flex justify-between"><span>{l.label}</span><span className="font-mono">{aud(l.cents)}</span></p>)}
             <p className="flex justify-between font-semibold border-t border-border pt-1"><span>Recurring, plus GST</span><span className="font-mono" data-testid="change-recurring">{aud(p.recurring_cents)}</span></p>
+            {p.annual_rule && <p className="flex justify-between"><span>{p.annual_rule}</span><span className="font-mono font-semibold" data-testid="change-annual-due">{aud(p.due_now_cents)}</span></p>}
             {p.source === "stripe" && <p className="flex justify-between"><span>Due now, from Stripe, including GST {aud(p.tax_cents)}</span><span className="font-mono font-semibold" data-testid="change-due-now">{aud(p.due_now_cents)}</span></p>}
             <p>Effective: <span className="font-semibold">{p.effective}</span>{p.note ? `. ${p.note}` : ""}</p>
             {p.features_gained.length > 0 && <p>Gains: {p.features_gained.join(", ")}</p>}
@@ -75,8 +78,12 @@ function ChangePlan({ open, onClose, current, onDone }) {
           </div>
           <label className="sm:col-span-2 flex items-start gap-2"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} data-testid="change-accept" />I accept the change and the amounts shown.</label>
         </div>}
+        {conflict && <div className="flex flex-wrap gap-2" data-testid="change-conflict">
+          <Button variant="outline" onClick={() => confirm("revise")} data-testid="change-revise-reduction">Revise Reduction and Add</Button>
+          <Button variant="outline" onClick={() => confirm("cancel")} data-testid="change-cancel-reduction">Cancel Reduction and Add</Button></div>}
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={confirm} disabled={!p || !accept || busy || hard.length > 0} data-testid="change-confirm">{p?.action_label || "Change Plan"}</Button></div>
+          {tierDown ? <a href={`/dashboard/settings/downgrade?tier=${p.target.tier}`} className="h-10 px-4 inline-flex items-center rounded-md bg-brand-800 text-white font-semibold text-[14px]" data-testid="change-open-checklist">Open Downgrade Checklist</a>
+            : <Button onClick={() => confirm()} disabled={!p || !accept || busy || hard.length > 0} data-testid="change-confirm">{p?.action_label || "Change Plan"}</Button>}</div>
       </DialogContent>
     </Dialog>
   );
@@ -142,6 +149,7 @@ export function BillingSummary() {
         {s.financial.lines?.map((l) => <p key={l.label} className="flex justify-between text-[14px]"><span>{l.label}</span><span className="font-mono">{aud(l.cents)}</span></p>)}
         <p className="flex justify-between font-semibold border-t border-border mt-1 pt-1"><span>Total {st.interval === "annual" ? "a year" : "a month"}, plus GST</span><span className="font-mono" data-testid="billing-total">{aud(s.financial.subtotal_cents)}</span></p>
         <p className="text-[13px] text-ink-secondary mt-1">{s.financial.gst_note}</p>
+        {st.interval === "annual" && <p className="text-[13px] text-ink-secondary mt-1" data-testid="billing-annual-terms">Annual terms: people added mid-year are charged for the months left at one twelfth of the annual rate. Reductions start at renewal with no credit. Cancelling keeps access to the end of the paid year, with no refund.</p>}
       </Card>
       <Card title="Payment" icon={CreditCard} testid="billing-payment">
         {s.payment ? <div className="text-[14px] space-y-1"><p>{s.payment.label || "No saved method"}{s.payment.expiry ? `, expires ${s.payment.expiry}` : ""}</p><p>{s.payment.business_name} {s.payment.abn ? `· ABN ${s.payment.abn}` : ""}</p><p>{s.payment.billing_contact}</p></div>

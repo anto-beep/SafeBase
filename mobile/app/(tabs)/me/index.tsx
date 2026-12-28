@@ -1,7 +1,7 @@
 import { useCallback, useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Bell, CaretRight, Gear, SignOut, Tray, UserCircle } from "phosphor-react-native";
+import { Bell, CaretRight, Gear, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
 
 import { useAuth } from "@/src/auth";
 import { useNavKeys } from "@/src/cache";
@@ -57,6 +57,11 @@ export default function Me() {
         </View>
 
         <View style={s.section}>
+          {caps?.entitlement?.financial && (
+            <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-billing" onPress={() => router.push("/me/billing")}>
+              <Receipt size={22} color={colors.onSurface} /><Text style={s.linkText}>Billing</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
+            </Pressable>
+          )}
           {LINKS.map(({ label, path, Icon, testID }) => (
             <Pressable key={label} style={({ pressed }) => [s.link, pressed && s.pressed]} testID={testID} onPress={() => router.push({ pathname: "/me/web", params: { path, title: label } })}>
               <Icon size={22} color={colors.onSurface} /><Text style={s.linkText}>{label}</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />

@@ -72,6 +72,7 @@ import PublicIncidentsPage, { PublicIncidentForm } from "@/pages/incident/Public
 import Workers from "@/pages/Workers";
 import Licences from "@/pages/Licences";
 import Notifications from "@/pages/Notifications";
+import DowngradeCheck from "@/pages/DowngradeCheck";
 import Settings from "@/pages/Settings";
 import ToolboxTalks from "@/pages/safety/ToolboxTalks";
 import Plant from "@/pages/safety/Plant";
@@ -264,6 +265,7 @@ function AppRouter() {
         <Route path="licences" element={<Licences />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="settings/downgrade" element={<DowngradeCheck />} />
         <Route path="toolbox-talks" element={<ToolboxTalks />} />
         <Route path="plant" element={<Plant />} />
         <Route path="substances" element={<Substances />} />

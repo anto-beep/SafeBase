@@ -1,0 +1,60 @@
+{
+  "summary": "Iter95 Phases 6-7: downgrade checklist, annual billing rules, renewal heads-up cron. Backend 14 passed + 1 skipped (annual-terms API call needs a dedicated seeded login — covered by math unit check and code review). Web /dashboard/settings/downgrade?tier=essential renders 6 LOSES_* items with 6 'I Understand' checkboxes; dg-confirm is disabled until all are ticked; Check Again works; pricing FAQ includes 'How does annual billing work?'. Mobile Me tab shows me-billing row ONLY for the owner (financial role); tapping opens me-billing-screen with status/capacity/total-amount/invoices (2 invoice rows present for trialtest) and me-billing-full link. Worker login correctly hides me-billing row.",
+  "platforms_tested": ["web", "mobile", "backend"],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/billing/preview (annual_terms)", "issue": "No seeded account exists with a password AND billing_interval='annual' AND period_end, so the live annual_terms API path is only reachable by temporarily flipping a real user, which is destructive. The math is covered by test_annual_charge_math and a code read of stripe_billing.annual_charge() (ceil-via-floor-negation, months clamped 1..12). Consider adding a mfa_exempt test account with billing_interval='annual' and a known password to the seed set."}
+    ]
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Downgrade Checklist /dashboard/settings/downgrade", "issues": ["Minor: when the page first renders a toast 'Downgrade check added' briefly appears over the Schedule Change button (seen in screenshot). Could be downgraded to a less intrusive inline confirmation, but not blocking."]}
+      ]
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Me (worker view)", "issues": ["worker.trades@test.safebase.com.au Me screen shows subtitle 'Owner · Trades and Construction' even though the user's role is worker. The source is user?.role_title || user?.role in mobile/app/(tabs)/me/index.tsx:39. Likely upstream user.role_title is populated with 'Owner' for this seeded worker account (unrelated to billing; out of scope for this iteration but worth flagging)."]}
+      ],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter95_phases_67.py",
+    "/app/test_reports/pytest/iter95.xml"
+  ],
+  "action_items": [
+    "Optional: seed a mfa_exempt owner with billing_interval='annual' and a known password so the annual_terms live API path can be exercised end-to-end from a test. Current coverage is: catalogue math + code read of annual_charge in /app/backend/routes/stripe_billing.py line 253-260.",
+    "Optional UI polish: suppress or relocate the 'Downgrade check added' toast on first render of /dashboard/settings/downgrade, since the checklist itself conveys the same information.",
+    "Unrelated to this iter: fix role_title for the seeded worker.trades@test.safebase.com.au user; its Me subtitle currently reads 'Owner · Trades and Construction'."
+  ],
+  "critical_code_review_comments": [
+    "routes/stripe_billing.py: downgrade_check() correctly returns 422 NOT_A_DOWNGRADE for same/higher tier and the hard/soft split is coherent (REGULATOR_CASE, SSO_STRANDED, INTEGRATION_BREAK, APPROVER_MISSING, HARD_LIMIT as hard; LOSES_* and COSTS_MORE as soft with ack:true).",
+    "confirm() rechecks hard blockers at commit time (line 300-304) and surfaces ACK_REQUIRED with the exact missing codes (line 305-307). SCHEDULED_REDUCTION_CONFLICT on direction=='up' returns 409 with scheduled payload (verified live against trialtest).",
+    "annual_charge(): months = max(1, min(12, -(-days//30))) with ceil-via-neg-floor of (new_cents-old_cents)*months/12 — matches brief (part months rounded up, 1-12 clamp, ceil).",
+    "renewal_heads_up(): gate is period_end in [+9d, +10d23h] AND m.active > m.covered AND renewal_alerted != period_end. Owner + billing_managers both get a notification; verified end-to-end via /api/cron/psy-reminders (requires bearer WEBHOOK_CRON_SECRET). Second run does not duplicate.",
+    "recheck_scheduled(): releases schedule and notifies type downgrade_blocked on a new hard blocker within 3 days of period_end. Code looks correct; not exercised end-to-end this round because it needs a scheduled downgrade with a fresh blocker within 3 days.",
+    "DowngradeCheck.jsx (web): dg-confirm disabled until every soft ack is ticked AND no hard items remain. UX is clean; Check Again re-fetches both downgrade-check and preview."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter95_phases_67.py",
+    "/app/test_reports/iteration_95.json",
+    "/app/test_reports/pytest/iter95.xml"
+  ],
+  "success_rate": {
+    "backend": "100% (14 passed, 1 intentional skip)",
+    "frontend": "Web 100% of exercised flows (billing-change-plan, downgrade-check-page with 6 ack items, dg-confirm disabled→enabled transition, dg-recheck, pricing FAQ). Mobile 100% of exercised flows (owner me-billing visible with full screen + 2 invoice rows; worker me-billing correctly hidden)."
+  },
+  "test_credentials": "trialtest_6052@example.com.au / Kx9#mPq2vLr8! (live Stripe test, professional monthly, cover=45, scheduled reduction to essential already in place). worker.trades@test.safebase.com.au / SafeBase!Test26. WEBHOOK_CRON_SECRET read from /app/backend/.env by the test.",
+  "seed_data_creation": "Throwaway TEST_rh_ owner + TEST_bm_ billing_manager + 12 TEST_rh_ workers were created to drive renewal_heads_up (period_end=now+10d+2h, trades essential, paid_quantity=0 so next_renewal=12 > covered=10). Cleaned up in the class teardown (users and workers collections).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iter95 Phases 6-7 are green. Trialtest_6052 has a live scheduled reduction to essential from Iter94, which is used to drive SCHEDULED_REDUCTION_CONFLICT and ACK_REQUIRED. Annual-terms live API still needs a seeded annual owner with a password to test end-to-end; the math and code path are covered by a unit check. Backend renewal_heads_up cron is wired through /api/cron/psy-reminders (same endpoint runs several background jobs).",
+  "rca of the issue": ""
+}
