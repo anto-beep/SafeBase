@@ -1191,3 +1191,10 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Industry/business switching removed for all non-super users (UI removed; PATCH /auth/me/industry, PUT /auth/me/industries, GET /capabilities/industry-change → 403). Existing multi-industry data left as is.
 - SWMS: router gated by swms_signoff (workers read/sign); create/edit/delete/duplicate/send/status need swms_generator.
 - Tests: /app/test_reports/iteration_96.json — 17/17 backend, web + Expo preview green; policy-groups gate fixed after the report.
+
+## Iter97 (28 Dec 2026) — Supervisor dashboard, credential uploads, ready-to-start, phone profile
+- routes/worker_tools.py: credential submissions (worker photo upload → supervisor/manager approve or send back with reason → verified licence), GET/POST /api/shift/ready (SWMS signed, pre-start today, credentials current), GET /api/crew/overview.
+- Workers see only their own credentials in /api/licences. Pre-starts now record by_id.
+- SupervisorDashboard redesigned (crew, ready today, expired credentials, actions, crew list, incidents this week, approval queue). Worker dashboard gains Ready to Start card and Upload New Credential.
+- Mobile native Me → My details and password (PATCH /api/auth/me/profile, POST /api/auth/change-password).
+- Tests: /app/test_reports/iteration_97.json green; minor draft-button and dialog a11y fixes applied after.

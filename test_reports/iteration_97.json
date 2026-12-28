@@ -1,0 +1,49 @@
+{
+  "summary": "Iter97 — Supervisor dashboard refresh, Credential upload/approval, Shift Start checklist, Phone profile screen verified across web + mobile. Backend: 11 pass / 1 skip (NOT_READY block skipped once worker was already ready after prior test). Web worker dashboard shows ready-check (SWMS/prestart/credentials), ready-done chip after check-in, cred-upload-btn opens dialog with all fields and 'Send for Approval' submit (no Save Draft injected). Web supervisor dashboard shows all required blocks (greeting 'Your crew, Supervisor', summary, 4 KPIs, crew with Ready chips, recent incidents, toolbox/report buttons, cred-review with approve/reject/photo per pending submission). /dashboard/licences also shows cred-review for approvers. Mobile Me tab shows 'My details and password' -> me-profile-screen loads with editable name/mobile/job title, non-editable email, Save Details button, and password section with Current/New/Confirm plus me-pw-save. Wrong current password shows 'Your current password is not right.' error inline. Mobile Dashboard tab embeds the web dashboard and renders the Ready-to-Start panel natively. Regression: worker still forbidden from People/Risk nav and from POST /api/swms (403); SWMS list accessible.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {"component": "Credentials to Approve (Licences page)", "issue": "On /dashboard/licences, the inline cred-review rows are inconsistent: one approver row has a 'Save Draft' button injected next to Send Back/Approve, while an identical sibling row does not. Root cause: DraftGuard auto-injector is targeting the per-row approve form only intermittently. Should be fully suppressed on cred-review rows (same as on cred-upload-dialog).", "selector": "[data-testid='cred-review']", "priority": "LOW"}
+      ],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "cred-upload-dialog", "issues": ["Radix Dialog warning in console: 'Missing `Description` or `aria-describedby={undefined}` for DialogContent' — add DialogDescription for a11y."]}
+      ]
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter97_worker_tools.py",
+    "/app/test_reports/pytest/iter97.xml"
+  ],
+  "action_items": [
+    "Minor: stop DraftGuard from injecting a 'Save Draft' button inside cred-review rows on /dashboard/licences (keep behaviour consistent — currently appears on one row but not the other).",
+    "Minor a11y: add a DialogDescription (or aria-describedby) to cred-upload-dialog to clear the Radix warning."
+  ],
+  "critical_code_review_comments": [
+    "routes/worker_tools.py: register_worker_tools_routes is well-scoped per-account; APPROVERS list is a single source of truth and _days() guards bad dates. Self-approval block correctly raises 403.",
+    "routes/worker_tools.py:checklist() correctly scopes prestart to today using prestarts.$elemMatch with by_id/by, and distinguishes pass vs fail — matches the acceptance criteria.",
+    "mobile/app/(tabs)/me/profile.tsx: Email field uses editable={false} (confirmed); me-pw-rules Text is rendered only when the typed new password fails rules — that is correct (not a missing testid)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter97_worker_tools.py"
+  ],
+  "success_rate": {"backend": "100% (11/11 run, 1 conditional skip)", "frontend": "~95% (all web worker + supervisor + /dashboard/licences flows verified; mobile Me, profile, password-change-wrong-current and Dashboard embed verified)"},
+  "test_credentials": "worker.trades@test.safebase.com.au, supervisor.trades@test.safebase.com.au, owner.trades@test.safebase.com.au — all SafeBase!Test26. Passwords NOT changed in this iteration (destructive change-password test not run; only wrong-current error path tested on mobile).",
+  "seed_data_creation": "Created 1 TEST_ asset on owner.trades account (name TEST_Asset_*, asset_number TST-*) to support the shift-ready prestart test; leaves prestart records for worker.trades today. Created and left several TEST_ credential submissions (self-rejected + an approved licence TEST_<hex> White Card belonging to worker.trades) — they are TEST_-prefixed and scoped to the TEST account.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login rate-limit 5/5min per email. iter97.xml at /app/test_reports/pytest/. The test_ready_post_blocks_when_not_ready test will skip if the worker is already ready for today (after the asset-prestart test). DraftGuard auto-injects Save Draft buttons across many forms — explicit suppression is needed per form.",
+  "rca of the issue": "Save Draft button appearing inconsistently on approver cred-review rows is caused by components/DraftGuard.jsx heuristically injecting a Save Draft button into form-like containers. The main agent should add an opt-out marker (e.g. data-no-draft) on the cred-review row containers, same as was done for cred-upload-dialog."
+}

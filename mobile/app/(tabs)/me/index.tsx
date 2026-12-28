@@ -57,6 +57,9 @@ export default function Me() {
         </View>
 
         <View style={s.section}>
+          <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-profile" onPress={() => router.push("/me/profile")}>
+            <UserCircle size={22} color={colors.onSurface} /><Text style={s.linkText}>My details and password</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
+          </Pressable>
           {caps?.entitlement?.financial && (
             <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-billing" onPress={() => router.push("/me/billing")}>
               <Receipt size={22} color={colors.onSurface} /><Text style={s.linkText}>Billing</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />

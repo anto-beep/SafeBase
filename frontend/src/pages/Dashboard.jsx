@@ -10,6 +10,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { caps } = useCapabilities() || {};
   if (caps?.is_worker) return <WorkerDashboard />;
+  if (caps?.policy_group === "supervisor") return <SupervisorDashboard />;
   const variant = user?.role_variant || "owner";
   const industry = user?.industry || "trades";
   const role_title = (user?.role_title || "").toLowerCase();

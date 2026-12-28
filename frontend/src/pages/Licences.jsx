@@ -1,5 +1,6 @@
 import { Textarea } from "@/components/ui/textarea";
 import DeleteDialog from "@/components/DeleteDialog";
+import { CredentialReview } from "@/components/worker/WorkerTools";
 import { usePolicy, errText } from "@/lib/usePolicy";
 import { notify, fmtDate } from "@/lib/notify";
 import { useEffect, useState } from "react";
@@ -81,6 +82,7 @@ export default function Licences() {
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setRej(null)}>Cancel</Button><Button disabled={!rej?.note?.trim()} onClick={() => verify(rej.l, "rejected")} data-testid="reject-confirm">Reject</Button></div>
         </DialogContent>
       </Dialog>
+      <CredentialReview />
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
 <h1 className="font-display text-4xl font-semibold mt-1">Licence Register</h1>

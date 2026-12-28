@@ -7,6 +7,7 @@ import { titleCase } from "@/lib/titleCase";
 import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import { NavIcon } from "@/components/shell/shellUtils";
+import { CredentialUpload, ReadyCheck } from "@/components/worker/WorkerTools";
 
 const card = "bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 shadow-xs";
 const PRIMARY = {
@@ -90,6 +91,8 @@ export default function WorkerDashboard() {
         <div><p className="text-[15px] font-semibold text-brand-800">SafeBase summary</p><p className="text-[17px] leading-[27px] mt-1">{summary}{summary.endsWith(".") || summary.endsWith("…") ? "" : "."}</p></div>
       </section>
 
+      <ReadyCheck />
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Kpi icon={IdentificationBadge} label="My credentials" value={creds ? mine.length : "—"} note={expired ? `${expired} expired` : soon ? `${soon} expiring soon` : "All current"} tone={expired ? "text-danger" : undefined} to="/dashboard/licences?mine=1" testid="worker-kpi-credentials" shade={0} />
         <Kpi icon={ListChecks} label="My actions" value={actions ? actions.length : "—"} note={overdue ? `${overdue} overdue` : "None overdue"} tone={overdue ? "text-danger" : undefined} to="/dashboard/capa" testid="worker-kpi-actions" shade={1} />
@@ -101,6 +104,7 @@ export default function WorkerDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7"><Panel title="My credentials" to="/dashboard/licences?mine=1" testid="worker-credentials">
+          <div className="mb-3"><CredentialUpload onDone={() => api.get("/licences").then((r) => setCreds(r.data || []))} /></div>
           {creds == null ? <div className="h-24 rounded-md bg-surface-sunken animate-pulse" /> : mine.length === 0 ? <Empty>No credentials on file yet. Ask your supervisor to add yours.</Empty> : (
             <ul className="divide-y divide-border-subtle">{mine.slice(0, 5).map((l) => (
               <li key={l.licence_id} className="py-3 flex items-center gap-3" data-testid={`worker-cred-${l.licence_id}`}>

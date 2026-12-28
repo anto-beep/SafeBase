@@ -289,7 +289,7 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
             "search_items": search_items, "optional": optional, "usage": usage,
             "document_types": [{"doc_type": k, "label": v["label"]} for k, v in ai_doc_registry.get(industry, {}).items()],
             "credential_types": CREDENTIAL_TYPES[industry], "pipelines": PIPELINES[industry],
-            "can_write": state["state"] != "view_only", "is_worker": worker, "industry_locked": True,
+            "can_write": state["state"] != "view_only", "is_worker": worker, "industry_locked": True, "policy_group": group_of(current_user),
         }
 
     async def _badges(acct, current_user) -> dict:

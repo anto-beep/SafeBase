@@ -144,7 +144,7 @@ def register_asset_routes(api_router, *, db, get_current_user_dep):
             except (safe_upload.MalwareFound, ValueError):
                 raise HTTPException(400, f"The photo for '{k}' is not a real image. Retake it and try again.")
             photos[k] = v
-        await db.assets.update_one({"asset_id": aid}, {"$push": {"prestarts": {"at": now, "by": current_user.name, "items": items, "photos": photos, "result": "fail" if failed else "pass"}}})
+        await db.assets.update_one({"asset_id": aid}, {"$push": {"prestarts": {"at": now, "by": current_user.name, "by_id": current_user.user_id, "items": items, "photos": photos, "result": "fail" if failed else "pass"}}})
         if failed:
             return await report_defect(aid, {"description": f"Pre-start failed: {', '.join(failed)}. {body.get('notes') or ''}".strip(), "severity": "major", "photos": list(photos.values())}, current_user)
         return await get(aid, current_user)

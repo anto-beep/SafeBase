@@ -64,6 +64,8 @@ class User(BaseModel):
     company_name: Optional[str] = None
     picture: Optional[str] = None
     auth_provider: str = "email"
+    phone: Optional[str] = None
+    job_title: Optional[str] = None
     created_at: datetime
     industry: Optional[str] = "trades"
     role_title: Optional[str] = "owner"
@@ -438,10 +440,16 @@ async def list_licences(current_user: User = Depends(get_current_user)):
     acct = account_id_for(current_user)
     scope = {"$or": [{"account_id": acct}, {"account_id": {"$exists": False}, "user_id": {"$in": [acct, current_user.user_id]}}]}
     licences = await db.licences.find({"$and": [scope, {"deleted_at": {"$exists": False}}]}, {"_id": 0}).to_list(1000)
-    ids = site_scope(current_user)
-    if ids is not None:
-        allowed = {w["worker_id"] for w in await db.workers.find({"site_ids": {"$in": ids}}, {"_id": 0, "worker_id": 1}).to_list(5000)}
-        licences = [x for x in licences if x.get("worker_id") in allowed]
+    from policy import group_of
+    if group_of(current_user) == "worker":
+        # Workers see their own credentials only.
+        mine = {w["worker_id"] for w in await db.workers.find({"$or": [{"linked_user_id": current_user.user_id}, {"account_id": acct, "email": current_user.email}]}, {"_id": 0, "worker_id": 1}).to_list(20)}
+        licences = [x for x in licences if x.get("worker_id") in mine or x.get("holder_user_id") == current_user.user_id]
+    else:
+        ids = site_scope(current_user)
+        if ids is not None:
+            allowed = {w["worker_id"] for w in await db.workers.find({"site_ids": {"$in": ids}}, {"_id": 0, "worker_id": 1}).to_list(5000)}
+            licences = [x for x in licences if x.get("worker_id") in allowed]
     licences = [mask_personal(x, current_user) for x in licences]
     now = datetime.now(timezone.utc)
     for lic in licences:
@@ -2991,6 +2999,8 @@ from routes.trial_routes import register_trial_routes  # noqa: E402
 register_trial_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.people_lifecycle import register_people_lifecycle_routes  # noqa: E402
 register_people_lifecycle_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.worker_tools import register_worker_tools_routes  # noqa: E402
+register_worker_tools_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402
 register_coverage_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.stripe_billing import register_stripe_billing_routes  # noqa: E402
