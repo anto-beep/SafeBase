@@ -110,6 +110,19 @@ export const Cards = ({ items, cols = 3, dark }) => (
   </ul>
 );
 
+const TIMED = /^(\d{1,2}\.\d{2}\s?[ap]m)\s*·\s*(.+)$/i;
+
+function StepTitle({ t }) {
+  const m = t.match(TIMED);
+  const label = m ? m[2] : t.replace(/^\d+\.\s+/, "");
+  return (
+    <h3 className="font-display font-bold text-[19px] flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      {m && <span className="inline-flex items-center rounded-full bg-brand-50 border border-brand-200 px-3 py-0.5 font-mono text-[13.5px] font-semibold text-brand-800 lowercase" data-testid="step-time">{m[1]}</span>}
+      <span>{titleCase(label)}</span>
+    </h3>
+  );
+}
+
 export const Steps = ({ items }) => (
   <ol className="relative space-y-5">
     <span className="absolute left-[23px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-brand via-[#38bdf8] to-brand-100" aria-hidden="true" />
@@ -117,7 +130,7 @@ export const Steps = ({ items }) => (
       <li key={t} className="relative pl-16">
         <span className="absolute left-0 top-1 w-12 h-12 rounded-full bg-gradient-to-br from-brand-600 to-brand-900 text-white font-mono font-bold text-[16px] inline-flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(67,56,202,0.8)] ring-4 ring-surface" aria-hidden="true">{i + 1}</span>
         <div className="sbx-card rounded-2xl border border-border-subtle bg-surface text-ink p-5 md:p-6 shadow-xs">
-          <h3 className="font-display font-bold text-[19px]">{titleCase(t.replace(/^\d+\.\s*/, ""))}</h3>
+          <StepTitle t={t} />
           <p className="mt-1.5 text-[15.5px] leading-[25px] text-ink-secondary max-w-[70ch]">{d}</p>
         </div>
       </li>
