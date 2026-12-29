@@ -94,7 +94,7 @@ def register_billing_routes(api_router: APIRouter, *, db, User, get_current_user
             "<div style=\"font-family:system-ui,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;\">"
             "<div style=\"background:#0A0A0A;color:#FFCC00;padding:16px;font-weight:900;letter-spacing:-.02em;font-size:20px;\">SafeBase</div>"
             f"<h1 style=\"font-size:22px;margin:20px 0 12px;\">G'day {user.get('name','there').split(' ')[0]}: your trial ends in {days_left} day{'s' if days_left != 1 else ''}.</h1>"
-            "<p style=\"color:#444;line-height:1.6;font-size:14px;\">You've been getting full access to every SafeBase module, SWMS, incidents, risk register, toolbox talks, TradeInduct, TradeCheck, Academy, automations and the worker PWA. To keep going past your trial, pick a plan now and lock in your data.</p>"
+            "<p style=\"color:#444;line-height:1.6;font-size:14px;\">You've been getting full access to every SafeBase module, SWMS, incidents, risk register, toolbox talks, TradeInduct, TradeCheck, automations and the worker PWA. To keep going past your trial, pick a plan now and lock in your data.</p>"
             "<a href=\"https://safebase.com.au/dashboard/settings?tab=billing\" style=\"display:inline-block;background:#0A0A0A;color:#FFCC00;padding:12px 24px;text-decoration:none;font-weight:900;letter-spacing:.04em;margin-top:12px;\">CHOOSE A PLAN →</a>"
             "<p style=\"color:#888;font-size:12px;margin-top:24px;\">If you do nothing, your account will move to read-only on the trial end date so nothing is lost, you can still view all your records and reactivate by upgrading.</p>"
             "</div>"

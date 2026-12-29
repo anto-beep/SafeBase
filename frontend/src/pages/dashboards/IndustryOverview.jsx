@@ -188,7 +188,7 @@ export default function IndustryOverview() {
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {d.panels.map((p, i) => (
             <Link key={p.label} to={p.path} className={`group sb-tile sb-tile-${(i + 2) % 6} rounded-lg p-5 hover:shadow-md transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5`} data-testid={`overview-panel-${i}`}>
-              <p className="text-[15px] font-semibold text-ink-secondary">{p.label}</p>
+              <p className="text-[15px] font-semibold text-ink-secondary">{titleCase(p.label)}</p>
               <p className="mt-3 font-mono text-[30px] font-semibold leading-none">{p.value || EM}</p>
               <span className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-brand-700">Open <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" aria-hidden="true" /></span>
             </Link>

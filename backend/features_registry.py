@@ -48,7 +48,7 @@ FEATURE_REGISTRY: dict[str, dict] = {
     "workers":                  {"industries": "ALL", "min_role": "supervisor", "label": "Workers / Team",           "category": "people",   "nav_path": "/dashboard/workers"},
     "credential_tracking":      {"industries": "ALL", "min_role": "supervisor", "label": "Credential tracking",      "category": "people",   "nav_path": "/dashboard/licences"},
     "credential_self":          {"industries": "ALL", "min_role": "worker",     "label": "My credentials",           "category": "people"},
-    "training":                 {"industries": "ALL", "min_role": "worker",     "label": "Training (Academy)",       "category": "people",   "nav_path": "/dashboard/academy"},
+    "training":                 {"industries": "ALL", "min_role": "worker",     "label": "Training",                 "category": "people",   "nav_path": "/dashboard/competency-matrix"},
     "ppe_register":             {"industries": "ALL", "min_role": "supervisor", "label": "PPE register",             "category": "people"},
     "first_aid_register":       {"industries": "ALL", "min_role": "supervisor", "label": "First aid register",       "category": "people"},
     "return_to_work":           {"industries": "ALL", "min_role": "manager",    "label": "Return-to-work plan",       "category": "people"},

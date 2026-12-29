@@ -141,7 +141,7 @@ export default function MobileWorker() {
 
         <Section title="My training">
           {data.my_courses.length === 0 ? (
-            <Link to="/dashboard/academy" className="block text-sm text-warning border border-warning/50 p-3 text-center">Browse academy →</Link>
+            <p className="text-sm text-muted-foreground p-3 text-center">No Training Assigned</p>
           ) : (
             <div className="space-y-2">
               {data.my_courses.map((c) => (

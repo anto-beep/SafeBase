@@ -6,7 +6,6 @@
  *   2. Problem (3 pain cards)
  *   3. Features (organised by category)
  *   4. Documents generated (AI doc list)
- *   5. SafeBase Academy
  *   6. Add-ons available
  *   7. Dashboard preview
  *   8. Compliance obligations
@@ -40,11 +39,10 @@ export const INDUSTRY_PAGE_CONFIG = {
       "Core WHS": ["AI SWMS generator (Claude 4.5)", "19 HRCW categories with auto-tick", "Reg 299 alignment", "Risk register (5×5)", "Toolbox talks", "WHS Management Plan ≥$250k jobs"],
       "Trades-specific": ["Plant register", "Hazardous substances + SDS", "Asbestos register", "First aid + PPE", "Inspections per state"],
       "Documents": ["SWMS / SWP / RA", "WHS Mgmt Plan", "Toolbox talk records", "Inspection records", "Incident investigations", "Audit pack PDF"],
-      "Add-ons": ["SafeInduct (QR site inductions)", "SafeCheck (subbie verification)", "Academy (worker training)"],
+      "Add-ons": ["SafeInduct (QR site inductions)", "SafeCheck (subbie verification)"],
     },
     documents: ["SWMS", "Safe Work Procedure", "Risk Assessment", "WHS Management Plan", "Toolbox Talk record", "Plant pre-start", "Asbestos register"],
-    academy_modules: ["Working at Heights", "Confined Space Entry", "Electrical Safety", "SWMS Preparation", "WHS for Supervisors"],
-    addons_highlight: ["safeinduct_trades", "safecheck_trades", "academy_trades", "whs_consulting_retainer"],
+    addons_highlight: ["safeinduct_trades", "safecheck_trades", "whs_consulting_retainer"],
     obligations: [
       { regulator: "SafeWork NSW / WorkSafe Vic / WHSQ / WorkSafe WA / SA / TAS / NT / ACT", basis: "Model WHS Act + Reg 299 (HRCW SWMS)" },
       { regulator: "ASIC / ATO", basis: "ABN active + workers comp" },
@@ -77,11 +75,10 @@ export const INDUSTRY_PAGE_CONFIG = {
       "WHS + Food Safety": ["HACCP plan AI generator", "Allergen register", "Temperature monitoring", "Cleaning schedule", "Council inspection pack", "Food safety incident response"],
       "Hospitality-specific": ["RSA tracking per staff", "FSS appointment + cert renewal", "Pest control records", "Supplier accreditation", "Customer illness complaint workflow"],
       "Documents": ["Food Safety Program (Std 3.2.1)", "HACCP Plan", "Allergen Mgmt Plan", "Cleaning & Sanitation", "Council Inspection Pack", "Staff induction"],
-      "Add-ons": ["SafeInduct, Hospitality", "SafeCheck, Hospitality", "Academy, Hospitality", "Temperature Sensor IoT", "Council Inspection Pack"],
+      "Add-ons": ["SafeInduct, Hospitality", "SafeCheck, Hospitality", "Temperature Sensor IoT", "Council Inspection Pack"],
     },
     documents: ["Food Safety Program", "HACCP Plan", "Allergen Management Plan", "Temperature Monitoring Procedure", "Cleaning & Sanitation", "Food Safety Incident Response", "RSA Liquor Policy", "Staff Induction", "Council Inspection Audit Pack"],
-    academy_modules: ["Food Handler Certification", "Food Safety Supervisor Foundation", "Responsible Service of Alcohol", "WHS for Venue Managers"],
-    addons_highlight: ["safeinduct_hospitality", "safecheck_hospitality", "academy_hospitality", "temperature_sensors", "council_inspection_pack"],
+    addons_highlight: ["safeinduct_hospitality", "safecheck_hospitality", "temperature_sensors", "council_inspection_pack"],
     obligations: [
       { regulator: "FSANZ Food Standards Code 3.2.1 / 3.2.2A", basis: "Class 1 food businesses" },
       { regulator: "NSW Food Authority / Vic DHHS / QLD Health / WA Health / SA Health", basis: "State-specific food safety" },
@@ -115,11 +112,10 @@ export const INDUSTRY_PAGE_CONFIG = {
       "WHS + CoR": ["CoR Management Plan AI generator", "Fatigue management policy", "Load restraint plans", "Pre-trip inspections", "Drug & alcohol policy", "Vehicle maintenance procedure"],
       "Transport-specific": ["Driver licence + medical tracking", "Fitness for duty per trip", "EWD integration", "NHVAS framework", "Mass / dimension management"],
       "Documents": ["CoR Plan", "Fatigue Policy", "Pre-trip inspection", "Load restraint plan", "Vehicle maintenance", "Transport SMS"],
-      "Add-ons": ["SafeInduct, Transport", "SafeCheck, Transport", "Academy, Transport", "EWD Integration", "NHVAS Pack", "CoR Audit Pack"],
+      "Add-ons": ["SafeInduct, Transport", "SafeCheck, Transport", "EWD Integration", "NHVAS Pack", "CoR Audit Pack"],
     },
     documents: ["CoR Management Plan", "Fatigue Management Policy", "Driver Fitness for Duty", "Vehicle Pre-Trip Inspection", "Load Restraint Plan", "Drug & Alcohol Policy", "Vehicle Maintenance Procedure", "Transport SMS"],
-    academy_modules: ["Chain of Responsibility, Full", "Fatigue Management for Drivers", "Load Restraint", "CoR for Schedulers"],
-    addons_highlight: ["safeinduct_transport", "safecheck_transport", "academy_transport", "ewd_integration", "cor_audit_pack"],
+    addons_highlight: ["safeinduct_transport", "safecheck_transport", "ewd_integration", "cor_audit_pack"],
     obligations: [
       { regulator: "NHVR, National Heavy Vehicle Regulator", basis: "HVNL primary duty + CoR" },
       { regulator: "NHVAS", basis: "Fatigue / Maintenance / Mass Management accreditation" },
@@ -153,11 +149,10 @@ export const INDUSTRY_PAGE_CONFIG = {
       "WHS + Care Quality": ["Manual handling RA generator", "Infection control policy", "Violence & aggression SWPs", "ACQSC evidence packs", "NDIS Practice Standards module", "Clinical event log"],
       "Healthcare-specific": ["AHPRA daily monitoring", "NDIS Worker Screening tracking", "Aged care screening tracking", "Vaccination tracking", "Psychosocial RA"],
       "Documents": ["Manual Handling RA", "SWP Hoist Transfer", "SWP Aggressive Behaviour", "Infection Control Policy", "ACQSC Evidence Pack", "NDIS Compliance Pack", "Worker Screening Record"],
-      "Add-ons": ["SafeInduct, Healthcare", "SafeCheck, Healthcare", "Academy, Healthcare", "ACQSC Pack", "AHPRA Monitoring", "NDIS Pack"],
+      "Add-ons": ["SafeInduct, Healthcare", "SafeCheck, Healthcare", "ACQSC Pack", "AHPRA Monitoring", "NDIS Pack"],
     },
     documents: ["Manual Handling Risk Assessment", "SWP Hoist Transfer", "SWP Aggressive Behaviour", "Infection Control Policy", "ACQSC Quality Standard Evidence Pack", "NDIS Compliance Evidence Pack", "Worker Screening Compliance Record", "Psychosocial Risk Assessment"],
-    academy_modules: ["Manual Handling for Healthcare", "Violence and Aggression Management", "Infection Control", "Aged Care Quality Standards", "NDIS Practice Standards"],
-    addons_highlight: ["safeinduct_healthcare", "safecheck_healthcare", "academy_healthcare", "acqsc_audit_pack", "ahpra_monitoring", "ndis_support"],
+    addons_highlight: ["safeinduct_healthcare", "safecheck_healthcare", "acqsc_audit_pack", "ahpra_monitoring", "ndis_support"],
     obligations: [
       { regulator: "ACQSC, Aged Care Quality and Safety Commission", basis: "Aged Care Act 2024 + 8 Strengthened Standards" },
       { regulator: "NDIS Quality and Safeguards Commission", basis: "NDIS Practice Standards + Worker Screening" },
@@ -191,11 +186,10 @@ export const INDUSTRY_PAGE_CONFIG = {
       "WHS + Retail": ["Lone worker check-in", "Quick-induct (3-min casual)", "Bulk QR induction", "Customer incident logging", "Spill response procedure", "Cash handling safety"],
       "Retail-specific": ["Roster compliance check", "Working alone RA", "Customer aggression response", "Manual handling for retail", "Emergency plan"],
       "Documents": ["Working Alone RA", "Spill Response", "Customer Aggression Procedure", "Manual Handling (Retail)", "Emergency Plan", "Lone Worker Procedure", "Quick Induct"],
-      "Add-ons": ["SafeInduct, Retail", "SafeCheck, Retail", "Academy, Retail", "Franchise Network"],
+      "Add-ons": ["SafeInduct, Retail", "SafeCheck, Retail", "Franchise Network"],
     },
     documents: ["Working Alone Risk Assessment", "Spill Response Procedure", "Customer Aggression Response", "Manual Handling (Retail)", "Emergency Plan (Retail)", "Staff Induction (Full)", "Quick Induct (Casual)", "Lone Worker Procedure"],
-    academy_modules: ["WHS for Retail Team Leaders", "Manual Handling in Retail", "Working Alone Safety"],
-    addons_highlight: ["safeinduct_retail", "safecheck_retail", "academy_retail", "franchise_network"],
+    addons_highlight: ["safeinduct_retail", "safecheck_retail", "franchise_network"],
     obligations: [
       { regulator: "SafeWork (state)", basis: "WHS Act + lone-worker code" },
       { regulator: "Fair Work Ombudsman", basis: "Casual employment + induction obligations" },

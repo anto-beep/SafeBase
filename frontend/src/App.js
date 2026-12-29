@@ -103,7 +103,6 @@ import AnnualReview from "@/pages/workflows/AnnualReview";
 import Subcontractor from "@/pages/workflows/Subcontractor";
 import Tradeinduct from "@/pages/Tradeinduct";import InductionPublic from "@/pages/InductionPublic";
 import AddOnsMarketplace from "@/pages/AddOnsMarketplace";
-import AcademyApp from "@/pages/Academy";
 import AIDocsPage from "@/pages/AIDocsPage";
 import IndustryResourcesPage from "@/pages/IndustryResourcesPage";
 import HospitalityFoodSafety from "@/pages/hospitality/FoodSafetyPage";
@@ -113,7 +112,6 @@ import RetailInductionsLoneWorker from "@/pages/retail/InductionsLoneWorkerPage"
 import ComplianceInboxPage from "@/pages/ComplianceInboxPage";
 import TradecheckMarketplace from "@/pages/TradecheckMarketplace";
 import TradecheckMy from "@/pages/TradecheckMy";
-import AcademyLMS from "@/pages/AcademyLMS";
 import PartnerPortal from "@/pages/PartnerPortal";
 import PartnerBranding from "@/pages/PartnerBranding";
 import MobileWorker from "@/pages/MobileWorker";
@@ -175,7 +173,6 @@ import NdisCompliancePage from "@/pages/seo/NdisCompliancePage";
 import CorCompliancePage from "@/pages/seo/CorCompliancePage";
 import HaccpCompliancePage from "@/pages/seo/HaccpCompliancePage";
 import Consulting from "@/pages/Consulting";
-import Academy from "@/pages/products/Academy";
 import TradeInduct from "@/pages/products/TradeInduct";
 import TradeCheck from "@/pages/products/TradeCheck";
 
@@ -217,7 +214,7 @@ function AppRouter() {
       <Route path="/services/intelligence" element={<ServiceIntelligence />} />
       <Route path="/products/tradeinduct" element={<TradeInduct />} />
       <Route path="/products/tradecheck" element={<TradeCheck />} />
-      <Route path="/products/academy" element={<Academy />} />
+      <Route path="/products/academy" element={<Navigate to="/" replace />} />
       <Route path="/consulting" element={<Consulting />} />
       <Route path="/pricing" element={<SitePricing />} />
       <Route path="/platform" element={<Platform />} />
@@ -313,7 +310,7 @@ function AppRouter() {
         <Route path="workflows/subcontractor" element={<Subcontractor />} />
         <Route path="tradeinduct" element={<Tradeinduct />} />
         <Route path="tradecheck" element={<TradecheckMy />} />
-        <Route path="academy" element={<AcademyLMS />} />
+        <Route path="academy" element={<Navigate to="/dashboard" replace />} />
         <Route path="partner" element={<PartnerPortal />} />
         <Route path="partner/branding" element={<PartnerBranding />} />
         <Route path="library/processes" element={<LibraryPage kind="process" />} />
@@ -354,7 +351,7 @@ function AppRouter() {
         <Route path="webhooks" element={<Webhooks />} />
         <Route path="automations" element={<Automations />} />
         <Route path="addons" element={<AddOnsMarketplace />} />
-        <Route path="academy-app" element={<AcademyApp />} />
+        <Route path="academy-app" element={<Navigate to="/dashboard" replace />} />
         <Route path="ai-docs" element={<AIDocsPage />} />
         <Route path="food-safety" element={<HospitalityFoodSafety />} />
         <Route path="cor" element={<TransportFleetCoR />} />
@@ -386,7 +383,7 @@ function AppRouter() {
       <Route path="/products/safecheck" element={<Navigate to="/addon/safecheck" replace />} />
       <Route path="/addon/safeinduct" element={<Navigate to="/products/tradeinduct" replace />} />
       <Route path="/addon/safecheck" element={<Navigate to="/products/tradecheck" replace />} />
-      <Route path="/addon/academy" element={<Navigate to="/products/academy" replace />} />
+      <Route path="/addon/academy" element={<Navigate to="/" replace />} />
       <Route path="/safetradie" element={<Navigate to="/" replace />} />
       <Route path="/features" element={<Navigate to="/industries" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />

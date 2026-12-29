@@ -185,7 +185,7 @@ export default function MobileWorker() {
 
         <Section title="My training">
           {data.my_courses.length === 0 ? (
-            <Pressable onPress={() => router.push({ pathname: "/work/web", params: { path: "/dashboard/academy", title: "Academy" } })} style={s.academy} testID="browse-academy-link"><Text style={s.academyText}>Browse academy →</Text></Pressable>
+            <Text style={s.academyText} testID="no-training-text">No Training Assigned</Text>
           ) : data.my_courses.map((c: any) => (
             <Row key={c.enrolment_id} icon={<GraduationCap weight="duotone" size={16} color={colors.onSurface} />} title={c.course_title} sub={`${c.progress_pct}% · ${c.status}`} />
           ))}
@@ -229,8 +229,7 @@ const useStyles = makeStyles((c) => ({
   rowTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: c.onSurface, flex: 1 },
   rowSub: { fontFamily: fonts.sans, fontSize: 14, color: c.onSurfaceSecondary, marginTop: 4 },
   strong: { fontFamily: fonts.sansBold, color: c.onSurface },
-  academy: { borderWidth: 1, borderColor: "rgba(138,58,6,0.5)", padding: 12, alignItems: "center" },
-  academyText: { fontFamily: fonts.sansSemi, fontSize: 14, color: c.warning },
+  academyText: { fontFamily: fonts.sansSemi, fontSize: 14, color: c.brand, textAlign: "center", padding: 12 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: { width: "48.5%", minHeight: 104, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 14, gap: 4, backgroundColor: c.surface },
   tileAll: { backgroundColor: c.brandSecondary, borderColor: c.brand200 },

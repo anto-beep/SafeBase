@@ -68,7 +68,6 @@ export default function RiskDetail() {
   const genSwmsHref = `/dashboard/documents?prefill_process=${encodeURIComponent(risk.process_name || "")}&prefill_activity=${encodeURIComponent(risk.activity_name || "")}&prefill_title=${encodeURIComponent(risk.title || "")}`;
   const toolboxHref = `/dashboard/toolbox-talks?prefill_topic=${encodeURIComponent(risk.title || "")}`;
   const inspectionHref = `/dashboard/inspections?prefill_activity=${encodeURIComponent(risk.activity_name || "")}`;
-  const academyHref = `/dashboard/academy?search=${encodeURIComponent(risk.primary_hazard || "")}`;
 
   return (
     <div className="space-y-6" data-testid="risk-detail-page">
@@ -123,7 +122,6 @@ export default function RiskDetail() {
         <Link to={genSwmsHref} className="border border-border p-3 hover:border-border-strong text-sm">Generate SWMS from this risk →</Link>
         <Link to={toolboxHref} className="border border-border p-3 hover:border-border-strong text-sm">Schedule toolbox talk →</Link>
         <Link to={inspectionHref} className="border border-border p-3 hover:border-border-strong text-sm">Create inspection →</Link>
-        <Link to={academyHref} className="border border-border p-3 hover:border-border-strong text-sm">Assign training →</Link>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-4">

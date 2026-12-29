@@ -118,7 +118,7 @@ export const BLOG_POSTS = [
     author: "Dr Sarah Kim",
     date: "2026-01-14",
     read_mins: 6,
-    body: "Mental Health First Aid (MHFA) certifies workers to recognise and respond to psychological distress. 12-month rollout: 1) Q1, certify 2 senior leaders, 2) Q2, 1 MHFA per crew of 10, 3) Q3, toolbox talks on asking 'are you ok?', 4) Q4, measure psychosocial survey score. Cost ~A$2,400 for 6 MHFA certs + materials. SafeBase Academy includes a Mental Health & Psychosocial course as a prerequisite.",
+    body: "Mental Health First Aid (MHFA) certifies workers to recognise and respond to psychological distress. 12-month rollout: 1) Q1, certify 2 senior leaders, 2) Q2, 1 MHFA per crew of 10, 3) Q3, toolbox talks on asking 'are you ok?', 4) Q4, measure psychosocial survey score. Cost ~A$2,400 for 6 MHFA certs + materials.",
   },
   {
     slug: "incident-investigation-5-whys",

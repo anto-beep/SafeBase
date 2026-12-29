@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Marquee from "react-fast-marquee";
 import {
   FileText, Warning, IdentificationBadge, ChartLineUp, ArrowRight, CheckCircle,
-  HardHat, Sparkle, Quotes, Siren, Student, Buildings, UserCircleGear, Graph
+  HardHat, Sparkle, Quotes, Siren, Buildings, UserCircleGear, Graph
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -12,7 +12,6 @@ const ECOSYSTEM = [
   { icon: FileText, title: "SafeBase core", body: "WHS & Incident Management, SWMS, licences, compliance dashboard.", to: "/services/swms" },
   { icon: HardHat, title: "TradeInduct", body: "QR site inductions. Subbies scan, complete, done in 3 minutes.", to: "/products/tradeinduct" },
   { icon: IdentificationBadge, title: "TradeCheck", body: "Portable contractor credentials. One QR = full compliance record.", to: "/products/tradecheck" },
-  { icon: Student, title: "SafeBase Academy", body: "AI safety microlearning. Turn your SWMS into training in 60s.", to: "/products/academy" },
   { icon: Buildings, title: "SafeBase for Franchises", body: "Network compliance dashboard + franchisee instances.", to: "/franchises" },
   { icon: UserCircleGear, title: "WHS consulting", body: "Human experts working directly inside your SafeBase data.", to: "/consulting" },
 ];
@@ -208,7 +207,7 @@ export default function Landing() {
             {[
               { n: "Solo Tradie", p: "799", u: "1 user", features: ["Unlimited SWMS", "Incident register", "10 worker profiles", "Licence tracking"] },
               { n: "Small Team", p: "1,599", u: "up to 5 users", features: ["Everything in Solo Tradie", "Contractor compliance", "AI pattern detection", "SafeInduct included"] },
-              { n: "Growing Business", p: "2,499", u: "up to 20 users", highlight: true, features: ["Everything in Small Team", "Multi-site", "SafeCheck included", "SafeBase Academy included"] },
+              { n: "Growing Business", p: "2,499", u: "up to 20 users", highlight: true, features: ["Everything in Small Team", "Multi-site", "SafeCheck included"] },
               { n: "Enterprise", p: "1,199", u: "up to 50 users", accent: true, features: ["All add-ons included", "Dedicated Account Manager", "API · SSO · Webhooks", "Quarterly Business Reviews"] },
             ].map((t) => (
               <div

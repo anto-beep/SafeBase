@@ -34,7 +34,7 @@ Pricing (always quote "+ GST"):
 - Retail: From A$999/month + GST
 - Enterprise (custom): A$39,990/year + GST
 
-Add-ons (all + GST per month): SafeInduct A$299, SafeCheck A$349, SafeBase Academy A$799 (30 workers).
+Add-ons (all + GST per month): SafeInduct A$299, SafeCheck A$349.
 
 Universal API access is included on every plan.
 14-day free trial, no credit card required, cancel anytime.

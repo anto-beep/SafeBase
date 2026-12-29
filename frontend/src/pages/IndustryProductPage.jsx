@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import MarketingLayout from "@/components/marketing/Layout";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Check, FileText, GraduationCap, Plug, ChartBar, ShieldCheck, Quotes, BookOpen, Sparkle } from "@phosphor-icons/react";
+import { ArrowRight, Check, FileText, Plug, ChartBar, ShieldCheck, Quotes, BookOpen, Sparkle } from "@phosphor-icons/react";
 import { INDUSTRY_PAGE_CONFIG } from "@/data/industry-pages.config";
 import { INDUSTRY_RESOURCES } from "@/data/resources.config";
 import IndustryDashboardPreview from "@/components/industry/IndustryDashboardPreview";
@@ -122,22 +122,6 @@ export default function IndustryProductPage({ industry }) {
         </div>
       </section>
 
-      {/* 5. ACADEMY */}
-      <section className="py-16 px-6 lg:px-12 bg-muted" data-testid={`industry-academy-${industry}`}>
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center gap-2"><GraduationCap weight="bold" className="text-warning" size={22} /><h2 className="font-display text-4xl font-semibold">SafeBase Academy.</h2></div>
-          <p className="text-muted-foreground mt-3 max-w-2xl">Industry-specific microlearning + full courses with assessment + certificate. Completions sync to your compliance score and audit pack automatically.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
-            {cfg.academy_modules.map((m, i) => (
-              <div key={i} className="bg-background border border-border p-4">
-                <Sparkle size={14} className="text-warning" />
-                <div className="text-sm font-bold mt-2">{m}</div>
-                <div className="text-[10px] text-muted-foreground mt-2">Full course · cert on completion</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* 6. ADD-ONS */}
       <section className="py-16 px-6 lg:px-12" data-testid={`industry-addons-${industry}`}>

@@ -20,7 +20,7 @@ const PERSONAS = [
 
 const FEATURES = [
   { title: "Up to 50 named users", sub: "Additional users quoted on request. Enterprise+ quotes available beyond 60 users." },
-  { title: "All add-ons included", sub: "SafeInduct (A$299/mo + GST), SafeCheck (A$349/mo + GST), SafeBase Academy 30 workers (A$799/mo + GST), A$17,364/year + GST in included value." },
+  { title: "All add-ons included", sub: "SafeInduct (A$299/mo + GST), SafeCheck (A$349/mo + GST), A$7,776/year + GST in included value." },
   { title: "Dedicated account manager", sub: "A named SafeBase specialist who knows your business, by phone and email." },
   { title: "Quarterly business reviews", sub: "60-minute structured reviews covering score, incidents, credential forecast, and legislation." },
   { title: "Priority phone support · 4h SLA", sub: "Business-hours phone with a 4-hour response SLA." },

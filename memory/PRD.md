@@ -1254,3 +1254,9 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Persistent sessions web/mobile (30-day cookie; no logout on transient errors).
 - Acceptance fixes: INC-1 multi-scheme classification (POST /api/incidents/{id}/classify, panel in incident workspace + classic), INC-2 business-day clocks (business_days.py, AU holidays), INC-3 SIRS/NDIS amendments, INC-4 violent-incident rule pack (/api/rule-packs, default off). Iter107: 18/18 pass.
 - Backlog: verify managed email delivery to real domains; brief phases otherwise complete except excluded connectors/SSO/SCIM.
+
+## Dec 2026 — Iter108
+- SafeBase Academy removed on web + mobile: product page/app routes redirect, removed from nav, landing, ecosystem, industry pages, pricing copy, blog, risk "Assign training", mobile worker link, capabilities registry, concierge/billing copy.
+- Overview "At a Glance" panel labels Title Cased across industries.
+- Created /app/memory/SAFEBASE_CAPABILITIES.md: implementation-verified capability summary for website/marketing (status-tagged).
+- Flag: frontend pricing.config.js (4-tier marketing ladder) disagrees with enforced 3-plan catalogue.py.

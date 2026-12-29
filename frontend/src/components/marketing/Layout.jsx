@@ -74,7 +74,7 @@ export function MarketingNav() {
 
 const FOOTER = [
   ["Industries", INDUSTRY_NAV.map((i) => [i.name, `/industries/${i.slug}`])],
-  ["Platform", [["Documents and SWMS", "/platform#documents"], ["Credentials and expiry", "/platform#credentials"], ["Incidents and regulators", "/platform#incidents"], ["Risk register", "/platform#risk"], ["Analytics", "/platform#analytics"], ["Academy", "/products/academy"], ["API and webhooks", "/integrations"]]],
+  ["Platform", [["Documents and SWMS", "/platform#documents"], ["Credentials and expiry", "/platform#credentials"], ["Incidents and regulators", "/platform#incidents"], ["Risk register", "/platform#risk"], ["Analytics", "/platform#analytics"], ["API and webhooks", "/integrations"]]],
   ["Resources", [["Pricing", "/pricing"], ["Build a quote", "/pricing#quote"], ["WHS guides by state", "/resources"], ["What changed in the law", "/regulatory-digest"], ["Help centre", "/resources"], ["System status", "/security"]]],
   ["Company", [["About", "/about"], ["Partners and consultants", "/partners"], ["Security and data", "/security"], ["Accessibility", "/accessibility"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"]]],
 ];

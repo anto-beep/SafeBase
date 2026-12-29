@@ -18,7 +18,6 @@ export const PLATFORM_NAV = [
   { group: "Governance", items: [
     { label: "Analytics", to: "/platform#analytics" },
     { label: "Regulator pipelines", to: "/platform#regulators" },
-    { label: "Academy", to: "/products/academy" },
     { label: "API and webhooks", to: "/integrations" },
   ] },
 ];
@@ -59,7 +58,7 @@ export const HOME = {
     { title: "The API is on every plan.", text: "Including the cheapest one. Growing should not cost you your integrations." },
   ],
   limitTitle: "What SafeBase does not do",
-  limit: "It does not give you legal advice, and it does not replace your regulator or your own adviser. Our Academy modules build awareness and are not nationally recognised training. We do not hold an approved electronic work diary, so in transport we work alongside the diary you already run rather than replacing it. If any of that is a problem for you, better to know now than in month three.",
+  limit: "It does not give you legal advice, and it does not replace your regulator or your own adviser. We do not hold an approved electronic work diary, so in transport we work alongside the diary you already run rather than replacing it. If any of that is a problem for you, better to know now than in month three.",
   pricingTitle: "Priced the way your industry already budgets",
   pricingLede: "Per site, per venue, per store, per driver, per bed, per participant. A base that includes a quantity, then a published rate above it, so you can work out your own bill before you talk to anyone.",
   closeTitle: "Try it on a real job",

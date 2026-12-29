@@ -144,7 +144,6 @@ MODULES = [
     M("first_aid", "First aid and PPE", "/dashboard/first-aid-ppe", "FirstAidKit", "hidden", "first_aid_register", desc="First aid kits, officers and PPE issue."),
     M("swms_revisions", "SWMS revisions", "/dashboard/swms-revisions", "FileText", "hidden", "swms_generator", desc="SWMS waiting on review.", industries=["trades"]),
     M("compliance_inbox", "Compliance inbox", "/dashboard/compliance-inbox", "Bell", "hidden", "compliance_dashboard", desc="Regulatory changes that affect you."),
-    M("academy", "Academy", "/dashboard/academy-app", "GraduationCap", "hidden", "safebase_academy", desc="Awareness training modules (not nationally accredited units)."),
     M("tradecheck", "Contractor check", "/dashboard/tradecheck", "ShieldCheck", "hidden", "safecheck", desc="Verify contractor licences and insurance."),
     M("regulator_cases", "Regulator cases", "/dashboard/regulator-cases", "Shield", "hidden", desc="Regulator notifications with live clocks.", roles_min=3),
 ]

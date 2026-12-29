@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/Layout";
-import { ArrowRight, FileText, HardHat, IdentificationBadge, Student, Buildings, UserCircleGear, Lightning, CheckCircle } from "@phosphor-icons/react";
+import { ArrowRight, FileText, HardHat, IdentificationBadge, Buildings, UserCircleGear, Lightning, CheckCircle } from "@phosphor-icons/react";
 
 const PRODUCTS = [
   { code: "01", icon: FileText, name: "SafeBase Core", tagline: "The foundation everything else is built on.", to: "/services/swms", price: "from A$799/month + GST",
@@ -16,10 +16,6 @@ const PRODUCTS = [
     what: "Portable compliance credential, verified licences, AHPRA registrations, RSA certificates, insurances and heavy-vehicle endorsements in one QR code.",
     who: "Contractors who want frictionless work; businesses that need to verify credentials fast.",
     ai: ["AI verifies insurance adequacy", "Authenticity check", "Expiry monitoring and alerts", "One-tap verification requests"] },
-  { code: "04", icon: Student, name: "SafeBase Academy", tagline: "Industry-specific training with compliance evidence.", to: "/products/academy", price: "A$499/month up to 10 workers · included from Tier 3",
-    what: "Mobile-first microlearning and full certification courses built specifically for each industry. Completion syncs to your compliance dashboard.",
-    who: "Businesses needing auditable worker training records across any industry.",
-    ai: ["AI builds modules from your documents", "Adaptive questions vary each attempt", "Completion tracked to compliance score", "Multi-language translation"] },
   { code: "05", icon: Buildings, name: "SafeBase for Franchises", tagline: "One compliance standard. Every location. Every industry.", to: "/franchises", price: "from A$169–A$229/mo per location · setup from A$25,000 + GST",
     what: "Network-level compliance dashboard for franchisors; pre-loaded templates for franchisees.",
     who: "Franchise networks across trades, hospitality, retail and healthcare.",
@@ -62,7 +58,6 @@ export default function Ecosystem() {
             <div className="space-y-6">
               <div className="bg-highlight-tint text-ink p-4 border-2 border-warning"><HardHat weight="fill" /><div className="font-display font-bold mt-2">SafeInduct</div><div className="text-xs">→ feeds induction records</div></div>
               <div className="bg-highlight-tint text-ink p-4 border-2 border-warning"><IdentificationBadge weight="fill" /><div className="font-display font-bold mt-2">SafeCheck</div><div className="text-xs">→ feeds contractor compliance</div></div>
-              <div className="bg-highlight-tint text-ink p-4 border-2 border-warning"><Student weight="fill" /><div className="font-display font-bold mt-2">Academy</div><div className="text-xs">→ feeds training completion</div></div>
             </div>
             <div className="text-center">
               <div className="inline-block bg-white text-ink border-4 border-warning p-8">
