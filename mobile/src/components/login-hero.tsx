@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { ShieldCheck } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts } from "@/src/fonts";
@@ -41,7 +42,7 @@ export function LoginHero() {
         <Ring delay={0} />
         <Ring delay={800} />
         <Ring delay={1600} />
-        <Animated.View style={shield}><Shield /></Animated.View>
+        <Animated.View style={[styles.logo, shield]} testID="login-brand-mark"><ShieldCheck size={42} weight="fill" color={BRAND} /></Animated.View>
       </View>
       <Animated.Text entering={FadeInDown.delay(250).duration(500)} style={styles.name}>SafeBase</Animated.Text>
       <Animated.View entering={FadeInDown.delay(420).duration(500)} style={styles.tagRow}>
@@ -72,6 +73,7 @@ export function SigningIn({ done }: { done: boolean }) {
 const styles = StyleSheet.create({
   band: { backgroundColor: BRAND, paddingTop: 36, paddingBottom: 40, paddingHorizontal: 32, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: "hidden" },
   mark: { width: 120, height: 120, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", marginLeft: -28 },
+  logo: { width: 72, height: 72, borderRadius: 16, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   center: { alignSelf: "center", marginLeft: 0 },
   ring: { position: "absolute", width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderColor: AMBER },
   name: { fontFamily: fonts.displayBold, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: "#fff", marginTop: 4 },

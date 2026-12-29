@@ -1,3 +1,4 @@
+import { ShieldCheck } from "@phosphor-icons/react";
 // Same sign-in motion as the phone app: the shield settles in, safety rings pulse out, the name follows.
 export function Shield({ size = 64, check = false }) {
   return (
@@ -15,7 +16,7 @@ export function LoginHero({ compact = false }) {
     <div className={compact ? "" : "mb-2"} data-testid={compact ? "login-hero-compact" : "login-hero-mark"}>
       <div className={`relative ${compact ? "w-24 h-24 -ml-5" : "w-32 h-32 -ml-6"} flex items-center justify-center`}>
         <Rings />
-        <span className="sb-shield-pop relative"><Shield size={compact ? 52 : 68} /></span>
+        <span className={`sb-shield-pop relative ${compact ? "w-14 h-14 rounded-xl" : "w-[72px] h-[72px] rounded-2xl"} bg-white text-[#4338ca] inline-flex items-center justify-center shadow-lg`} data-testid="login-brand-mark"><ShieldCheck size={compact ? 32 : 42} weight="fill" aria-hidden="true" /></span>
       </div>
       <p className={`sb-rise font-display font-bold text-white tracking-[-0.02em] ${compact ? "text-[34px] leading-[40px]" : "text-[48px] leading-[54px]"}`} style={{ animationDelay: ".25s" }}>SafeBase</p>
       <p className="sb-rise mt-1.5 flex items-center gap-2 text-[16px] font-semibold text-[#e0e7ff]" style={{ animationDelay: ".42s" }}>
