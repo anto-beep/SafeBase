@@ -9,6 +9,16 @@ import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 import { fmtDate } from "@/lib/notify";
 import { toast } from "sonner";
+import { Clock, FirstAid, IdentificationBadge, ShieldCheck, Stethoscope, UsersThree } from "@phosphor-icons/react";
+
+const TABS = [
+  ["ahpra", "AHPRA", "Clinician registrations", Stethoscope],
+  ["screening", "Worker Screening", "Clearances and expiry", IdentificationBadge],
+  ["sirs", "SIRS", "Serious incident clocks", FirstAid],
+  ["ndis", "NDIS", "Reportable incidents", UsersThree],
+  ["acqsc", "ACQSC 8", "Standards evidence", ShieldCheck],
+  ["care-min", "Care Minutes", "Daily care time", Clock],
+];
 import { IndustryListTab, StatChip, pill } from "../_shared/IndustryListTab";
 
 const BG = "var(--surface-sunken)";
@@ -26,24 +36,19 @@ function expiryCell(r) {
 
 export default function HealthcareCareQuality() {
   return (
-    <div className="min-h-screen p-6" style={{ background: BG }} data-testid="hc-care-quality-page">
-      <div className="mb-8">
-        <div className="text-xs" style={{ color: TEAL }}>Healthcare · care quality</div>
-        <h1 className="font-display font-semibold text-4xl mt-1 text-[var(--ink)]">Care Quality & Compliance</h1>
-        <p className="text-sm text-black/60 mt-2 max-w-2xl">Aged Care Act 2024, Strengthened Quality Standards, NDIS Practice Standards, AHPRA registration, SIRS and reportable-incident timers, in one clinical workspace.</p>
-      </div>
-
+    <div className="min-h-screen p-4 md:p-8" style={{ background: BG }} data-testid="hc-care-quality-page">
       <Tabs defaultValue="ahpra" className="w-full">
-        <TabsList className="bg-white border-2 border-black/10 p-1 h-auto flex-wrap">
-          <TabsTrigger value="ahpra" data-testid="hc-tab-ahpra">AHPRA</TabsTrigger>
-          <TabsTrigger value="screening" data-testid="hc-tab-screening">Worker screening</TabsTrigger>
-          <TabsTrigger value="sirs" data-testid="hc-tab-sirs">SIRS</TabsTrigger>
-          <TabsTrigger value="ndis" data-testid="hc-tab-ndis">NDIS</TabsTrigger>
-          <TabsTrigger value="acqsc" data-testid="hc-tab-acqsc">ACQSC 8</TabsTrigger>
-          <TabsTrigger value="care-min" data-testid="hc-tab-care-min">Care minutes</TabsTrigger>
+        <TabsList className="w-full h-auto p-2 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 rounded-2xl bg-white border border-[var(--border-subtle)] shadow-[0_20px_50px_-30px_rgba(49,46,129,0.45)]">
+          {TABS.map(([v, label, sub, Icon]) => (
+            <TabsTrigger key={v} value={v} data-testid={`hc-tab-${v}`}
+              className="group h-auto justify-start gap-3 rounded-xl px-4 py-3.5 text-left whitespace-normal border border-transparent transition-[background-color,box-shadow,transform] hover:bg-[var(--surface-sunken)] data-[state=active]:bg-gradient-to-br data-[state=active]:from-[#312e81] data-[state=active]:to-[#4338ca] data-[state=active]:text-white data-[state=active]:shadow-[0_12px_28px_-12px_rgba(67,56,202,0.9)] data-[state=active]:-translate-y-0.5">
+              <span className="shrink-0 w-11 h-11 rounded-xl inline-flex items-center justify-center bg-[#eef2ff] text-[#4338ca] group-data-[state=active]:bg-white/15 group-data-[state=active]:text-white"><Icon size={22} weight="duotone" aria-hidden="true" /></span>
+              <span className="min-w-0"><span className="block font-display font-bold text-[17px] leading-tight">{label}</span><span className="block mt-0.5 text-[13px] font-normal text-[var(--ink-secondary)] group-data-[state=active]:text-[#e0e7ff]">{sub}</span></span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <div className="mt-6">
+        <div className="mt-6 rounded-2xl bg-white border border-[var(--border-subtle)] shadow-[0_20px_50px_-35px_rgba(49,46,129,0.4)] p-5 md:p-7">
           <TabsContent value="ahpra">
             <IndustryListTab
               title="AHPRA registrations"
