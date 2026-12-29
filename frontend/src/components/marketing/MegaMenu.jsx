@@ -15,10 +15,10 @@ const INDUSTRY_LOOK = {
 };
 const PLATFORM_ICON = {
   "Platform overview": ["SquaresFour", "#4338ca"], "For workers": ["DeviceMobile", "#0369a1"], "Projects and site operations": ["HardHat", "#9a3412"], "Inductions": ["Certificate", "#065f46"],
-  "Risk management": ["Warning", "#8a3a06"], "Incidents and reporting": ["FirstAid", "#9d174d"], "Integrations": ["PlugsConnected", "#5b21b6"], "Security and data": ["ShieldCheck", "#1e40af"],
+  "Risk management": ["Warning", "#8a3a06"], "Incidents and reporting": ["FirstAid", "#9d174d"], "Integrations": ["PlugsConnected", "#5b21b6"], "Security and data": ["ShieldCheck", "#1e40af"], "Analytics and reporting": ["ChartLineUp", "#7c3aed"],
   "Documents and SWMS": ["FileText", "#4338ca"], "Credentials and expiry": ["IdentificationBadge", "#0369a1"], "Incidents and regulators": ["Warning", "#be123c"],
   "Risk register": ["ShieldWarning", "#b45309"], Inspections: ["ClipboardText", "#047857"], Analytics: ["ChartLineUp", "#7c3aed"],
-  "Regulator pipelines": ["Timer", "#be123c"], Academy: ["GraduationCap", "#0369a1"], "API and webhooks": ["Plugs", "#475569"],
+  "Regulator pipelines": ["Timer", "#be123c"], "API and webhooks": ["Plugs", "#475569"],
 };
 const icon = (n) => P[n] || P.Circle;
 

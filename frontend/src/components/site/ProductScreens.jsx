@@ -102,6 +102,28 @@ const SCREENS = {
       <div className="space-y-3"><Bar pct={62} label="Penrith" /><Bar pct={35} label="Parramatta" /><Bar pct={18} label="Blacktown" /></div>
     </Frame>
   ),
+  trend: () => (
+    <Frame title="Incidents and near misses" sub="Last 6 months · sample business">
+      <div className="flex items-end gap-2 h-32 px-1" aria-hidden="true">
+        {[[22, 30], [26, 36], [18, 42], [24, 48], [14, 56], [10, 62]].map(([inc, nm], i) => (
+          <div key={i} className="flex-1 h-full flex flex-col justify-end gap-1"><div className="sbx-bar rounded-t bg-[#0284c7]/70" style={{ height: `${nm}%` }} /><div className="sbx-bar rounded-t bg-brand" style={{ height: `${inc}%` }} /></div>
+        ))}
+      </div>
+      <div className="mt-2 flex justify-between text-[11.5px] font-mono text-ink-secondary">{["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <span key={m}>{m}</span>)}</div>
+      <ul className="mt-2"><Row a="Near misses reported" b="Up 3 on last month" pill="Trending up" tone="info" /><Row a="Lost-time injuries" b="Down from 2 to 0" pill="Improving" /></ul>
+    </Frame>
+  ),
+  ask: () => (
+    <Frame title="Ask SafeBase" sub="Supported record question">
+      <p className="rounded-lg bg-surface-sunken px-3 py-2 text-[14px] font-medium">Which credentials expire in the next 30 days?</p>
+      <ul className="mt-2"><Row a="4 credentials across 2 sites" b="Each figure opens the records behind it" pill="4 records" tone="info" /><Row a="White Card · Josh Taylor" b="Expires 14 January" pill="14 days" tone="warn" /><Row a="Forklift licence · Sam Lee" b="Expires 22 January" pill="22 days" tone="warn" /></ul>
+    </Frame>
+  ),
+  pack: () => (
+    <Frame title="Evidence pack" sub="Prepared for the builder · dated and sealed">
+      <ul><Row a="Inductions and credentials" b="12 workers" pill="Included" /><Row a="SWMS and signatures" b="6 documents" pill="Included" /><Row a="Incidents and actions" b="Last 90 days" pill="Included" /><Row a="Download" b="PDF and ZIP · email link" pill="Ready" tone="info" /></ul>
+    </Frame>
+  ),
   outbox: () => (
     <Frame title="Outbox" sub="No reception · saved on this phone">
       <ul><Row a="Incident report" b="Loading dock · 5.42 am" pill="Waiting to send" tone="warn" /><Row a="SWMS signature" b="Lifting SWMS rev 3" pill="Sent" /></ul>
@@ -129,6 +151,9 @@ export const SCREEN_ALT = {
   customer: "Example customer incident with follow-up action",
   stages: "Example incident stages from report to sign-off",
   analytics: "Example chart of overdue actions by location",
+  trend: "Example six-month chart of incidents and near misses",
+  ask: "Example Ask SafeBase answer listing credentials that expire in the next 30 days",
+  pack: "Example dated evidence pack prepared for a builder",
   outbox: "Example offline outbox with one entry waiting to send",
   today: "Example worker Today screen with clearance status",
 };

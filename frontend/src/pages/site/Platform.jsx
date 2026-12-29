@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CaretDown } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
+import { ArrowRight, CaretDown } from "@phosphor-icons/react";
 import MarketingLayout from "@/components/marketing/Layout";
 import ProductScreen from "@/components/site/ProductScreens";
 import { CtaRow, PageHero, Section, useHashScroll, usePageMeta } from "@/components/site/Blocks";
@@ -27,7 +28,7 @@ function Group({ g, open, toggle, wash }) {
             </button>
           )}
         </ul>
-        <div className="lg:col-span-5 min-w-0"><ProductScreen name={g.screen} /></div>
+        <div className="lg:col-span-5 min-w-0"><ProductScreen name={g.screen} />{g.link && <Link to={g.link[1]} className="mt-5 inline-flex items-center gap-2 font-semibold text-brand-800 hover:underline" data-testid={`platform-link-${g.id}`}>{g.link[0]} <ArrowRight size={16} aria-hidden="true" /></Link>}</div>
       </div>
     </Section>
   );

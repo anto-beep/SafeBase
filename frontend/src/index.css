@@ -475,3 +475,6 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 [data-tone="dark"] .sbx-cta-2 { color: #fff; border-color: rgba(255, 255, 255, .75); background: transparent; }
 [data-tone="dark"] .sbx-cta-2:hover { background: rgba(255, 255, 255, .1); }
 [data-tone="dark"] .sbx-cta-1 { background: #fff; color: #312e81; }
+@keyframes sbx-rise-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.sbx-bar { transform-origin: bottom; animation: sbx-rise-bar 900ms cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .sbx-bar { animation: none !important; } }

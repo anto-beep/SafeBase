@@ -73,6 +73,7 @@ import Workers from "@/pages/Workers";
 import Licences from "@/pages/Licences";
 import MyWork from "@/pages/siteops/MyWork";
 import { WorkerAppPage } from "@/pages/site/WorkerAndNdis";
+import AnalyticsPage from "@/pages/site/Analytics";
 import Passport from "@/pages/siteops/Passport";
 import MyCredentials from "@/pages/siteops/MyCredentials";
 import SwmsSign from "@/pages/siteops/SwmsSign";
@@ -214,6 +215,7 @@ function AppRouter() {
       <Route path="/pricing" element={<SitePricing />} />
       <Route path="/platform" element={<Platform />} />
       <Route path="/platform/workers" element={<WorkerAppPage />} />
+      <Route path="/platform/analytics" element={<AnalyticsPage />} />
       <Route path="/industries/ndis-home-care" element={<Navigate to="/industries/healthcare#community" replace />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/security" element={<SecurityPage />} />

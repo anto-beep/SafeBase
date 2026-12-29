@@ -17,6 +17,7 @@ export const PLATFORM_NAV = [
   { group: "Manage and report", items: [
     { label: "Risk management", to: "/platform#risk" },
     { label: "Incidents and reporting", to: "/platform#incidents" },
+    { label: "Analytics and reporting", to: "/platform/analytics" },
     { label: "Integrations", to: "/integrations" },
     { label: "Security and data", to: "/security" },
   ] },
