@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/components/site/Blocks";
 import { useEffect, useMemo, useState } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -19,7 +20,8 @@ const SIZE_Q = {
   retail: [["qty", "Stores", "number"], ["staff", "Staff across all stores", "number"], ["sells", "Do you sell food, alcohol, tobacco or vaping products", "yesno"], ["alone", "Does anyone ever work alone", "yesno"]],
 };
 const SERVICE_SEG = { "Residential Aged Care": "aged_care", "NDIS and Home Care": "ndis", "Allied Health": "allied" };
-const STEP_TITLES = ["Your industry", "Your size", "Your plan", "Your account", "Your business"];
+const STEP_TITLES = ["Choose your industry", "Tell us your size", "Choose a plan to compare", "Create your account", "Set up your business"];
+const STEP_LEDES = ["We’ll use it to set up your dashboard, terminology and workplace checks.", "Enter an estimate to see prices. You don’t need to enter individual staff or participant names here.", "Your trial gives you full access. When you subscribe, the features available will depend on your paid plan.", "Use an email address you can access. Already invited by your workplace? Open your invitation to join that team.", "Add the details your team will recognise. You can invite colleagues now or come back to People later."];
 const input = "mt-1 w-full h-11 px-3 rounded-md border border-border-strong bg-surface text-[15px]";
 
 function Field({ q, a, set }) {
@@ -44,6 +46,7 @@ function Field({ q, a, set }) {
 }
 
 export default function Signup() {
+  usePageMeta("/register");
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { registerEmail } = useAuth();
@@ -105,6 +108,7 @@ export default function Signup() {
         <p className="mt-3 text-[13px] text-ink-muted font-mono">Step {step + 1} of 5</p>
         <div className="mt-2 bg-surface border border-border-subtle rounded-pricing shadow-sm p-6 md:p-8" data-testid={`signup-step-${step + 1}`}>
           <h1 className="font-display font-semibold text-[28px]">{STEP_TITLES[step]}</h1>
+          <p className="mt-1 text-[15px] text-ink-secondary" data-testid="signup-step-lede">{STEP_LEDES[step]}</p>
           <p className="mt-1 text-[12.5px] text-ink-muted">Fields marked <span className="req-tag ml-0">Required</span> must be filled to continue.</p>
           {step === 0 && <><p className="context-line mt-1"><span className="req-tag ml-0 mr-1">Required</span>This decides every module, document, credential and regulator clock that follows.</p>
             <div className="mt-5 grid gap-2">{INDUSTRY_NAV.map((i) => <button key={i.slug} type="button" aria-pressed={industry === i.slug} onClick={() => setIndustry(i.slug)} className={`h-12 px-4 text-left rounded-md border text-[15px] ${industry === i.slug ? "border-brand bg-brand-tint font-semibold" : "border-border-subtle hover:bg-surface-hover"}`} data-testid={`signup-industry-${i.slug}`}>{i.name}</button>)}</div></>}

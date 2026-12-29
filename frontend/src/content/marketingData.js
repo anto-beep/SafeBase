@@ -72,7 +72,6 @@ export const INTEGRATIONS = [
   { id: "servicem8", name: "ServiceM8", cat: "Jobs", desc: "Job & SWMS sync, generate a SWMS directly from a ServiceM8 job.", status: "Available", logo: "🔧" },
   { id: "tradify", name: "Tradify", cat: "Jobs", desc: "Worker data, job costing, and invoice sync.", status: "Available", logo: "🛠️" },
   { id: "simpro", name: "Simpro", cat: "Jobs", desc: "Enterprise job management integration, licences, plant, and SWMS.", status: "Beta", logo: "📐" },
-  { id: "deputy", name: "Deputy", cat: "Rostering", desc: "Block rostering when a licence is expired or a SWMS not signed.", status: "Available", logo: "📅" },
   { id: "googledrive", name: "Google Drive", cat: "Storage", desc: "Mirror SWMS and documents into your Drive folder automatically.", status: "Available", logo: "☁️" },
   { id: "dropbox", name: "Dropbox", cat: "Storage", desc: "Auto-sync signed SWMS and incident evidence to Dropbox.", status: "Beta", logo: "📦" },
   { id: "slack", name: "Slack", cat: "Comms", desc: "Licence expiry + incident alerts in your #safety channel.", status: "Available", logo: "💬" },

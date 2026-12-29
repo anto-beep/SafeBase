@@ -1,3 +1,4 @@
+import { titleCase } from "@/lib/titleCase";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle, Star } from "@phosphor-icons/react";
@@ -11,19 +12,10 @@ import { SEGMENTS, money, priceFor, bestValue, crossoverLine, includesLine, unit
 import api from "@/lib/api";
 import { useNavigate } from "react-router-dom";
 import { TIER_COPY } from "@/data/pricing.copy";
+import { PRICING_V2 } from "@/data/website.v2";
+import { Table, usePageMeta } from "@/components/site/Blocks";
 
-const FAQ = [
-  ["What happens when the trial ends?", "Your account stays open and everything stays readable. You can search, filter, open and export every record. You cannot create or change anything until you pick a plan. Nothing is deleted and we hold your records for twelve months."],
-  ["Do I need a credit card to trial?", "No, and we do not ask for one at any point during the fourteen days."],
-  ["What counts as a store, a bed or a driver?", "A store is one trading location. A bed is a serviceable bed in your contracted scope, so occupancy changes do not change your bill. A driver counts once, even across depots. The full definitions are published before you sign anything."],
-  ["What if I import a spreadsheet with everyone on it?", "Importing is not purchasing. We never change your plan or bill you because a file briefly created more records."],
-  ["Can I get out?", "Monthly plans cancel at renewal. You can export everything you have put in, at any time, on any plan, including while read only."],
-  ["How does annual billing work?", "Annual is ten times the monthly quote, paid upfront. People added partway through the year are charged for the months left at one twelfth of the annual rate. Reductions take effect at renewal with no credit. If you cancel, you keep full access until the end of the paid year, with no refund."],
-  ["Is my data in Australia?", "Yes. Details are on the security and data page."],
-  ["How long until we are actually using it?", "The target is under an hour from signup to a working system with your own people and one real document in it. Nobody from SafeBase is involved unless you ask for us."],
-  ["What happens to our data if we leave?", "You export everything at any time on any plan, including after a trial lapses, and including documents rather than just data. There is no retention hostage in this product."],
-  ["Can we move from a spreadsheet and a shared drive?", "That is where most customers come from. Bring the spreadsheet, map the columns, see exactly what will be created before anything is created. Documents in a shared drive can be uploaded against the records they belong to."],
-];
+const FAQ = PRICING_V2.faq;
 const SEG_FROM_PARAM = { healthcare: "aged_care" };
 
 const BADGE = "Best value for your numbers";
@@ -102,6 +94,7 @@ function LargePanel({ seg }) {
 }
 
 export default function PricingPage() {
+  usePageMeta("/pricing");
   const [params] = useSearchParams();
   const initial = SEG_FROM_PARAM[params.get("industry")] || (SEGMENTS[params.get("industry")] ? params.get("industry") : "trades");
   const [segKey, setSegKey] = useState(initial);
@@ -123,9 +116,9 @@ export default function PricingPage() {
     <MarketingLayout>
       <section className="bg-[image:var(--gradient-wash)]">
         <Container className="py-16 md:py-20">
-          <p className="text-[13.5px] font-semibold text-brand-600">Published pricing, no sales call</p>
-          <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] tracking-[-0.03em] [text-wrap:balance] max-w-[18ch]">Work out your own price before you talk to us.</h1>
-          <p className="mt-5 text-[17px] text-ink-secondary max-w-[62ch]">Every plan is a base that includes a quantity, then a published rate above it. Pick your industry and the numbers change to the unit you already budget in. All prices in Australian dollars and exclude GST.</p>
+          <p className="text-[13.5px] font-semibold text-brand-600">Essential, Professional and Enterprise</p>
+          <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] tracking-[-0.03em] [text-wrap:balance] max-w-[18ch]">{titleCase(PRICING_V2.h1)}</h1>
+          <p className="mt-5 text-[17px] text-ink-secondary max-w-[62ch]">{PRICING_V2.lede} {PRICING_V2.annual}</p>
           <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Industry">
             {Object.entries(SEGMENTS).map(([k, s]) => (
               <button key={k} type="button" role="tab" aria-selected={k === segKey} onClick={() => pick(k)} className={`h-10 px-4 rounded-full text-[14px] font-medium border ${k === segKey ? "bg-brand-800 font-semibold text-ink-inverse border-brand-700" : "bg-surface border-border-subtle hover:border-brand-300"}`} data-testid={`pricing-segment-${k}`}>{s.label}</button>
@@ -157,7 +150,7 @@ export default function PricingPage() {
               <div className="grid md:grid-cols-3 gap-5">
                 {seg.tiers.map((t) => <TierCard key={t.key} seg={seg} segKey={segKey} tier={t} qty={qty} sites={sites} annual={annual} badged={t.key === badge} />)}
               </div>
-              <p className="mt-6 text-[15px] leading-[25px] text-ink-primary rounded-lg border border-border-strong bg-surface p-4" data-testid="pricing-not-whole-question">Price is not the whole question. Essential warns about a non compliant assignment rather than blocking it, and does not run regulator clocks. If you need either, start at Professional.</p>
+              <p className="mt-6 text-[15px] leading-[25px] text-ink-primary rounded-lg border border-border-strong bg-surface p-4" data-testid="pricing-not-whole-question">Essential flags a missing or expired credential and includes the initial notifiable-incident check. Professional and Enterprise can block the assignment and add regulator workflows with live countdowns. Board packs are on Enterprise.</p>
               <div className="mt-8"><PlanPriceChart segKey={segKey} sites={sites} qty={qty} testid="pricing-price-chart" /></div>
             </div>
           )}
@@ -166,18 +159,11 @@ export default function PricingPage() {
         </div>
         <span id="compare" />
       </Band>
-      <Band wash testid="pricing-not-paying">
-        <div className="grid lg:grid-cols-12 gap-8">
-          <h2 className="lg:col-span-5 font-display font-semibold text-[28px] md:text-[34px] leading-[1.15] tracking-[-0.02em]">What is not on this page, because you are not paying for it.</h2>
-          <div className="lg:col-span-7">
-            <ul className="grid sm:grid-cols-2 gap-3">
-              {["No implementation fee", "No configuration workshop", "No onboarding package", "No charge to import your people", "No minimum term and no exit fee", "No charge for the API, which is on every plan including Essential"].map((t) => <li key={t} className="flex gap-2 rounded-lg bg-surface border border-border-subtle p-4 text-[15px] font-medium"><CheckCircle size={20} weight="fill" className="text-brand-600 shrink-0" aria-hidden="true" />{t}</li>)}
-            </ul>
-            <p className="mt-5 text-[16px] leading-[26px] text-ink-secondary">The reason is not generosity. It is that the product is supposed to configure itself, and if we were charging you for setup we would have no reason to make that work.</p>
-          </div>
-        </div>
+      <Band wash testid="pricing-what-counts">
+        <h2 className="font-display font-semibold text-[28px] md:text-[34px] leading-[1.15] tracking-[-0.02em]">What Counts Towards My Price?</h2>
+        <div className="mt-6"><Table head={["Industry", "What to enter"]} rows={PRICING_V2.counts} /></div>
       </Band>
-      <Faq items={FAQ} testid="pricing-faq" />
+      <Faq title="Trials, plans and changes" items={FAQ} testid="pricing-faq" />
     </MarketingLayout>
   );
 }

@@ -24,8 +24,11 @@ export default function ScrollToTop() {
     prev.current = { pathname, search };
     if (p.pathname === pathname && p.search !== search) return;
     if (new URLSearchParams(search).get("resume_draft")) return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    document.querySelectorAll("[data-scroll-top]").forEach((el) => el.scrollTo({ top: 0 }));
+    const top = () => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); document.querySelectorAll("[data-scroll-top]").forEach((el) => el.scrollTo({ top: 0 })); };
+    top();
+    // A closing menu sheet restores its saved scroll position after navigation; reset again once it has.
+    const timers = [80, 350].map((ms) => setTimeout(top, ms));
+    return () => timers.forEach(clearTimeout);
   }, [pathname, search, hash, key]);
 
   return null;

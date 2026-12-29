@@ -1,0 +1,41 @@
+{
+  "summary": "Iter108: Tested Training Records (new) on backend (10/10 pytest pass) + web dashboard (owner team view and worker 'My Training') + mobile Expo /me/training (worker). Also swept the public website rebuild: Home, 5 industries, platform, workers, pricing, live-in-a-day, compare, integrations, about, partners, accessibility, security, privacy, terms, contact, hva-readiness, resources, regulatory-digest -- all render, all per-route <title> match the META map, no forbidden strings (SSO / SCIM / Deputy / Academy / SMS / 'data stays in Australia'), scroll-to-top returns to top on nav, no horizontal overflow at 390px on the 9 sampled public pages, and all 4 redirects (/products/academy, /enterprise, /services/incidents, /industries/ndis-home-care) resolve correctly. Mobile owner scope on /me/training was not independently exercised (session carry-over), but it uses the same API (team-scope tests pass on the backend) and the same component code.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Dashboard header buttons (/dashboard)", "issues": ["Title-case consistency: 'Report an incident' has lowercase 'incident' while 'Write a SWMS' and 'Create a Document' are Title Case. Minor."]}
+      ]
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter108_training_records.py",
+    "/app/test_reports/pytest/iter108_training.xml"
+  ],
+  "action_items": [
+    "Minor: in /app/frontend/src/components/marketing/MegaMenu.jsx line 21, remove the dead 'Academy' icon-map key (not rendered because PLATFORM_NAV has no Academy entry, but it's a lingering reference from the removed feature).",
+    "Minor: audit title-case of dashboard header action buttons (e.g. 'Report an Incident') for consistency with the Title Case pass."
+  ],
+  "critical_code_review_comments": [
+    "Training Records endpoint correctly scopes by manager groups (owner/administrator/safety_manager/site_manager/supervisor). Tenant isolation holds across owner.trades vs owner.hospitality (no id overlap).",
+    "Sidebar nav for owner.trades includes 'training_records' under the Today group (verified via /api/capabilities) and renders when the Today group is expanded in the Sidebar accordion."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter108_training_records.py"],
+  "success_rate": {"backend": "100% (10/10 training-records tests)", "frontend": "100% on tested flows"},
+  "test_credentials": "See /app/memory/test_credentials.md. Used owner.trades, worker.trades, supervisor.trades, safety.trades, owner.hospitality (@test.safebase.com.au, pw SafeBase!Test26).",
+  "seed_data_creation": "None. Only read existing seed data; one row (TEST_IND_updated) was pre-seeded.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend /api/training-records is covered by /app/backend/tests/test_iter108_training_records.py (team vs mine scope, kind filter, q filter, tenant isolation, row shape). Web /dashboard/training-records testids: training-records-page, training-count-{induction,toolbox,people}, training-filter-{all,induction,toolbox}, training-search, training-table, training-row-<id>, training-empty, training-error. Mobile /me/training testIDs: training-records-screen, training-filter-{all,induction,toolbox}, training-summary, training-row-<id>, training-empty; the Me tab link is testID me-training. No cleanup required.",
+  "rca of the issue": ""
+}

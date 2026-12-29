@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import * as P from "@phosphor-icons/react";
-import { siteCase, titleCase } from "@/lib/titleCase";
+import { titleCase } from "@/lib/titleCase";
 import { INDUSTRY_NAV, PLATFORM_NAV } from "@/data/site.copy";
 
 const navBtn = "inline-flex items-center gap-1 h-11 px-3.5 rounded-md text-[16.5px] font-medium text-ink hover:text-brand-800 hover:bg-surface-hover transition-colors duration-[80ms]";
@@ -14,6 +14,8 @@ const INDUSTRY_LOOK = {
   retail: ["Storefront", "#7c3aed", "Lone workers, store inductions and multi store rollups"],
 };
 const PLATFORM_ICON = {
+  "Platform overview": ["SquaresFour", "#4338ca"], "For workers": ["DeviceMobile", "#0369a1"], "Projects and site operations": ["HardHat", "#9a3412"], "Inductions": ["Certificate", "#065f46"],
+  "Risk management": ["Warning", "#8a3a06"], "Incidents and reporting": ["FirstAid", "#9d174d"], "Integrations": ["PlugsConnected", "#5b21b6"], "Security and data": ["ShieldCheck", "#1e40af"],
   "Documents and SWMS": ["FileText", "#4338ca"], "Credentials and expiry": ["IdentificationBadge", "#0369a1"], "Incidents and regulators": ["Warning", "#be123c"],
   "Risk register": ["ShieldWarning", "#b45309"], Inspections: ["ClipboardText", "#047857"], Analytics: ["ChartLineUp", "#7c3aed"],
   "Regulator pipelines": ["Timer", "#be123c"], Academy: ["GraduationCap", "#0369a1"], "API and webhooks": ["Plugs", "#475569"],
@@ -60,7 +62,7 @@ export function IndustriesMega() {
             const [ic, c, blurb] = INDUSTRY_LOOK[i.slug] || ["Buildings", "#4338ca", ""];
             return (
               <li key={i.slug}><Link to={`/industries/${i.slug}`} className="group flex items-center gap-3 rounded-xl p-2.5 hover:bg-brand-50 transition-colors" data-testid={`nav-industry-${i.slug}`}>
-                <Tile name={ic} color={c} /><span><span className="block font-semibold text-[15px]">{siteCase(i.name)}</span><span className="block text-[13px] text-ink-secondary">{blurb}</span></span>
+                <Tile name={ic} color={c} /><span><span className="block font-semibold text-[15px]">{titleCase(i.name)}</span><span className="block text-[13px] text-ink-secondary">{blurb}</span></span>
                 <P.ArrowRight size={16} className="ml-auto opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-200 text-brand-700" aria-hidden="true" />
               </Link></li>
             );

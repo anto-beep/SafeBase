@@ -1,3 +1,6 @@
+import { titleCase } from "@/lib/titleCase";
+import { usePageMeta } from "@/components/site/Blocks";
+import { HEROES_V2 } from "@/data/website.v2";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle, WarningCircle, XCircle } from "@phosphor-icons/react";
@@ -21,6 +24,7 @@ function Verdict({ pct }) {
 }
 
 export default function HvaReadiness() {
+  usePageMeta("/hva-readiness");
   const [a, setA] = useState({});
   const [done, setDone] = useState(false);
   const total = COMPONENTS.reduce((n, [, q]) => n + q.length, 0);
@@ -34,8 +38,8 @@ export default function HvaReadiness() {
       <section className="bg-[image:var(--gradient-wash)]" data-testid="hva-readiness-page">
         <Container className="py-16 md:py-20">
           <p className="text-[14px] font-semibold text-brand-600">Free, no account, no email</p>
-          <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[46px] leading-[1.06] tracking-[-0.03em] max-w-[22ch]">HVA readiness check.</h1>
-          <p className="mt-5 text-[17px] text-ink-secondary max-w-[62ch]">Answer twenty questions about your operation and see where you stand against the five components of the Safety Management System Standard 2026. This is a self-assessment to show you where to look, not an audit result.</p>
+          <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[46px] leading-[1.06] tracking-[-0.03em] max-w-[22ch]">{titleCase(HEROES_V2.hva[0])}</h1>
+          <p className="mt-5 text-[17px] text-ink-secondary max-w-[62ch]">{HEROES_V2.hva[1]}</p>
         </Container>
       </section>
       <Band testid="hva-questions">

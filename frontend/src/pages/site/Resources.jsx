@@ -1,3 +1,6 @@
+import { titleCase } from "@/lib/titleCase";
+import { usePageMeta } from "@/components/site/Blocks";
+import { HEROES_V2 } from "@/data/website.v2";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
@@ -38,6 +41,7 @@ function AskBox({ industry }) {
 }
 
 export default function ResourcesHub() {
+  usePageMeta("/resources");
   const [industry, setIndustry] = useState("trades");
   const [type, setType] = useState("guides");
   const [query, setQuery] = useState("");
@@ -58,8 +62,8 @@ export default function ResourcesHub() {
         <Container className="py-14 md:py-20 grid lg:grid-cols-12 gap-10 items-end">
           <div className="lg:col-span-7">
             <p className="text-[13.5px] font-semibold text-brand-600">Resources</p>
-            <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] [text-wrap:balance] tracking-[-0.03em]" data-testid="resources-headline">What the law actually says, by state and by industry.</h1>
-            <p className="mt-5 text-[17px] text-ink-secondary max-w-[58ch]">Plain English guides written against the regulator's own material, dated so you can see how current they are.</p>
+            <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] [text-wrap:balance] tracking-[-0.03em]" data-testid="resources-headline">{titleCase(HEROES_V2.resources[0])}</h1>
+            <p className="mt-5 text-[17px] text-ink-secondary max-w-[58ch]">{HEROES_V2.resources[1]}</p>
           </div>
           <div className="lg:col-span-5"><AskBox industry={industry} /></div>
         </Container>

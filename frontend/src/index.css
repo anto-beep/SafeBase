@@ -402,9 +402,9 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 .sb-tile-5 { background: #e6f4f6; border-color: #c2e2e7; border-left-color: #11656f; }
 
 /* Section headings stand out across every screen */
-#main section > h2.font-display,
-#main section > div > h2.font-display,
-#main section > div > div > h2.font-display,
+#main:not(.site-main) section > h2.font-display,
+#main:not(.site-main) section > div > h2.font-display,
+#main:not(.site-main) section > div > div > h2.font-display,
 #main .sb-section-title {
   font-size: 26px !important;
   line-height: 1.2;
@@ -414,7 +414,7 @@ html[data-a11y-big-cursor="on"] [role="button"] {
   border-left: 5px solid #1f4e9c;
 }
 @media (max-width: 640px) {
-  #main section > h2.font-display, #main section > div > h2.font-display, #main section > div > div > h2.font-display, #main .sb-section-title { font-size: 22px !important; }
+  #main:not(.site-main) section > h2.font-display, #main:not(.site-main) section > div > h2.font-display, #main:not(.site-main) section > div > div > h2.font-display, #main .sb-section-title { font-size: 22px !important; }
 }
 
 .sb-report-section { font-family: var(--font-display, inherit); font-size: 22px; font-weight: 700; color: #0f1d2e; padding: 10px 14px; border-left: 5px solid #1f4e9c; background: #eaf1fb; border-radius: 6px; letter-spacing: 0; text-transform: none; }
@@ -450,3 +450,28 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 .sb-fade { animation: sb-fade .2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sb-ring, .sb-shield-pop, .sb-rise, .sb-breathe, .sb-tick, .sb-fade { animation: none !important; opacity: 1; } .sb-ring { display: none; } }
 @media (pointer: coarse) { button, [role="button"], a.btn, input[type="checkbox"] + span { min-height: 44px; } }
+
+/* Premium public site motion */
+@keyframes sbx-float { 0%, 100% { transform: translateY(0) rotate(var(--sbx-tilt, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--sbx-tilt, 0deg)); } }
+@keyframes sbx-blob { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(40px, -30px) scale(1.08); } 66% { transform: translate(-30px, 20px) scale(0.95); } }
+@keyframes sbx-row { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes sbx-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes sbx-pulse { 0% { box-shadow: 0 0 0 0 rgba(67, 56, 202, .45); } 100% { box-shadow: 0 0 0 12px rgba(67, 56, 202, 0); } }
+@keyframes sbx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sbx-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.sbx-float { animation: sbx-float 7s ease-in-out infinite; }
+.sbx-blob { animation: sbx-blob 18s ease-in-out infinite; }
+.sbx-row { animation: sbx-row 520ms cubic-bezier(.22, 1, .36, 1) both; }
+.sbx-sheen { background-size: 200% 100%; animation: sbx-sheen 6s linear infinite; }
+.sbx-pulse { animation: sbx-pulse 1.8s ease-out infinite; }
+.sbx-grow { transform-origin: left; animation: sbx-grow 900ms cubic-bezier(.22, 1, .36, 1) both; }
+.sbx-marquee { animation: sbx-marquee 40s linear infinite; }
+.sbx-card { position: relative; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease, border-color 220ms ease; }
+.sbx-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(49, 46, 129, .35); border-color: rgba(99, 102, 241, .45); }
+.sbx-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; border-radius: 12px 12px 0 0; background: linear-gradient(90deg, #4338ca, #0284c7); transform: scaleX(0); transform-origin: left; transition: transform 300ms ease; }
+.sbx-card:hover::before { transform: scaleX(1); }
+.sbx-grid-bg { background-image: linear-gradient(rgba(99, 102, 241, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, .08) 1px, transparent 1px); background-size: 44px 44px; }
+@media (prefers-reduced-motion: reduce) { .sbx-float, .sbx-blob, .sbx-row, .sbx-sheen, .sbx-pulse, .sbx-grow, .sbx-marquee { animation: none !important; } .sbx-card:hover { transform: none; } }
+[data-tone="dark"] .sbx-cta-2 { color: #fff; border-color: rgba(255, 255, 255, .75); background: transparent; }
+[data-tone="dark"] .sbx-cta-2:hover { background: rgba(255, 255, 255, .1); }
+[data-tone="dark"] .sbx-cta-1 { background: #fff; color: #312e81; }

@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
-import { siteCase } from "@/lib/titleCase";
+import { titleCase } from "@/lib/titleCase";
 import { useSiteReveal } from "@/components/site/useSiteReveal";
 import { CaretDown, List, ShieldCheck, SignOut, SquaresFour } from "@phosphor-icons/react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
-import { INDUSTRY_NAV } from "@/data/site.copy";
+import { INDUSTRY_NAV, PLATFORM_NAV } from "@/data/site.copy";
+import { FOOTER_V2, FOOTER_NOTE } from "@/data/website.v2";
 import { IndustriesMega, PlatformMega } from "./MegaMenu";
 
 const navBtn = "inline-flex items-center gap-1 h-11 px-3.5 rounded-md text-[16.5px] font-medium text-ink hover:text-brand-800 hover:bg-surface-hover transition-colors duration-[80ms]";
@@ -27,9 +28,10 @@ function MobileMenu({ user }) {
         <SheetTitle className="font-display">Menu</SheetTitle>
         <nav className="mt-4" aria-label="Mobile">
           <p className="sidebar-group-header mt-2">Industries</p>
-          {INDUSTRY_NAV.map((i) => <Link key={i.slug} to={`/industries/${i.slug}`} className={link}>{siteCase(i.name)}</Link>)}
-          <p className="sidebar-group-header mt-4">Company</p>
-          <Link to="/platform" className={link}>Platform</Link>
+          {INDUSTRY_NAV.map((i) => <Link key={i.slug} to={`/industries/${i.slug}`} className={link}>{titleCase(i.name)}</Link>)}
+          <p className="sidebar-group-header mt-4">Platform</p>
+          {PLATFORM_NAV.flatMap((g) => g.items).map((i) => <Link key={i.to} to={i.to} className={link}>{titleCase(i.label)}</Link>)}
+          <p className="sidebar-group-header mt-4">More</p>
           <Link to="/pricing" className={link}>Pricing</Link>
           <Link to="/resources" className={link}>Resources</Link>
           <Link to={user ? "/dashboard" : "/login"} className={link}>{user ? "Dashboard" : "Log In"}</Link>
@@ -72,27 +74,22 @@ export function MarketingNav() {
   );
 }
 
-const FOOTER = [
-  ["Industries", INDUSTRY_NAV.map((i) => [i.name, `/industries/${i.slug}`])],
-  ["Platform", [["Documents and SWMS", "/platform#documents"], ["Credentials and expiry", "/platform#credentials"], ["Incidents and regulators", "/platform#incidents"], ["Risk register", "/platform#risk"], ["Analytics", "/platform#analytics"], ["API and webhooks", "/integrations"]]],
-  ["Resources", [["Pricing", "/pricing"], ["Build a quote", "/pricing#quote"], ["WHS guides by state", "/resources"], ["What changed in the law", "/regulatory-digest"], ["Help centre", "/resources"], ["System status", "/security"]]],
-  ["Company", [["About", "/about"], ["Partners and consultants", "/partners"], ["Security and data", "/security"], ["Accessibility", "/accessibility"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"]]],
-];
+const FOOTER = FOOTER_V2;
 
 export function MarketingFooter() {
   return (
     <footer className="bg-surface border-t border-border-subtle" data-testid="marketing-footer">
       <div className="max-w-[1200px] mx-auto px-6 py-14 grid grid-cols-2 md:grid-cols-5 gap-8">
-        <div className="col-span-2 md:col-span-1"><Brand /><p className="mt-4 text-[19px] leading-[28px] font-medium text-ink max-w-[18rem]">WHS and compliance software, built in Australia for Australian rules.</p></div>
+        <div className="col-span-2 md:col-span-1"><Brand /><p className="mt-4 text-[17px] leading-[26px] font-medium text-ink max-w-[18rem]">Australian WHS software for people, projects, workplace risks and incidents.</p></div>
         {FOOTER.map(([title, links]) => (
           <div key={title}>
-            <h3 className="text-[18px] font-bold text-ink">{siteCase(title)}</h3>
-            <ul className="mt-3 space-y-2.5">{links.map(([l, to]) => <li key={l}><Link to={to} className="text-[16px] text-ink-secondary hover:text-ink">{siteCase(l)}</Link></li>)}</ul>
+            <h3 className="text-[18px] font-bold text-ink">{titleCase(title)}</h3>
+            <ul className="mt-3 space-y-2.5">{links.map(([l, to]) => <li key={l}><Link to={to} className="text-[16px] text-ink-secondary hover:text-ink">{titleCase(l)}</Link></li>)}</ul>
           </div>
         ))}
       </div>
       <div className="border-t border-border-subtle">
-        <p className="max-w-[1200px] mx-auto px-6 py-5 text-[12px] text-ink-muted">SafeBase is a compliance management system. It is not legal advice, and it does not replace advice from your regulator or your own adviser. Prices in Australian dollars excluding GST.</p>
+        <p className="max-w-[1200px] mx-auto px-6 py-5 text-[12px] text-ink-muted">{FOOTER_NOTE} SafeBase is not legal advice and does not replace advice from your regulator or your own adviser.</p>
       </div>
     </footer>
   );

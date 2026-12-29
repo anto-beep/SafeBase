@@ -1,15 +1,20 @@
+import { titleCase } from "@/lib/titleCase";
 import { useState } from "react";
-import { EnvelopeSimple, Buildings, Lifebuoy, Handshake, CheckCircle } from "@phosphor-icons/react";
+import { EnvelopeSimple, Buildings, Lifebuoy, Handshake, CheckCircle, Question, PlugsConnected, ShieldCheck } from "@phosphor-icons/react";
+import { usePageMeta } from "@/components/site/Blocks";
+import { HEROES_V2 } from "@/data/website.v2";
 import api from "@/lib/api";
 import MarketingLayout from "@/components/marketing/Layout";
 import { Container } from "@/components/site/Primitives";
 import { INDUSTRY_NAV } from "@/data/site.copy";
 import { siteCase } from "@/lib/titleCase";
 
-const TOPICS = [["sales", "Pricing and Plans", Buildings], ["support", "Help with my account", Lifebuoy], ["partners", "Partners and Consultants", Handshake], ["other", "Something Else", EnvelopeSimple]];
+const TOPICS = [["sales", "Pricing and Plans", Buildings], ["support", "Account Help", Lifebuoy], ["product", "Product Question", Question], ["integrations", "Integrations", PlugsConnected], ["privacy", "Privacy and Accessibility", ShieldCheck], ["partners", "Partnerships", Handshake]];
+void EnvelopeSimple;
 const input = "mt-1 w-full h-11 px-3 rounded-md border border-border-strong bg-surface text-[15px] focus:border-brand-600";
 
 export default function Contact() {
+  usePageMeta("/contact");
   const [f, setF] = useState({ topic: "sales", name: "", email: "", company: "", phone: "", industry: "", message: "" });
   const [state, setState] = useState("idle");
   const [err, setErr] = useState(null);
@@ -27,10 +32,11 @@ export default function Contact() {
         <Container className="py-14 md:py-20 grid lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5">
             <p className="text-[13.5px] font-semibold text-brand-600">Contact</p>
-            <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] [text-wrap:balance] tracking-[-0.03em]">Talk to the People Who Build SafeBase.</h1>
-            <p className="mt-5 text-[17px] text-ink-secondary">Tell us what you need to prove and who asks for it. We reply within one business day.</p>
+            <h1 className="mt-2 font-display font-semibold text-[34px] md:text-[48px] leading-[1.06] [text-wrap:balance] tracking-[-0.03em]">{titleCase(HEROES_V2.contact[0])}</h1>
+            <p className="mt-5 text-[17px] text-ink-secondary">{HEROES_V2.contact[1]}</p>
+            <p className="mt-4 text-[14.5px] font-medium text-brand-900 bg-highlight-tint rounded-md px-3 py-2" data-testid="contact-privacy-note">{HEROES_V2.contact[2]}</p>
             <ul className="mt-8 space-y-3">
-              {["A real answer, not a sales script", "Pricing worked out against your numbers", "Help moving your records across"].map((t) => <li key={t} className="flex gap-2 text-[15px] font-medium"><CheckCircle size={18} weight="fill" className="text-brand-600" aria-hidden="true" />{t}</li>)}
+              {["Compare plans against your numbers", "Check how a particular process works", "Ask about a technical connection"].map((t) => <li key={t} className="flex gap-2 text-[15px] font-medium"><CheckCircle size={18} weight="fill" className="text-brand-600" aria-hidden="true" />{t}</li>)}
             </ul>
           </div>
           <div className="lg:col-span-7">

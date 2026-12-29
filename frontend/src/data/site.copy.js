@@ -8,17 +8,17 @@ export const INDUSTRY_NAV = [
 ];
 
 export const PLATFORM_NAV = [
-  { group: "Daily work", items: [
-    { label: "Documents and SWMS", to: "/platform#documents" },
-    { label: "Credentials and expiry", to: "/platform#credentials" },
-    { label: "Incidents and regulators", to: "/platform#incidents" },
-    { label: "Risk register", to: "/platform#risk" },
-    { label: "Inspections", to: "/platform#inspections" },
+  { group: "Platform", items: [
+    { label: "Platform overview", to: "/platform" },
+    { label: "For workers", to: "/platform/workers" },
+    { label: "Projects and site operations", to: "/platform#site-operations" },
+    { label: "Inductions", to: "/platform#people" },
   ] },
-  { group: "Governance", items: [
-    { label: "Analytics", to: "/platform#analytics" },
-    { label: "Regulator pipelines", to: "/platform#regulators" },
-    { label: "API and webhooks", to: "/integrations" },
+  { group: "Manage and report", items: [
+    { label: "Risk management", to: "/platform#risk" },
+    { label: "Incidents and reporting", to: "/platform#incidents" },
+    { label: "Integrations", to: "/integrations" },
+    { label: "Security and data", to: "/security" },
   ] },
 ];
 
@@ -26,7 +26,7 @@ export const HOME = {
   eyebrow: "WHS and compliance software, built in Australia",
   h1: "Be ready before they ask.",
   lede: "Someone will ask you to produce evidence. A builder before the next job. A council officer at the back door. An assessor, an insurer, a head contractor. SafeBase keeps that evidence current and finds the gaps while you still have time to close them.",
-  reassurance: "No credit card. Set up in under two minutes. Your data stays in Australia.",
+  reassurance: "No credit card required.",
   chooserTitle: "Start with your industry",
   chooserLede: "What you have to prove is different in each one, so SafeBase is different in each one.",
   chooser: [

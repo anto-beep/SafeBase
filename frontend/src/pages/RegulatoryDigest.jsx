@@ -1,3 +1,6 @@
+import { titleCase } from "@/lib/titleCase";
+import { usePageMeta } from "@/components/site/Blocks";
+import { HEROES_V2 } from "@/data/website.v2";
 /**
  * RegulatoryDigest, "What changed this month" feed per industry.
  * Pulls from public GET /api/regulatory-digest and renders cards with
@@ -26,6 +29,7 @@ const INDUSTRIES = [
 ];
 
 export default function RegulatoryDigest() {
+  usePageMeta("/regulatory-digest");
   const [industry, setIndustry] = useState("all");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,8 +49,8 @@ export default function RegulatoryDigest() {
       <section className="bg-surface border border-border-subtle rounded-lg text-ink py-20 px-6" data-testid="digest-hero">
         <div className="max-w-5xl mx-auto">
           <div className="label-eyebrow text-warning">Regulatory digest</div>
-          <h1 className="font-display text-5xl lg:text-6xl font-semibold mt-3">What Changed This Month.</h1>
-          <p className="text-ink-secondary mt-4 max-w-3xl">AHPRA notices, NHVR bulletins, ACQSC guidance, FSANZ amendments, SafeWork codes, curated and industry-tagged. If a change affects your operations, SafeBase account holders are alerted automatically via the Compliance Inbox.</p>
+          <h1 className="font-display text-5xl lg:text-6xl font-semibold mt-3">{titleCase(HEROES_V2.digest[0])}</h1>
+          <p className="text-ink-secondary mt-4 max-w-3xl">{HEROES_V2.digest[1]}</p>
         </div>
       </section>
       <section className="py-12 px-6">

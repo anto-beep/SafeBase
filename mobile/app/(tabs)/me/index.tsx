@@ -3,7 +3,7 @@ import { api } from "@/src/api";
 import { toast } from "@/src/components/toast";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Bell, CaretRight, Gear, Notebook, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
+import { Bell, CaretRight, Certificate, Gear, Notebook, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
 
 import { useAuth } from "@/src/auth";
 import { useNavKeys } from "@/src/cache";
@@ -79,6 +79,9 @@ export default function Me() {
         <View style={s.section}>
           <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-profile" onPress={() => router.push("/me/profile")}>
             <UserCircle size={22} color={colors.onSurface} /><Text style={s.linkText}>My details and password</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
+          </Pressable>
+          <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-training" onPress={() => router.push("/me/training")}>
+            <Certificate size={22} color={colors.onSurface} /><Text style={s.linkText}>Training Records</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
           </Pressable>
           {caps?.entitlement?.financial && (
             <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} testID="me-billing" onPress={() => router.push("/me/billing")}>

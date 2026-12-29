@@ -54,6 +54,7 @@ MODULES = [
     M("my_work", "My work", "/dashboard/my-work", "MapPin", "today", desc="Where you are working, and whether you are cleared to start."),
     M("passport", "My passport", "/dashboard/passport", "IdentificationCard", "today", desc="Your photo, QR identity code and credentials, ready to show at a gate."),
     M("my_inductions", "My Inductions", "/dashboard/my-inductions", "Certificate", "today", desc="Inductions assigned to you, with your certificates."),
+    M("training_records", "Training Records", "/dashboard/training-records", "GraduationCap", "today", desc="Who completed which induction and toolbox talk, and when."),
     M("site_ops", "Site operations", "/dashboard/site-ops", "Broadcast", "today", desc="Who is on site, roll-call, assignments, changes, alerts and the officer pack.", roles_min=1),
     M("workers", "Workers", "/dashboard/workers", "Users", "people", "workers", desc="Everyone who works for you, with their clearance to start."),
     M("import", "Import people", "/dashboard/import", "UploadSimple", "hidden", "workers", desc="Add workers from a spreadsheet or a pasted table."),

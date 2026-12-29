@@ -3093,6 +3093,8 @@ from routes.doc_catalogue import register_doc_catalogue_routes  # noqa: E402
 register_doc_catalogue_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.inductions_v2 import register_induction_v2_routes  # noqa: E402
 register_induction_v2_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.training_records import register_training_records_routes  # noqa: E402
+register_training_records_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.handovers import register_handover_routes  # noqa: E402
 register_handover_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402

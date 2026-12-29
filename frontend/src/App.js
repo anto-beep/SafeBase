@@ -72,7 +72,7 @@ import PublicIncidentsPage, { PublicIncidentForm } from "@/pages/incident/Public
 import Workers from "@/pages/Workers";
 import Licences from "@/pages/Licences";
 import MyWork from "@/pages/siteops/MyWork";
-import { NdisPage, WorkerAppPage } from "@/pages/site/WorkerAndNdis";
+import { WorkerAppPage } from "@/pages/site/WorkerAndNdis";
 import Passport from "@/pages/siteops/Passport";
 import MyCredentials from "@/pages/siteops/MyCredentials";
 import SwmsSign from "@/pages/siteops/SwmsSign";
@@ -91,6 +91,7 @@ import SecurityAlerts from "@/pages/SecurityAlerts";
 import MfaSetup from "@/pages/MfaSetup";
 import TeamSetup from "@/pages/TeamSetup";
 import VenueRegister, { RegulatoryRules } from "@/pages/VenueRegister";
+import TrainingRecords from "@/pages/TrainingRecords";
 import MyInductions, { InductionCertificate, TakeInduction } from "@/pages/MyInductions";
 import RiskRegister from "@/pages/safety/RiskRegister";
 import FirstAidPpe from "@/pages/safety/FirstAidPpe";
@@ -118,14 +119,11 @@ import MobileWorker from "@/pages/MobileWorker";
 import Blog from "@/pages/Blog";
 import BlogPost from "@/pages/BlogPost";
 import TemplatesLibrary from "@/pages/TemplatesLibrary";
-import Compare from "@/pages/Compare";
 import HvaReadiness from "@/pages/site/HvaReadiness";
 import GovernancePage from "@/pages/GovernancePage";
-import LiveInADay from "@/pages/site/LiveInADay";
+import CopyPage from "@/pages/site/CopyPage";
 import StateGuide from "@/pages/StateGuide";
 import FineCalculator from "@/pages/FineCalculator";
-import Integrations from "@/pages/Integrations";
-import Enterprise from "@/pages/Enterprise";
 import Webhooks from "@/pages/Webhooks";
 import Automations from "@/pages/Automations";
 import LibraryPage from "@/pages/risk/LibraryPage";
@@ -151,15 +149,12 @@ import DocumentLibraryHub from "@/pages/docs/DocumentLibraryHub";
 import DocumentListPage from "@/pages/docs/DocumentListPage";
 import DocumentForm from "@/pages/docs/DocumentForm";
 import ServiceSwms from "@/pages/services/ServiceSwms";
-import ServiceIncidents from "@/pages/services/ServiceIncidents";
 import ServicePeople from "@/pages/services/ServicePeople";
 import ServiceIntelligence from "@/pages/services/ServiceIntelligence";
 import Pricing from "@/pages/Pricing";
-import Partners from "@/pages/Partners";
 import Franchises from "@/pages/Franchises";
 import Resources from "@/pages/Resources";
 import ResourceArticle from "@/pages/ResourceArticle";
-import About from "@/pages/About";
 import Ecosystem from "@/pages/Ecosystem"; // kept as import for redirect only
 import PlanRightsizer from "@/pages/PlanRightsizer";
 import IndustryRiskCalculator from "@/pages/IndustryRiskCalculator";
@@ -209,7 +204,7 @@ function AppRouter() {
       <Route path="/seo/haccp-compliance" element={<HaccpCompliancePage />} />
       <Route path="/book-demo" element={<BookDemo />} />
       <Route path="/services/swms" element={<ServiceSwms />} />
-      <Route path="/services/incidents" element={<ServiceIncidents />} />
+      <Route path="/services/incidents" element={<Navigate to="/platform#incidents" replace />} />
       <Route path="/services/people" element={<ServicePeople />} />
       <Route path="/services/intelligence" element={<ServiceIntelligence />} />
       <Route path="/products/tradeinduct" element={<TradeInduct />} />
@@ -219,18 +214,18 @@ function AppRouter() {
       <Route path="/pricing" element={<SitePricing />} />
       <Route path="/platform" element={<Platform />} />
       <Route path="/platform/workers" element={<WorkerAppPage />} />
-      <Route path="/industries/ndis-home-care" element={<NdisPage />} />
+      <Route path="/industries/ndis-home-care" element={<Navigate to="/industries/healthcare#community" replace />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/security" element={<SecurityPage />} />
       <Route path="/accessibility" element={<AccessibilityPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
-      <Route path="/partners" element={<Partners />} />
+      <Route path="/partners" element={<CopyPage page="partners" />} />
       <Route path="/franchises" element={<Franchises />} />
       <Route path="/resources" element={<ResourcesHub />} />
       <Route path="/resources/:industry" element={<IndustryResourcesPage />} />
       <Route path="/resources/:industry/:slug" element={<ResourceArticle />} />
-      <Route path="/about" element={<About />} />
+      <Route path="/about" element={<CopyPage page="about" />} />
       <Route path="/login" element={<Login />} />
       <Route path="/mfa-setup" element={<MfaSetup />} />
       <Route path="/team-setup" element={<TeamSetup />} />
@@ -251,14 +246,14 @@ function AppRouter() {
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/templates" element={<TemplatesLibrary />} />
-      <Route path="/compare" element={<Compare />} />
+      <Route path="/compare" element={<CopyPage page="compare" />} />
       <Route path="/hva-readiness" element={<HvaReadiness />} />
-      <Route path="/live-in-a-day" element={<LiveInADay />} />
+      <Route path="/live-in-a-day" element={<CopyPage page="live-in-a-day" />} />
       <Route path="/guides" element={<StateGuide />} />
       <Route path="/guides/:state" element={<StateGuide />} />
       <Route path="/tools/fine-calculator" element={<FineCalculator />} />
-      <Route path="/integrations" element={<Integrations />} />
-      <Route path="/enterprise" element={<Enterprise />} />
+      <Route path="/integrations" element={<CopyPage page="integrations" />} />
+      <Route path="/enterprise" element={<Navigate to="/pricing" replace />} />
       <Route path="/induct/:code" element={<InductionPublic />} />
       <Route path="/visit/:token" element={<VisitPage />} />
       <Route path="/device/:token" element={<DevicePage />} />
@@ -282,6 +277,7 @@ function AppRouter() {
         <Route path="passport" element={<Passport />} />
         <Route path="my-credentials" element={<MyCredentials />} />
         <Route path="my-inductions" element={<MyInductions />} />
+        <Route path="training-records" element={<TrainingRecords />} />
         <Route path="doc-catalogue" element={<Navigate to="/dashboard/document-library" replace />} />
         <Route path="venue-register" element={<VenueRegister />} />
         <Route path="regulatory-rules" element={<RegulatoryRules />} />

@@ -1260,3 +1260,8 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Overview "At a Glance" panel labels Title Cased across industries.
 - Created /app/memory/SAFEBASE_CAPABILITIES.md: implementation-verified capability summary for website/marketing (status-tagged).
 - Flag: frontend pricing.config.js (4-tier marketing ladder) disagrees with enforced 3-plan catalogue.py.
+
+## Iter108 (Dec 2026) — Website v2 + Training Records
+- Public site rebuilt from SafeBase_Website_Copy_v2 + handover (industry pages, platform, pricing, legal summaries, META titles, redirects, scroll-to-top).
+- Training Records: GET /api/training-records (managers team scope, others own); web /dashboard/training-records; mobile /me/training. Tested iteration_108 (all pass).
+- Follow-up: reverted product visuals to illustrated example screens (real captures too small); fixed dark-section text contrast (FAQ, tables, cards, CTAs); CTAs single line on desktop; wider two-line hero headings; Title Case nav/footer/mega menu.
