@@ -315,6 +315,10 @@ def register_governance_v1_routes(api_router, *, db, get_current_user_dep):
         from routes.project_packs import packs_sweep
         from routes.swms_signoff import swms_sweep
         asyncio.create_task(packs_sweep(db))
+        from routes.inductions_v2 import inductions_sweep
+        asyncio.create_task(inductions_sweep(db))
+        from routes.people_access import invite_reminder_sweep
+        asyncio.create_task(invite_reminder_sweep(db))
         asyncio.create_task(swms_sweep(db))
         return {"ok": True}
 

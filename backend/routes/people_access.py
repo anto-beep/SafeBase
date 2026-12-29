@@ -48,6 +48,30 @@ def role_label(group, user):
             "safety_manager": "Safety Manager", "administrator": "Administrator", "billing_manager": "Billing Manager", "worker": "Worker"}.get(group, GROUPS[group]["label"])
 
 
+async def invite_reminder_sweep(db):
+    """One friendly reminder for invites still pending after three days. A fresh link replaces the old one."""
+    import os
+    from routes.email_util import send_email
+    base = (os.environ.get("APP_PUBLIC_URL") or "").rstrip("/")
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
+    now = datetime.now(timezone.utc).isoformat()
+    async for inv in db.user_invites.find({"status": "pending", "created_at": {"$lt": cutoff}, "reminded_at": None, "expires_at": {"$gt": now}}, {"_id": 0}):
+        token = secrets.token_urlsafe(24)
+        await db.user_invites.update_one({"invite_id": inv["invite_id"]}, {"$set": {"token_hash": _digest(token), "reminded_at": now}, "$unset": {"token": ""}})
+        owner = await db.users.find_one({"user_id": inv["account_id"]}, {"_id": 0, "business_name": 1, "company_name": 1, "industry": 1})
+        biz = (owner or {}).get("business_name") or (owner or {}).get("company_name") or "Your team"
+        role = role_label(inv["policy_group"], type("U", (), {"industry": (owner or {}).get("industry")}))
+        try:
+            await send_email(to=inv["email"], subject=f"Friendly reminder: {biz} is waiting for you on SafeBase",
+                             html=f"<p>Hi,</p><p>Just a friendly nudge. {biz} invited you to SafeBase as <b>{role}</b> a few days ago and your account is not set up yet.</p>"
+                                  f"<p>{GROUPS[inv['policy_group']]['summary']}</p>"
+                                  f"<p><a href='{base}/accept-invite/{token}' style='display:inline-block;background:#4338CA;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none'>Set Up My Account</a></p>"
+                                  f"<p>It takes about a minute. You choose your own password. This new link replaces the one in the first email.</p>",
+                             account_id=inv["account_id"], kind="invite_reminder")
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def register_people_access_routes(api_router, *, db, get_current_user_dep, worker_blockers, hash_password, active_permit_for):
     async def business_name(acct):
         u = await db.users.find_one({"user_id": acct}, {"_id": 0, "company_name": 1, "business_name": 1, "name": 1}) or {}

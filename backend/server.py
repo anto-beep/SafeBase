@@ -122,6 +122,8 @@ def _active_user(user_doc):
 
 class WorkerIn(BaseModel):
     name: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
     role: str
@@ -1330,10 +1332,10 @@ async def get_report(report_type: str, current_user: User = Depends(get_current_
 
     if report_type == "compliance_score":
         # Simple compliance score
-        docs_total = await db.documents.count_documents({"user_id": uid})
-        workers_total = await db.workers.count_documents({"user_id": uid})
-        licences = await db.licences.find({"user_id": uid}, {"_id": 0}).to_list(1000)
-        incidents = await db.incidents.find({"user_id": uid}, {"_id": 0}).to_list(1000)
+        docs_total = await db.documents.count_documents(owner_view(current_user))
+        workers_total = await db.workers.count_documents(owner_view(current_user))
+        licences = await db.licences.find(owner_view(current_user), {"_id": 0}).to_list(1000)
+        incidents = await db.incidents.find(owner_view(current_user), {"_id": 0}).to_list(1000)
         expired = 0
         expiring = 0
         for lic in licences:
@@ -1368,7 +1370,7 @@ async def get_report(report_type: str, current_user: User = Depends(get_current_
         }
 
     if report_type == "incidents_trend":
-        incidents = await db.incidents.find({"user_id": uid}, {"_id": 0}).to_list(5000)
+        incidents = await db.incidents.find(owner_view(current_user), {"_id": 0}).to_list(5000)
         by_type = {}
         by_severity = {}
         by_month = {}
@@ -1384,7 +1386,7 @@ async def get_report(report_type: str, current_user: User = Depends(get_current_
                 "rows": incidents[:200]}
 
     if report_type == "licence_expiry":
-        licences = await db.licences.find({"user_id": uid}, {"_id": 0}).to_list(2000)
+        licences = await db.licences.find(owner_view(current_user), {"_id": 0}).to_list(2000)
         out = {"valid": [], "expiring": [], "expired": []}
         for lic in licences:
             exp = lic.get("expiry_date")
@@ -1406,8 +1408,8 @@ async def get_report(report_type: str, current_user: User = Depends(get_current_
                 "counts": {k: len(v) for k, v in out.items()}, **out}
 
     if report_type == "training_matrix":
-        workers = await db.workers.find({"user_id": uid}, {"_id": 0}).to_list(500)
-        licences = await db.licences.find({"user_id": uid}, {"_id": 0}).to_list(2000)
+        workers = await db.workers.find(owner_view(current_user), {"_id": 0}).to_list(500)
+        licences = await db.licences.find(owner_view(current_user), {"_id": 0}).to_list(2000)
         # build types
         lic_types = sorted({lic.get("licence_type", "Unknown") for lic in licences})
         # map worker_id -> set of licence_type
@@ -1431,32 +1433,32 @@ async def get_report(report_type: str, current_user: User = Depends(get_current_
                 "licence_types": lic_types, "workers_count": len(workers), "rows": matrix}
 
     if report_type == "swms_register":
-        docs = await db.documents.find({"user_id": uid}, {"_id": 0}).to_list(1000)
+        docs = await db.documents.find(owner_view(current_user), {"_id": 0}).to_list(1000)
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(docs), "rows": docs}
 
     if report_type == "toolbox_talks_log":
-        rows = await db.safety_toolbox_talks.find({"user_id": uid}, {"_id": 0}).sort("scheduled_at", -1).to_list(500)
+        rows = await db.safety_toolbox_talks.find(owner_view(current_user), {"_id": 0}).sort("scheduled_at", -1).to_list(500)
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(rows), "rows": rows}
 
     if report_type == "risk_register_export":
-        rows = await db.safety_risks.find({"user_id": uid}, {"_id": 0}).to_list(500)
+        rows = await db.safety_risks.find(owner_view(current_user), {"_id": 0}).to_list(500)
         rows = [_enrich("risks", r) for r in rows]
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(rows), "rows": rows}
 
     if report_type == "inspections_summary":
-        rows = await db.safety_inspections.find({"user_id": uid}, {"_id": 0}).to_list(500)
+        rows = await db.safety_inspections.find(owner_view(current_user), {"_id": 0}).to_list(500)
         by_outcome = {}
         for r in rows:
             by_outcome[r.get("outcome", "pending")] = by_outcome.get(r.get("outcome", "pending"), 0) + 1
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(rows), "by_outcome": by_outcome, "rows": rows}
 
     if report_type == "plant_register":
-        rows = await db.safety_plant.find({"user_id": uid}, {"_id": 0}).to_list(500)
+        rows = await db.safety_plant.find(owner_view(current_user), {"_id": 0}).to_list(500)
         rows = [_enrich("plant", r) for r in rows]
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(rows), "rows": rows}
 
     if report_type == "worker_roster":
-        rows = await db.workers.find({"user_id": uid}, {"_id": 0}).to_list(500)
+        rows = await db.workers.find(owner_view(current_user), {"_id": 0}).to_list(500)
         return {"meta": meta, "generated_at": now.isoformat(), "total": len(rows), "rows": rows}
 
     return {"meta": meta, "generated_at": now.isoformat(), "rows": []}
@@ -1824,7 +1826,7 @@ INDUCTION_DEFAULT_QUESTIONS = {
 # -------- TradeInduct: induction programs + invite codes --------
 @api_router.get("/tradeinduct/programs")
 async def list_induction_programs(current_user: User = Depends(get_current_user)):
-    rows = await db.induction_programs.find(owner_view(current_user), {"_id": 0}).sort("created_at", -1).to_list(200)
+    rows = await db.induction_programs.find({**owner_view(current_user), "deleted_at": None}, {"_id": 0}).sort("created_at", -1).to_list(200)
     return rows
 
 
@@ -1847,6 +1849,8 @@ async def get_default_induction_questions(current_user: User = Depends(get_curre
 
 @api_router.post("/tradeinduct/programs")
 async def create_induction_program(body: dict, current_user: User = Depends(get_current_user)):
+    from routes.inductions_v2 import builder_check, clean_program
+    builder_check(current_user)
     pid = f"ip_{uuid.uuid4().hex[:10]}"
     code = body.get("code") or uuid.uuid4().hex[:6].upper()
     # ensure uniqueness across ALL programs
@@ -1866,6 +1870,8 @@ async def create_induction_program(body: dict, current_user: User = Depends(get_
         "trade": body.get("trade", ""),
         "industry": user_industry,
         "questions": body.get("questions") or default_qs,
+        **clean_program(body),
+        "created_by_name": current_user.name,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     doc.setdefault("account_id", account_id_for(current_user))
@@ -1875,8 +1881,10 @@ async def create_induction_program(body: dict, current_user: User = Depends(get_
 
 @api_router.delete("/tradeinduct/programs/{program_id}")
 async def delete_induction_program(program_id: str, current_user: User = Depends(get_current_user)):
-    res = await db.induction_programs.delete_one({"program_id": program_id, "user_id": current_user.user_id})
-    return {"deleted": res.deleted_count}
+    from routes.inductions_v2 import builder_check
+    builder_check(current_user)
+    res = await db.induction_programs.update_one({"program_id": program_id, **owner_view(current_user)}, {"$set": {"deleted_at": datetime.now(timezone.utc).isoformat()}})
+    return {"deleted": res.modified_count}
 
 
 @api_router.get("/tradeinduct/programs/{program_id}/submissions")
@@ -3012,6 +3020,10 @@ from routes.project_packs import register_project_pack_routes  # noqa: E402
 register_project_pack_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.swms_signoff import register_swms_signoff_routes  # noqa: E402
 register_swms_signoff_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.doc_catalogue import register_doc_catalogue_routes  # noqa: E402
+register_doc_catalogue_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.inductions_v2 import register_induction_v2_routes  # noqa: E402
+register_induction_v2_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.handovers import register_handover_routes  # noqa: E402
 register_handover_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from coverage import register_coverage_routes  # noqa: E402

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { useCapabilities } from "@/context/CapabilitiesContext";
 import { SiteMap } from "@/components/siteops/ProjectCard";
 import { SignatureView } from "@/components/siteops/SignaturePad";
 
@@ -120,7 +121,10 @@ function ProjectDocs({ site }) {
   useEffect(() => { if (!made.some((d) => ["queued", "generating"].includes(d.status))) return undefined; const t = setInterval(load, 6000); return () => clearInterval(t); }, [made, load]);
   const ready = made.filter((d) => ["draft", "final"].includes(d.status));
   const [view, setView] = useState(null);
-  const review = async (id) => { if (view?.doc_id === id) { setView(null); return; } try { setView((await api.get(`/projects/${site}/documents/${id}`)).data); } catch (e) { err(e); } };
+  const [reads, setReads] = useState(null);
+  const loadReads = (id) => api.get(`/projects/${site}/documents/${id}/reads`).then((r) => setReads(r.data)).catch(() => setReads(null));
+  const review = async (id) => { if (view?.doc_id === id) { setView(null); return; } try { const v = (await api.get(`/projects/${site}/documents/${id}`)).data; setView(v); setReads(null); if (v.status === "final") loadReads(id); } catch (e) { err(e); } };
+  const nudge = async (id, wid) => { try { const r = await api.post(`/projects/${site}/documents/${id}/nudge`, { worker_ids: wid ? [wid] : [] }); toast.success(`Reminder sent to ${r.data.nudged} ${r.data.nudged === 1 ? "person" : "people"}`); loadReads(id); } catch (e) { err(e); } };
   const approve = async (id) => { try { const r = await api.post(`/projects/${site}/documents/${id}/approve`); toast.success(r.data.packs_updated ? "Approved and added to this site's worker pack" : "Approved. It joins the next worker pack for this site"); setView(null); load(); } catch (e) { err(e); } };
   const bundle = async () => {
     try {
@@ -144,7 +148,15 @@ function ProjectDocs({ site }) {
           {view?.doc_id === d.job_id && <div className="basis-full">
             <div className="max-h-[420px] overflow-y-auto rounded-md bg-surface-sunken p-4 text-[15px] leading-6 [&_h1]:text-[22px] [&_h1]:font-bold [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:mt-3 [&_table]:w-full [&_td]:border [&_td]:border-border-subtle [&_td]:p-1 [&_th]:border [&_th]:p-1 [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: view.html }} data-testid="project-doc-preview" />
             {view.status === "draft" ? <button type="button" className={`${btn} mt-2`} onClick={() => approve(d.job_id)} data-testid={`project-doc-approve-${d.job_id}`}>I Have Reviewed It, Approve</button>
-              : <p className="mt-2 text-[13px] text-ink-secondary">Approved by {view.approved_by || "a manager"}{view.approved_at ? ` on ${new Date(view.approved_at).toLocaleDateString("en-AU")}` : ""}.</p>}</div>}</li>))}</ul>}
+              : <p className="mt-2 text-[13px] text-ink-secondary">Approved by {view.approved_by || "a manager"}{view.approved_at ? ` on ${new Date(view.approved_at).toLocaleDateString("en-AU")}` : ""}.</p>}
+            {view.status === "final" && reads && <div className="mt-3 rounded-md border border-border-subtle p-3" data-testid="project-doc-reads">
+              <div className="flex flex-wrap items-center gap-2"><p className="flex-1 font-semibold">Read By {reads.read} Of {reads.total}</p>
+                {reads.read < reads.total && <button type="button" className={out} onClick={() => nudge(d.job_id)} data-testid="project-doc-nudge-all">Nudge Everyone Who Has Not Read It</button>}</div>
+              {reads.total === 0 && <p className="text-[13px] text-ink-secondary mt-1">It goes to crew with the next pack send.</p>}
+              <ul className="mt-2 divide-y divide-border-subtle">{reads.people.map((x) => (
+                <li key={`${x.pack_id}-${x.worker_id}`} className="py-1.5 flex items-center gap-2 text-[14px]" data-testid={`project-doc-read-${x.worker_id}`}><span className="flex-1">{x.name}</span>
+                  {x.read ? <span className="text-brand-800 font-semibold">Read {x.read_at ? new Date(x.read_at).toLocaleDateString("en-AU") : ""}</span>
+                    : <><span className="text-[#8a3a06]">Not Read{x.nudged_at ? `, nudged ${new Date(x.nudged_at).toLocaleDateString("en-AU")}` : ""}</span><button type="button" className="underline font-semibold" onClick={() => nudge(d.job_id, x.worker_id)} data-testid={`project-doc-nudge-${x.worker_id}`}>Nudge</button></>}</li>))}</ul></div>}</div>}</li>))}</ul>}
       {made.length > 0 && <p className="mt-3 text-[13px] text-ink-secondary">Approved documents are added to this site's worker pack and go out with the next scheduled send. Crew who already have the pack get an in-app message and email.</p>}
       {ready.length > 0 && <button type="button" className={`${out} mt-3`} onClick={bundle} data-testid="project-docs-bundle">Download All As One PDF ({ready.length})</button>}
     </section>
@@ -153,12 +165,14 @@ function ProjectDocs({ site }) {
 
 function AllProjects({ current, onPick }) {
   const [rows, setRows] = useState(null);
+  const { caps } = useCapabilities() || {};
+  const canCreate = !["supervisor", "worker"].includes(caps?.policy_group);
   useEffect(() => { api.get("/projects/overview").then((r) => setRows(r.data)).catch(() => setRows([])); }, []);
   const tone = { active: "bg-brand-50 text-brand-800", upcoming: "bg-[#fef7e0] text-[#8a3a06]", finished: "bg-surface-sunken text-ink-secondary" };
   return (
     <section className={card} data-testid="all-projects">
       <div className="flex flex-wrap items-center justify-between gap-2"><H>All Projects</H>
-        <a href="/dashboard/sites?new=1" className={`${btn} inline-flex items-center`} data-testid="project-new">Add A New Project Site</a></div>
+        {canCreate && <a href="/dashboard/sites?new=1" className={`${btn} inline-flex items-center`} data-testid="project-new">Add A New Project Site</a>}</div>
       <p className="text-[14px] text-ink-secondary">A project is a site in your Sites register. Use Add A New Project Site to create one, then pick it here to set the details workers see and send its pack.</p>
       {rows === null ? <div className="h-24 mt-3 rounded-md bg-surface-sunken animate-pulse" /> : (
         <div className="mt-3 overflow-x-auto"><table className="w-full text-[14px]" data-testid="all-projects-table">

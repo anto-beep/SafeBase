@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SitesMap from "@/components/SitesMap";
 import api from "@/lib/api";
+import { useCapabilities } from "@/context/CapabilitiesContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +34,7 @@ function TypePicker({ types, value, onChange }) {
 }
 
 export default function Sites() {
+  const { caps } = useCapabilities() || {};
   const [rows, setRows] = useState([]);
   const [prof, setProf] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -71,7 +73,7 @@ export default function Sites() {
 <h1 className="font-display text-4xl font-semibold mt-2" data-testid="sites-title">Your {prof?.label || "Sites"}</h1>
           <p className="text-ink-secondary mt-2 text-[15px]">Every {S.toLowerCase()} in the account, with its contacts and the details your obligations depend on. Used by incidents, inspections, rosters and evidence packs.</p>
         </div>
-        <Button onClick={() => setEditing({ ...EMPTY })} className="h-11" data-testid="add-site-btn"><Plus className="mr-2" weight="bold" /> Add {S}</Button>
+        {!["supervisor", "worker"].includes(caps?.policy_group) && <Button onClick={() => setEditing({ ...EMPTY })} className="h-11" data-testid="add-site-btn"><Plus className="mr-2" weight="bold" /> Add {S}</Button>}
       </div>
 
       <div className="surface-card overflow-x-auto">

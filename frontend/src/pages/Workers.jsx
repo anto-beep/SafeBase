@@ -83,7 +83,7 @@ export default function Workers() {
     try {
       const authorise = impact?.new_cover > 0 && impact?.can_authorise ? "?capacity_authorised=true" : "";
       await api.post(`/workers${authorise}`, {
-        name: form.name, email: form.email, phone: form.phone,
+        name: form.name, first_name: form.first_name, last_name: form.last_name, email: form.email, phone: form.phone,
         role: finalRole,
       });
       notify("saved", "Worker added", `${form.name || "New worker"}. Add their credentials before site clearance.`, { label: "Add credential", onClick: () => { window.location.assign("/dashboard/licences?new=1"); } });
@@ -130,9 +130,11 @@ export default function Workers() {
               <DialogTitle className="font-display text-2xl">Add worker</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-3">
-              <div>
-                <Label className="label-eyebrow">Name <span className="req-tag">Required</span></Label>
-                <Input data-testid="wrk-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-2 h-11 rounded-md border-border-strong" />
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label className="label-eyebrow">First Name <span className="req-tag">Required</span></Label>
+                  <Input data-testid="wrk-first-name" required value={form.first_name || ""} onChange={(e) => setForm({ ...form, first_name: e.target.value, name: `${e.target.value} ${form.last_name || ""}`.trim() })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
+                <div><Label className="label-eyebrow">Last Name <span className="req-tag">Required</span></Label>
+                  <Input data-testid="wrk-last-name" required value={form.last_name || ""} onChange={(e) => setForm({ ...form, last_name: e.target.value, name: `${form.first_name || ""} ${e.target.value}`.trim() })} className="mt-2 h-11 rounded-md border-border-strong" /></div>
               </div>
               <div>
                 <Label className="label-eyebrow">Role <span className="req-tag">Required</span></Label>

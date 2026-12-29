@@ -30,7 +30,8 @@ def register_handover_routes(api_router, *, db, get_current_user_dep):
         note = str(body.get("note") or "").strip()
         if len(note) < 5:
             raise HTTPException(422, "Write what the next supervisor needs to know")
-        doc = {"handover_id": f"hnd_{uuid.uuid4().hex[:10]}", "account_id": acct, "site_id": sid, "site_name": site.get("name"),
+        photos = [str(x) for x in (body.get("photo_ids") or [])][:6]
+        doc = {"photo_ids": photos, "handover_id": f"hnd_{uuid.uuid4().hex[:10]}", "account_id": acct, "site_id": sid, "site_name": site.get("name"),
                "note": note[:3000], "open_issues": str(body.get("open_issues") or "").strip()[:2000], "crew_notes": str(body.get("crew_notes") or "").strip()[:1000],
                "author_id": current_user.user_id, "author_name": current_user.name, "created_at": now_iso(), "seen_by": [], "deleted_at": None}
         await db.shift_handovers.insert_one({**doc})

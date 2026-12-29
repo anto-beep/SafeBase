@@ -1,0 +1,5178 @@
+[
+{
+"id": "cat_001",
+"set": "core",
+"category": "Core WHS",
+"name": "WHS policy and responsibilities statement",
+"purpose": "",
+"status": "GP",
+"notes": "Supports officer due diligence, WHS Act s27 [U]",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_002",
+"set": "core",
+"category": "Core WHS",
+"name": "Risk register and risk assessment",
+"purpose": "",
+"status": "M duty; written form GP",
+"notes": "Risk management duty and hierarchy of controls; a written form is required only where a specific regulation says so [S]",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_003",
+"set": "core",
+"category": "Core WHS",
+"name": "Hazard report form",
+"purpose": "",
+"status": "GP",
+"notes": "Feeds the risk register",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_004",
+"set": "core",
+"category": "Core WHS",
+"name": "Incident and injury register",
+"purpose": "",
+"status": "C",
+"notes": "Register of injuries required under workers compensation law in several states [U]",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_005",
+"set": "core",
+"category": "Core WHS",
+"name": "Notifiable incident record",
+"purpose": "",
+"status": "M",
+"notes": "WHS Act s38: keep 5 years from notification; applies everywhere except Victoria [S]",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_006",
+"set": "core",
+"category": "Core WHS",
+"name": "Emergency plan and evacuation diagram",
+"purpose": "",
+"status": "M",
+"notes": "Model reg 43 [S]; AS 3745 is paywalled; Victoria relies on the general duty [U]",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_007",
+"set": "core",
+"category": "Core WHS",
+"name": "First aid assessment, kit checklist, first aider register",
+"purpose": "",
+"status": "M to provide first aid; written assessment GP",
+"notes": "Model reg 42 and the First aid Code of Practice [U]",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_008",
+"set": "core",
+"category": "Core WHS",
+"name": "Consultation arrangements, HSR records, HSC minutes, issue resolution procedure",
+"purpose": "",
+"status": "M duty to consult; records GP",
+"notes": "WHS Act Part 5 [U]",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_009",
+"set": "core",
+"category": "Core WHS",
+"name": "Toolbox talk and safety meeting minutes",
+"purpose": "",
+"status": "GP",
+"notes": "Evidence of consultation",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_010",
+"set": "core",
+"category": "Core WHS",
+"name": "Hazardous chemicals register and SDS library",
+"purpose": "",
+"status": "C (hazardous chemicals used)",
+"notes": "Model regs 344 and 346; manifest above threshold quantities [U]",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_011",
+"set": "core",
+"category": "Core WHS",
+"name": "Hazardous manual tasks risk assessment",
+"purpose": "",
+"status": "M duty; written form GP",
+"notes": "Model reg 60 [U]",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_012",
+"set": "core",
+"category": "Core WHS",
+"name": "PPE issue and inspection register",
+"purpose": "",
+"status": "GP",
+"notes": "Providing PPE is mandatory [U]",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_013",
+"set": "core",
+"category": "Core WHS",
+"name": "Worker induction record",
+"purpose": "",
+"status": "M to train and instruct; record GP",
+"notes": "Model reg 39 [U]",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_014",
+"set": "core",
+"category": "Core WHS",
+"name": "Training, licence and competency matrix",
+"purpose": "",
+"status": "GP; sighting licences for high risk work is M",
+"notes": "High risk work licensing [U]",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_015",
+"set": "core",
+"category": "Core WHS",
+"name": "Return to work program and injury management plan",
+"purpose": "",
+"status": "C by state",
+"notes": "NSW RTW program; Victorian RTW coordinator; Queensland coordinator above a wages threshold [U]",
+"type": "Plan, Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_016",
+"set": "core",
+"category": "Core WHS",
+"name": "Psychosocial hazard risk assessment",
+"purpose": "",
+"status": "M",
+"notes": "Model regs 55A to 55D [U]; Victorian Psychological Health Regulations from 1 Dec 2025 [V]; a written prevention plan is optional in Victoria (WorkSafe template) [S]",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_017",
+"set": "core",
+"category": "Core WHS",
+"name": "Sexual harassment prevention plan",
+"purpose": "",
+"status": "M in Qld; GP elsewhere",
+"notes": "Qld WHS Reg s55H, from 1 March 2025 [V]; review after a report, on HSR request, or every 3 years [S]; elsewhere the positive duty under Sex Discrimination Act s47C [U]",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_018",
+"set": "core",
+"category": "Core WHS",
+"name": "Workplace violence and aggression procedure",
+"purpose": "",
+"status": "M duty; written form GP",
+"notes": "Psychosocial hazard; links to WPO evidence",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_019",
+"set": "core",
+"category": "Core WHS",
+"name": "Drug and alcohol policy",
+"purpose": "",
+"status": "GP",
+"notes": "C by contract",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_020",
+"set": "core",
+"category": "Core WHS",
+"name": "Fatigue management policy",
+"purpose": "",
+"status": "GP (M for heavy vehicles)",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_021",
+"set": "core",
+"category": "Core WHS",
+"name": "Young worker supervision record",
+"purpose": "",
+"status": "GP",
+"notes": "Child employment permits apply in some states [U]",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_022",
+"set": "core",
+"category": "Core WHS",
+"name": "Plant and equipment register",
+"purpose": "",
+"status": "GP; registered plant records M",
+"notes": "Keep for as long as the plant is used, model reg 237 [S]",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_023",
+"set": "core",
+"category": "Core WHS",
+"name": "Electrical test and tag register",
+"purpose": "",
+"status": "C (hostile environments)",
+"notes": "Model reg 150; AS/NZS 3760 is paywalled [U]",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_024",
+"set": "core",
+"category": "Core WHS",
+"name": "RCD test register",
+"purpose": "",
+"status": "C",
+"notes": "Model regs 164 to 165 [U]",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_025",
+"set": "core",
+"category": "Core WHS",
+"name": "Asbestos register and asbestos management plan",
+"purpose": "",
+"status": "C (buildings constructed before 31 Dec 2003)",
+"notes": "Model regs 425 and 429 [U]",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_026",
+"set": "core",
+"category": "Core WHS",
+"name": "Officer due diligence report",
+"purpose": "",
+"status": "GP",
+"notes": "WHS Act s27 [U]",
+"type": "Periodic",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_027",
+"set": "core",
+"category": "Core WHS",
+"name": "Workplace inspection and audit checklists",
+"purpose": "",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_028",
+"set": "core",
+"category": "Core WHS",
+"name": "Corrective action register",
+"purpose": "",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_029",
+"set": "core",
+"category": "Core WHS",
+"name": "Health monitoring register",
+"purpose": "",
+"status": "C",
+"notes": "Keep 30 years; 40 years for asbestos [S]",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_030",
+"set": "core",
+"category": "Core WHS",
+"name": "Policy and code of conduct acknowledgements",
+"purpose": "",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_031",
+"set": "core",
+"category": "Core WHS",
+"name": "Privacy policy and collection notice",
+"purpose": "",
+"status": "C",
+"notes": "Privacy Act APP 1; all health service providers are covered [U]",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_032",
+"set": "core",
+"category": "Core WHS",
+"name": "Workplace surveillance notice and CCTV policy",
+"purpose": "",
+"status": "C",
+"notes": "NSW Workplace Surveillance Act 2005; ACT and Vic rules differ [U]",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_033",
+"set": "core",
+"category": "Core WHS",
+"name": "Records retention schedule",
+"purpose": "",
+"status": "GP",
+"notes": "Holds every retention period in this catalogue",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_034",
+"set": "contractor",
+"category": "Contractor",
+"name": "Contractor and subcontractor prequalification questionnaire",
+"purpose": "Vet capability",
+"status": "GP; overlapping duties, WHS Act s46 [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_035",
+"set": "contractor",
+"category": "Contractor",
+"name": "Contractor WHS management or safety plan",
+"purpose": "Contractor's controls",
+"status": "GP; M for principal contractors",
+"notes": "",
+"type": "Plan",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_036",
+"set": "contractor",
+"category": "Contractor",
+"name": "Insurance currency register (public liability, workers comp, PI, motor vehicle)",
+"purpose": "Track expiry",
+"status": "GP; PI is M for AHPRA-registered practitioners [U]",
+"notes": "",
+"type": "Reg",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_037",
+"set": "contractor",
+"category": "Contractor",
+"name": "Licence and registration register",
+"purpose": "Trade, security, labour hire, AHPRA",
+"status": "M to verify [U]",
+"notes": "",
+"type": "Reg",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_038",
+"set": "contractor",
+"category": "Contractor",
+"name": "SWMS review and acceptance record",
+"purpose": "Principal contractor collects and reviews SWMS",
+"status": "M under reg 309(2) arrangements [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_039",
+"set": "contractor",
+"category": "Contractor",
+"name": "Contractor induction and site acknowledgement",
+"purpose": "Site rules and sign-in",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_040",
+"set": "contractor",
+"category": "Contractor",
+"name": "Labour hire agreement and licence check",
+"purpose": "Confirm provider is licensed",
+"status": "C: QLD, VIC, SA (all industries from 29 Jan 2026, grace period to 29 Jul 2026, per Consumer and Business Services SA [V]) and ACT; no scheme in NSW, WA, TAS or NT [S]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_041",
+"set": "contractor",
+"category": "Contractor",
+"name": "Contractor performance review",
+"purpose": "Post-job rating",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_042",
+"set": "contractor",
+"category": "Contractor",
+"name": "Principal contractor appointment",
+"purpose": "Written appointment",
+"status": "C: $250,000 or more (model reg 293) [S]; Victoria $350,000 or more [V]",
+"notes": "",
+"type": "Plan",
+"priority": "",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"trades"
+]
+},
+{
+"id": "cat_043",
+"set": "contractor",
+"category": "Contractor",
+"name": "Subcontractor statement and payment declarations",
+"purpose": "Prove workers comp and wages paid",
+"status": "C: NSW [U]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_044",
+"set": "contractor",
+"category": "Contractor",
+"name": "Chain of responsibility contractor agreement",
+"purpose": "Allocate CoR duties",
+"status": "GP; supports the HVNL primary duty [U]",
+"notes": "",
+"type": "Plan",
+"priority": "",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_045",
+"set": "contractor",
+"category": "Contractor",
+"name": "NDIS and aged care subcontractor assurance",
+"purpose": "Subcontracted supports meet the Standards",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_046",
+"set": "contractor",
+"category": "Contractor",
+"name": "Agency staff credential verification",
+"purpose": "Screening, AHPRA, training",
+"status": "C in AC and ND [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis"
+]
+},
+{
+"id": "cat_047",
+"set": "contractor",
+"category": "Contractor",
+"name": "Contractor work permit (centre or site)",
+"purpose": "Host permit to work",
+"status": "C: landlord condition",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_048",
+"set": "contractor",
+"category": "Contractor",
+"name": "Security contractor licence check",
+"purpose": "Guard and crowd controller licences",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_049",
+"set": "contractor",
+"category": "Contractor",
+"name": "Owner-driver contract and information booklet",
+"purpose": "Engagement terms",
+"status": "C: Victorian Owner Drivers and Forestry Contractors Act 2005; NSW Chapter 6 [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_050",
+"set": "incident",
+"category": "Incident",
+"name": "Hazard report",
+"purpose": "Pre-harm report",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_051",
+"set": "incident",
+"category": "Incident",
+"name": "Near miss report",
+"purpose": "No-injury events",
+"status": "GP; a dangerous incident is notifiable [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_052",
+"set": "incident",
+"category": "Incident",
+"name": "Incident report form",
+"purpose": "Initial facts",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_053",
+"set": "incident",
+"category": "Incident",
+"name": "Notifiable incident record and regulator notification",
+"purpose": "Death, serious injury or illness, dangerous incident",
+"status": "M; keep 5 years [S]; Victoria OHS Act ss38 to 39 [U]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_054",
+"set": "incident",
+"category": "Incident",
+"name": "Site preservation record",
+"purpose": "Scene not disturbed",
+"status": "M for notifiable incidents [U]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_055",
+"set": "incident",
+"category": "Incident",
+"name": "Incident investigation report (ICAM, 5 Whys, TapRoot)",
+"purpose": "Root causes",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_056",
+"set": "incident",
+"category": "Incident",
+"name": "Witness statement",
+"purpose": "Account of events",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_057",
+"set": "incident",
+"category": "Incident",
+"name": "Root cause analysis and corrective action plan",
+"purpose": "Actions and owners",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_058",
+"set": "incident",
+"category": "Incident",
+"name": "Injury register",
+"purpose": "All injuries",
+"status": "C by state",
+"notes": "",
+"type": "Reg",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_059",
+"set": "incident",
+"category": "Incident",
+"name": "First aid treatment record",
+"purpose": "Treatment given",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_060",
+"set": "incident",
+"category": "Incident",
+"name": "Workers compensation claim form and employer report",
+"purpose": "Insurer notice",
+"status": "M within state timeframes [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_061",
+"set": "incident",
+"category": "Incident",
+"name": "Return to work and suitable duties plan",
+"purpose": "Graduated return",
+"status": "C by state [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_062",
+"set": "incident",
+"category": "Incident",
+"name": "RTW coordinator records",
+"purpose": "Case notes",
+"status": "C by state [U]",
+"notes": "",
+"type": "Person",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_063",
+"set": "incident",
+"category": "Incident",
+"name": "Incident register",
+"purpose": "Trends",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_064",
+"set": "incident",
+"category": "Incident",
+"name": "Regulator correspondence log",
+"purpose": "Notices and responses",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_065",
+"set": "incident",
+"category": "Incident",
+"name": "Aged care SIRS notification",
+"purpose": "Priority 1 within 24 hours; Priority 2 within 30 days",
+"status": "M, Aged Care Rules 2025 ss165A-25 and 165A-30 [S]; covers Support at Home from 1 Nov 2025 [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_066",
+"set": "incident",
+"category": "Incident",
+"name": "NDIS 24-hour reportable incident notice",
+"purpose": "Death, serious injury, abuse or neglect, unlawful contact, sexual misconduct",
+"status": "M for registered providers [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_067",
+"set": "incident",
+"category": "Incident",
+"name": "NDIS 5-day and final reports",
+"purpose": "Detail and actions",
+"status": "M [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"ndis"
+]
+},
+{
+"id": "cat_068",
+"set": "incident",
+"category": "Incident",
+"name": "NDIS unauthorised restrictive practice report",
+"purpose": "Within 5 business days; 24 hours if harm caused",
+"status": "M [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"ndis"
+]
+},
+{
+"id": "cat_069",
+"set": "incident",
+"category": "Incident",
+"name": "NDIS monthly restrictive practice report",
+"purpose": "Due 5 business days after month end",
+"status": "M for implementing providers [S]",
+"notes": "",
+"type": "Periodic",
+"priority": "",
+"week_one": false,
+"industries": [
+"ndis"
+]
+},
+{
+"id": "cat_070",
+"set": "incident",
+"category": "Incident",
+"name": "Liquor incident register entry",
+"purpose": "Violence, anti-social behaviour, medical assistance",
+"status": "C in NSW where trading after midnight at least weekly; record within 24 hours; keep 3 years [V]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_071",
+"set": "incident",
+"category": "Incident",
+"name": "Queensland incident register or electronic security register",
+"purpose": "Injuries, removals, crowd controller details",
+"status": "C in Qld where crowd controllers are employed [V]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_072",
+"set": "incident",
+"category": "Incident",
+"name": "Heavy vehicle incident and breakdown report",
+"purpose": "Crash, breakdown, load shift",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_073",
+"set": "incident",
+"category": "Incident",
+"name": "Food recall and foodborne illness report",
+"purpose": "Complaints and recall actions",
+"status": "C: recall plan for wholesalers, manufacturers and importers [U]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_074",
+"set": "incident",
+"category": "Incident",
+"name": "Clinical incident and open disclosure record",
+"purpose": "Clinical harm",
+"status": "GP; M evidence under aged care Standard 5 [U]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_075",
+"set": "incident",
+"category": "Incident",
+"name": "Police report, CCTV evidence and WPO evidence pack",
+"purpose": "Evidence for a workplace protection order",
+"status": "C: ACT and SA in force (SA Act commenced 4 May 2026); Victorian Act starts by 26 Jul 2027; NSW Act No 62 of 2026 assented 18 Nov 2026, scheduled to commence 18 Nov 2027 unless proclaimed earlier [S]",
+"notes": "",
+"type": "Job",
+"priority": "",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_076",
+"set": "trades",
+"category": "Safety",
+"name": "SWMS (one template per HRCW activity)",
+"purpose": "HRCW controls",
+"status": "M, model regs 299 to 303; keep until the work is complete, and 2 years after a notifiable incident [S]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"hospitality",
+"retail",
+"trades"
+]
+},
+{
+"id": "cat_077",
+"set": "trades",
+"category": "Safety",
+"name": "Principal contractor WHS management plan",
+"purpose": "Project safety plan",
+"status": "M for projects of $250,000 or more, reg 309 [V]; in Victoria a health and safety coordination plan at $350,000 or more [V]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_078",
+"set": "trades",
+"category": "Safety",
+"name": "Site-specific safety plan (SSSP)",
+"purpose": "Site rules",
+"status": "GP or contract",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_079",
+"set": "trades",
+"category": "Safety",
+"name": "JSA, JHA or Take 5",
+"purpose": "Task risk",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_080",
+"set": "trades",
+"category": "Safety",
+"name": "Prestart meeting and site diary",
+"purpose": "Daily briefing",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_081",
+"set": "trades",
+"category": "Safety",
+"name": "Excavation permit and underground services record",
+"purpose": "Services located",
+"status": "M duty, reg 304 [S]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_082",
+"set": "trades",
+"category": "Safety",
+"name": "BYDA enquiry record",
+"purpose": "Services enquiry",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_083",
+"set": "trades",
+"category": "Safety",
+"name": "Asbestos removal control plan",
+"purpose": "Licensed removal",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_084",
+"set": "trades",
+"category": "Safety",
+"name": "Asbestos removal notice, clearance certificate, air monitoring",
+"purpose": "Regulator notice and clearance",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_085",
+"set": "trades",
+"category": "Safety",
+"name": "Demolition notification",
+"purpose": "Notifiable demolition",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_086",
+"set": "trades",
+"category": "Safety",
+"name": "Confined space entry permit",
+"purpose": "Authorise entry",
+"status": "M; keep until the work is complete [S]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_087",
+"set": "trades",
+"category": "Safety",
+"name": "Confined space risk assessment",
+"purpose": "Hazards",
+"status": "M; keep 28 days after the work, 2 years after a notifiable incident [S]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_088",
+"set": "trades",
+"category": "Safety",
+"name": "Hot work permit",
+"purpose": "Welding and cutting",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_089",
+"set": "trades",
+"category": "Safety",
+"name": "Working at heights permit and fall protection plan",
+"purpose": "Fall controls",
+"status": "M duty; permit GP [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_090",
+"set": "trades",
+"category": "Safety",
+"name": "Traffic management plan and traffic guidance scheme",
+"purpose": "Traffic",
+"status": "C: road authority [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_091",
+"set": "trades",
+"category": "Safety",
+"name": "Isolation and LOTO permit",
+"purpose": "Energy isolation",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_092",
+"set": "trades",
+"category": "Safety",
+"name": "Noise assessment and audiometric testing",
+"purpose": "Hearing",
+"status": "C where hearing protectors are used [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_093",
+"set": "trades",
+"category": "Safety",
+"name": "Silica risk control plan",
+"purpose": "High-risk crystalline silica processing",
+"status": "M from 1 Sept 2024 [V]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_094",
+"set": "trades",
+"category": "Safety",
+"name": "Respirable crystalline silica air monitoring and exceedance notice",
+"purpose": "Exposure",
+"status": "C [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_095",
+"set": "trades",
+"category": "Safety",
+"name": "Construction environmental management plan and erosion control",
+"purpose": "DA conditions",
+"status": "C [U]",
+"notes": "",
+"type": "Plan",
+"priority": "later",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_096",
+"set": "trades",
+"category": "Worker",
+"name": "White card (general construction induction) register",
+"purpose": "Sight cards",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_097",
+"set": "trades",
+"category": "Worker",
+"name": "High risk work licence register",
+"purpose": "Crane, forklift, scaffold, rigging, EWP, pressure equipment",
+"status": "M to verify [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_098",
+"set": "trades",
+"category": "Worker",
+"name": "Crystalline silica training record",
+"purpose": "Silica training",
+"status": "C [V]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_099",
+"set": "trades",
+"category": "Worker",
+"name": "Health monitoring record (silica, lead, asbestos)",
+"purpose": "Surveillance",
+"status": "C; keep 30 years, 40 for asbestos [S]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_100",
+"set": "trades",
+"category": "Plant",
+"name": "Plant prestart check",
+"purpose": "Daily check",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"retail",
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_101",
+"set": "trades",
+"category": "Plant",
+"name": "Scaffold handover certificate and inspection log",
+"purpose": "Fit for use",
+"status": "C: scaffolds over 4 m [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_102",
+"set": "trades",
+"category": "Plant",
+"name": "Crane and EWP inspection and lift plan",
+"purpose": "Lifting",
+"status": "GP; C for registered cranes",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_103",
+"set": "trades",
+"category": "Plant",
+"name": "Plant and plant design registration certificates",
+"purpose": "Registrable plant",
+"status": "C [U]",
+"notes": "",
+"type": "Reg",
+"priority": "later",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_104",
+"set": "trades",
+"category": "Plant",
+"name": "Pressure equipment inspection record",
+"purpose": "Boilers and vessels",
+"status": "C; standards paywalled",
+"notes": "",
+"type": "Periodic",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"trades"
+]
+},
+{
+"id": "cat_105",
+"set": "trades",
+"category": "Industry",
+"name": "Electrical compliance certificate",
+"purpose": "Certify electrical work",
+"status": "M. NSW CCEW; Vic Certificate of Electrical Safety; WA Electrical Safety Certificate plus Notice of Completion; Tas Certificate of Electrical Compliance; ACT Certificate of Electrical Safety; SA and NT certificate of compliance [S]. Qld: certificate of testing and compliance for installation work (Electrical Safety Regulation 2013 s227; s26 certificate of testing and safety); the contractor keeps a copy for at least 5 years [V]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_106",
+"set": "trades",
+"category": "Industry",
+"name": "Plumbing compliance record",
+"purpose": "Certify plumbing",
+"status": "M. NSW Notice of Work and Certificate of Compliance [U]; Victorian compliance certificate within 5 days, issued under the Building and Plumbing Commission [S]; Qld Form 4 to QBCC within 10 business days for notifiable work, with new building work as council permit work [V]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_107",
+"set": "trades",
+"category": "Industry",
+"name": "Backflow prevention annual test report",
+"purpose": "Testable device",
+"status": "C: water authority [U]; Qld install or replace is Form 4 work [V]; Qld Form 9 test report lodged with local government within 10 business days of testing [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"trades"
+]
+},
+{
+"id": "cat_108",
+"set": "trades",
+"category": "Industry",
+"name": "Gas compliance certificate and Type B appliance approval",
+"purpose": "Certify gas work",
+"status": "M; names vary by state [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"hospitality",
+"trades"
+]
+},
+{
+"id": "cat_109",
+"set": "trades",
+"category": "Industry",
+"name": "WPS and WPQR",
+"purpose": "Structural welding",
+"status": "C by contract; standards paywalled",
+"notes": "",
+"type": "Plan",
+"priority": "later",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_110",
+"set": "trades",
+"category": "Industry",
+"name": "Home warranty or domestic building insurance certificate",
+"purpose": "Residential work over the threshold",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"trades"
+]
+},
+{
+"id": "cat_111",
+"set": "trades",
+"category": "Industry",
+"name": "Cleaning chemical dilution chart and cleaning schedule",
+"purpose": "Cleaning trades",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"trades"
+]
+},
+{
+"id": "cat_112",
+"set": "retail",
+"category": "Safety",
+"name": "Store opening and closing checklist",
+"purpose": "Secure open and close",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_113",
+"set": "retail",
+"category": "Safety",
+"name": "Cash handling procedure",
+"purpose": "Limit cash",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_114",
+"set": "retail",
+"category": "Security",
+"name": "Armed robbery procedure and post-robbery checklist",
+"purpose": "Response",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_115",
+"set": "retail",
+"category": "Security",
+"name": "Customer aggression risk assessment",
+"purpose": "Customer-related psychosocial risk",
+"status": "M duty",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"ndis",
+"retail"
+]
+},
+{
+"id": "cat_116",
+"set": "retail",
+"category": "Security",
+"name": "Duress alarm test register",
+"purpose": "Alarms work",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_117",
+"set": "retail",
+"category": "Security",
+"name": "Banned customer and trespass register",
+"purpose": "Repeat offenders",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_118",
+"set": "retail",
+"category": "Security",
+"name": "WPO evidence pack",
+"purpose": "Order application",
+"status": "C: ACT and SA; Vic and NSW legislated [S]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_119",
+"set": "retail",
+"category": "Security",
+"name": "CCTV policy and signage",
+"purpose": "Lawful surveillance",
+"status": "C [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_120",
+"set": "retail",
+"category": "Security",
+"name": "Late-night and lone worker procedure",
+"purpose": "Isolated work",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"hospitality",
+"ndis",
+"retail"
+]
+},
+{
+"id": "cat_121",
+"set": "retail",
+"category": "Safety",
+"name": "Replenishment manual handling assessment",
+"purpose": "Stacking",
+"status": "M duty",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_122",
+"set": "retail",
+"category": "Plant",
+"name": "Ladder and step platform register",
+"purpose": "Inspect",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_123",
+"set": "retail",
+"category": "Plant",
+"name": "Forklift and pallet jack prestart",
+"purpose": "DC plant",
+"status": "GP; HRW licence",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_124",
+"set": "retail",
+"category": "Plant",
+"name": "Racking inspection report",
+"purpose": "Damage",
+"status": "GP; AS 4084 paywalled",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_125",
+"set": "retail",
+"category": "Safety",
+"name": "Loading dock and traffic management plan",
+"purpose": "Pedestrian separation",
+"status": "M duty; written form GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_126",
+"set": "retail",
+"category": "Worker",
+"name": "Young worker supervision record",
+"purpose": "Under-18 staff",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_127",
+"set": "retail",
+"category": "Food",
+"name": "Food safety supervisor certificate and nomination",
+"purpose": "Category 1 and 2 businesses",
+"status": "C, Standard 3.2.2A; recertify every 5 years [V]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_128",
+"set": "retail",
+"category": "Food",
+"name": "Food handler training register",
+"purpose": "Skills",
+"status": "C [V]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_129",
+"set": "retail",
+"category": "Food",
+"name": "Standard 3.2.2A evidence records (receipt, storage, cooking, cooling, reheating, hot holding, display, sanitising)",
+"purpose": "Prescribed activities",
+"status": "C for category one; keep 3 months [V]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_130",
+"set": "retail",
+"category": "Food",
+"name": "Temperature logs",
+"purpose": "Cold and hot holding",
+"status": "C or GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_131",
+"set": "retail",
+"category": "Food",
+"name": "Allergen matrix and management plan",
+"purpose": "Deli, bakery, hot food",
+"status": "GP; PEAL for packaged food [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_132",
+"set": "retail",
+"category": "Food",
+"name": "Cleaning and sanitising schedule",
+"purpose": "Hygiene",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_133",
+"set": "retail",
+"category": "Food",
+"name": "Pest control record",
+"purpose": "Pests",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_134",
+"set": "retail",
+"category": "Industry",
+"name": "Product recall procedure",
+"purpose": "Unsafe goods",
+"status": "C: ACL report to the ACCC within 2 days of a death or serious injury [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_135",
+"set": "retail",
+"category": "Industry",
+"name": "Trolley collection procedure",
+"purpose": "Car park traffic",
+"status": "GP; SA labour hire licensing covered trolley collection before 2026 [S]",
+"notes": "",
+"type": "Plan",
+"priority": "later",
+"week_one": false,
+"industries": [
+"retail"
+]
+},
+{
+"id": "cat_136",
+"set": "retail",
+"category": "Contractor",
+"name": "Shopping centre contractor permit",
+"purpose": "Centre rules",
+"status": "C",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_137",
+"set": "retail",
+"category": "Liquor",
+"name": "Packaged liquor licence and conditions register",
+"purpose": "Bottle shops",
+"status": "M where liquor is sold [U]",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_138",
+"set": "retail",
+"category": "Liquor",
+"name": "RSA register and refusal log",
+"purpose": "RSA",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_139",
+"set": "retail",
+"category": "Industry",
+"name": "Tobacco licence and age check log",
+"purpose": "Age checks",
+"status": "C by state; vapes are pharmacy-only [U]",
+"notes": "",
+"type": "Reg",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_140",
+"set": "retail",
+"category": "Safety",
+"name": "Fire equipment maintenance record",
+"purpose": "Fire equipment",
+"status": "C; AS 1851 paywalled",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail"
+]
+},
+{
+"id": "cat_141",
+"set": "retail",
+"category": "Safety",
+"name": "NSW annual fire safety statement, Vic essential safety measures, Qld occupier statement",
+"purpose": "Building fire compliance",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_142",
+"set": "retail",
+"category": "Safety",
+"name": "Container unloading and battery charging procedures (DC)",
+"purpose": "DC tasks",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_143",
+"set": "hospitality",
+"category": "Food",
+"name": "Food safety program and HACCP plan",
+"purpose": "Food controls",
+"status": "C for some premises classes (for example Victoria class 1 and 2, Queensland caterers) [U]; HACCP GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_144",
+"set": "hospitality",
+"category": "Food",
+"name": "FSS certificate and nomination",
+"purpose": "Standard 3.2.2A tool 1",
+"status": "C; recertify every 5 years [V]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_145",
+"set": "hospitality",
+"category": "Food",
+"name": "Food handler training register",
+"purpose": "Tool 2",
+"status": "C [V]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_146",
+"set": "hospitality",
+"category": "Food",
+"name": "Standard 3.2.2A evidence records",
+"purpose": "Tool 3",
+"status": "C for category one; keep 3 months [V]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_147",
+"set": "hospitality",
+"category": "Food",
+"name": "Temperature logs (fridge, freezer, cooking, cooling, reheating, hot holding, delivery)",
+"purpose": "Critical limits",
+"status": "C or GP [V]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_148",
+"set": "hospitality",
+"category": "Food",
+"name": "Cleaning and sanitising schedule; dishwasher temperature check",
+"purpose": "Hygiene",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_149",
+"set": "hospitality",
+"category": "Food",
+"name": "Allergen matrix, management plan and dietary request record",
+"purpose": "Allergens",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_150",
+"set": "hospitality",
+"category": "Food",
+"name": "Supplier approval register",
+"purpose": "Approved suppliers",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_151",
+"set": "hospitality",
+"category": "Food",
+"name": "Pest control record",
+"purpose": "Pests",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_152",
+"set": "hospitality",
+"category": "Food",
+"name": "Food recall plan",
+"purpose": "Recall",
+"status": "C where wholesaling [U]",
+"notes": "",
+"type": "Plan",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_153",
+"set": "hospitality",
+"category": "Food",
+"name": "Grease trap and waste oil records",
+"purpose": "Trade waste",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_154",
+"set": "hospitality",
+"category": "Food",
+"name": "Food handler illness exclusion record",
+"purpose": "Sick staff",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_155",
+"set": "hospitality",
+"category": "Food",
+"name": "Mobile food vending registration",
+"purpose": "Food trucks",
+"status": "C [U]",
+"notes": "",
+"type": "Reg",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_156",
+"set": "hospitality",
+"category": "Liquor",
+"name": "Licence, conditions and approved manager register",
+"purpose": "Licence",
+"status": "M [U]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_157",
+"set": "hospitality",
+"category": "Liquor",
+"name": "RSA competency register",
+"purpose": "RSA",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_158",
+"set": "hospitality",
+"category": "Liquor",
+"name": "NSW liquor incident register",
+"purpose": "Late-trading incidents",
+"status": "C [V]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_159",
+"set": "hospitality",
+"category": "Liquor",
+"name": "Plan of management or Qld risk-assessed management plan",
+"purpose": "Venue plan",
+"status": "C [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_160",
+"set": "hospitality",
+"category": "Liquor",
+"name": "Refusal of service and intoxication log",
+"purpose": "RSA evidence",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_161",
+"set": "hospitality",
+"category": "Security",
+"name": "Qld security register and incident register, or ESR",
+"purpose": "Crowd controllers",
+"status": "C [V]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_162",
+"set": "hospitality",
+"category": "Security",
+"name": "Qld networked ID scanner records",
+"purpose": "Safe night precinct venues licensed past midnight permanently",
+"status": "C [V]",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_163",
+"set": "hospitality",
+"category": "Security",
+"name": "CCTV maintenance and retention log",
+"purpose": "Venue CCTV",
+"status": "C: licence condition [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_164",
+"set": "hospitality",
+"category": "Security",
+"name": "Crowd controller licence register",
+"purpose": "Licences",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_165",
+"set": "hospitality",
+"category": "Gaming",
+"name": "Gambling incident register",
+"purpose": "Gaming incidents",
+"status": "C in NSW (may be combined with the liquor register) [V]",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_166",
+"set": "hospitality",
+"category": "Gaming",
+"name": "Responsible gambling officer roster and records",
+"purpose": "RGO on duty",
+"status": "C at larger NSW gaming venues [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_167",
+"set": "hospitality",
+"category": "Venue",
+"name": "Patron capacity and crowd management plan",
+"purpose": "Occupancy",
+"status": "C [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_168",
+"set": "hospitality",
+"category": "Venue",
+"name": "Event safety plan",
+"purpose": "Functions",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_169",
+"set": "hospitality",
+"category": "Venue",
+"name": "Noise management plan",
+"purpose": "Licence or DA condition",
+"status": "C [U]",
+"notes": "",
+"type": "Plan",
+"priority": "later",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_170",
+"set": "hospitality",
+"category": "Venue",
+"name": "Pool water and cooling tower (Legionella) records",
+"purpose": "Hotels",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"hospitality"
+]
+},
+{
+"id": "cat_171",
+"set": "hospitality",
+"category": "Safety",
+"name": "Gas appliance service record",
+"purpose": "Kitchen gas",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_172",
+"set": "hospitality",
+"category": "Safety",
+"name": "Deep fryer and hot oil SOP",
+"purpose": "Burns",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_173",
+"set": "hospitality",
+"category": "Safety",
+"name": "Knife safety SOP",
+"purpose": "Cuts",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality"
+]
+},
+{
+"id": "cat_174",
+"set": "hospitality",
+"category": "Safety",
+"name": "Cool room entrapment check",
+"purpose": "Internal release",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_175",
+"set": "hospitality",
+"category": "Safety",
+"name": "Slip prevention and floor cleaning log",
+"purpose": "Slips",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_176",
+"set": "hospitality",
+"category": "Safety",
+"name": "Keg and delivery manual handling assessment",
+"purpose": "Kegs",
+"status": "M duty",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_177",
+"set": "hospitality",
+"category": "Worker",
+"name": "Split shift and fatigue roster record",
+"purpose": "Fatigue",
+"status": "GP",
+"notes": "",
+"type": "Periodic",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_178",
+"set": "transport",
+"category": "Industry",
+"name": "SMS manual",
+"purpose": "Whole-of-business SMS",
+"status": "C for HVA [V]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_179",
+"set": "transport",
+"category": "Industry",
+"name": "Signed safety and CoR policy",
+"purpose": "Commitment",
+"status": "GP; HVNL primary duty [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_180",
+"set": "transport",
+"category": "Industry",
+"name": "CoR gap and risk assessment",
+"purpose": "CoR risks",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_181",
+"set": "transport",
+"category": "Industry",
+"name": "Fatigue risk management plan",
+"purpose": "Fatigue",
+"status": "C: fatigue-regulated vehicles [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_182",
+"set": "transport",
+"category": "Industry",
+"name": "Journey management plan",
+"purpose": "Long or remote trips",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis",
+"transport"
+]
+},
+{
+"id": "cat_183",
+"set": "transport",
+"category": "Industry",
+"name": "Remote and lone driver procedure",
+"purpose": "Isolation",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis",
+"transport"
+]
+},
+{
+"id": "cat_184",
+"set": "transport",
+"category": "Industry",
+"name": "Speed policy and telematics records",
+"purpose": "Speeding",
+"status": "GP [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_185",
+"set": "transport",
+"category": "Industry",
+"name": "Load restraint record",
+"purpose": "Restraint",
+"status": "GP; Load Restraint Guide [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_186",
+"set": "transport",
+"category": "Industry",
+"name": "Mass records and weighbridge dockets",
+"purpose": "Mass",
+"status": "C; ACA-Mass for HML and PBS [V]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_187",
+"set": "transport",
+"category": "Industry",
+"name": "Oversize and overmass permits",
+"purpose": "Access",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_188",
+"set": "transport",
+"category": "Industry",
+"name": "Dangerous goods transport document, emergency information holder, placards",
+"purpose": "DG trips",
+"status": "C: ADG Code [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_189",
+"set": "transport",
+"category": "Industry",
+"name": "DG vehicle and driver licence register",
+"purpose": "DG licences",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_190",
+"set": "transport",
+"category": "Industry",
+"name": "Driver licence verification register",
+"purpose": "Licence currency",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied",
+"ndis",
+"transport"
+]
+},
+{
+"id": "cat_191",
+"set": "transport",
+"category": "Industry",
+"name": "Driver medical fitness record",
+"purpose": "Fitness to drive",
+"status": "C under some accreditation [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_192",
+"set": "transport",
+"category": "Industry",
+"name": "Drug and alcohol testing records",
+"purpose": "Testing",
+"status": "GP or contract",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_193",
+"set": "transport",
+"category": "Industry",
+"name": "Driver induction and competency record",
+"purpose": "Onboarding",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_194",
+"set": "transport",
+"category": "Industry",
+"name": "Work diary (written or EWD)",
+"purpose": "Work and rest hours",
+"status": "C: fatigue-regulated heavy vehicles doing work beyond 100 km [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_195",
+"set": "transport",
+"category": "Industry",
+"name": "Schedules, rosters and two-up records",
+"purpose": "Hours",
+"status": "C: scheduler duty [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_196",
+"set": "transport",
+"category": "Industry",
+"name": "Internal audit schedule and reports",
+"purpose": "Self-check",
+"status": "C for HVA [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_197",
+"set": "transport",
+"category": "Industry",
+"name": "HVA audit report and non-conformance actions",
+"purpose": "NAS outcomes",
+"status": "C [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_198",
+"set": "transport",
+"category": "Industry",
+"name": "Roadside intercept and defect notice register",
+"purpose": "Enforcement history",
+"status": "GP",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_199",
+"set": "transport",
+"category": "Industry",
+"name": "Vehicle daily prestart",
+"purpose": "Roadworthiness",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_200",
+"set": "transport",
+"category": "Industry",
+"name": "Defect report and out-of-service tag",
+"purpose": "Defects",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"trades",
+"transport"
+]
+},
+{
+"id": "cat_201",
+"set": "transport",
+"category": "Industry",
+"name": "Maintenance schedule and service records",
+"purpose": "Maintenance",
+"status": "C: ACA-Maintenance; annual inspection exemptions only where available [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_202",
+"set": "transport",
+"category": "Industry",
+"name": "Breakdown and incident report",
+"purpose": "Breakdowns",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_203",
+"set": "transport",
+"category": "Industry",
+"name": "Forklift prestart and LF licence register",
+"purpose": "Forklifts",
+"status": "M to verify [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_204",
+"set": "transport",
+"category": "Industry",
+"name": "Racking inspection",
+"purpose": "Damage",
+"status": "GP; AS 4084 paywalled",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_205",
+"set": "transport",
+"category": "Industry",
+"name": "Traffic management and pedestrian separation plan",
+"purpose": "Exclusion zones",
+"status": "M duty; written form GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_206",
+"set": "transport",
+"category": "Industry",
+"name": "Dock, container unloading and shifting load procedure",
+"purpose": "Unloading",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_207",
+"set": "transport",
+"category": "Industry",
+"name": "Cold chain temperature records",
+"purpose": "Refrigerated freight",
+"status": "C or GP [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"hospitality",
+"retail",
+"transport"
+]
+},
+{
+"id": "cat_208",
+"set": "transport",
+"category": "Industry",
+"name": "Owner-driver and subcontract carrier agreement",
+"purpose": "Engagement",
+"status": "C by state [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_209",
+"set": "transport",
+"category": "Industry",
+"name": "Light vehicle check and delivery risk assessment",
+"purpose": "Couriers",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"transport"
+]
+},
+{
+"id": "cat_210",
+"set": "aged_care",
+"category": "Governance",
+"name": "Standards evidence index (Standards 1 to 7)",
+"purpose": "Audit readiness",
+"status": "M [V]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_211",
+"set": "aged_care",
+"category": "Governance",
+"name": "Clinical governance framework",
+"purpose": "Standard 5",
+"status": "M [S]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_212",
+"set": "aged_care",
+"category": "Governance",
+"name": "Governing body reports",
+"purpose": "Standard 2",
+"status": "M [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_213",
+"set": "aged_care",
+"category": "Governance",
+"name": "Consumer and quality care advisory body records",
+"purpose": "Advisory input",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care"
+]
+},
+{
+"id": "cat_214",
+"set": "aged_care",
+"category": "Governance",
+"name": "Whistleblower policy",
+"purpose": "Disclosures",
+"status": "M [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_215",
+"set": "aged_care",
+"category": "Governance",
+"name": "Code of Conduct for Aged Care acknowledgement",
+"purpose": "Conduct",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_216",
+"set": "aged_care",
+"category": "Incident",
+"name": "Incident management system policy and register",
+"purpose": "All incidents",
+"status": "M [S]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_217",
+"set": "aged_care",
+"category": "Incident",
+"name": "SIRS notification and investigation records",
+"purpose": "Priority 1 within 24 hours, Priority 2 within 30 days",
+"status": "M [S]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_218",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Open disclosure record",
+"purpose": "Disclosure",
+"status": "M evidence [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_219",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Restrictive practice register, behaviour support plan, informed consent",
+"purpose": "Restrictive practices",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_220",
+"set": "aged_care",
+"category": "Clinical",
+"name": "IPC program and IPC lead record",
+"purpose": "Infection control",
+"status": "M [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_221",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Outbreak management plan",
+"purpose": "Outbreaks",
+"status": "M evidence [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_222",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Antimicrobial stewardship records",
+"purpose": "Standard 5",
+"status": "M evidence [S]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care"
+]
+},
+{
+"id": "cat_223",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Medication policy, charts, S8 register, medication incidents",
+"purpose": "Medicines",
+"status": "M; S8 register under state poisons law [U]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_224",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Wound and pressure injury records",
+"purpose": "Skin",
+"status": "M evidence",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_225",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Falls prevention and post-fall assessment",
+"purpose": "Falls",
+"status": "M evidence",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_226",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Nutrition, hydration, weight and IDDSI records",
+"purpose": "Standard 6",
+"status": "M evidence [S]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_227",
+"set": "aged_care",
+"category": "Clinical",
+"name": "Continence, pain and palliative care records",
+"purpose": "Care needs",
+"status": "M evidence",
+"notes": "",
+"type": "Person",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_228",
+"set": "aged_care",
+"category": "Resident",
+"name": "Advance care directive register",
+"purpose": "Names vary by state (Qld advance health directive) [U]",
+"status": "C",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_229",
+"set": "aged_care",
+"category": "Resident",
+"name": "Service agreement and care and services plan",
+"purpose": "Agreement and plan",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_230",
+"set": "aged_care",
+"category": "Resident",
+"name": "Supporter record",
+"purpose": "Decision support",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_231",
+"set": "aged_care",
+"category": "Resident",
+"name": "Complaints and feedback register",
+"purpose": "Standard 2",
+"status": "M [S]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_232",
+"set": "aged_care",
+"category": "Worker",
+"name": "Worker screening register",
+"purpose": "Police certificate or NDIS clearance",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_233",
+"set": "aged_care",
+"category": "Worker",
+"name": "AHPRA register (RN, EN)",
+"purpose": "Registration",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_234",
+"set": "aged_care",
+"category": "Worker",
+"name": "Mandatory training matrix (SIRS, dementia, manual handling, IPC, fire, elder abuse)",
+"purpose": "Competency",
+"status": "M evidence",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_235",
+"set": "aged_care",
+"category": "Worker",
+"name": "Vaccination records",
+"purpose": "Staff and residents",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_236",
+"set": "aged_care",
+"category": "Worker",
+"name": "Care minutes and 24/7 RN records",
+"purpose": "Staffing obligations",
+"status": "M [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care"
+]
+},
+{
+"id": "cat_237",
+"set": "aged_care",
+"category": "Worker",
+"name": "Rosters and skill mix",
+"purpose": "Workforce",
+"status": "M evidence",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_238",
+"set": "aged_care",
+"category": "Environment",
+"name": "Emergency and disaster management plan",
+"purpose": "Fire, flood, heat, outages",
+"status": "M [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_239",
+"set": "aged_care",
+"category": "Environment",
+"name": "PEEPs",
+"purpose": "Individual evacuation",
+"status": "GP or C",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_240",
+"set": "aged_care",
+"category": "Environment",
+"name": "Fire safety records (AS 1851; NSW AFSS, Vic ESM, Qld occupier statement)",
+"purpose": "Fire compliance",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality",
+"retail"
+]
+},
+{
+"id": "cat_241",
+"set": "aged_care",
+"category": "Environment",
+"name": "Manual handling and resident transfer plans",
+"purpose": "Transfers",
+"status": "M duty",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_242",
+"set": "aged_care",
+"category": "Environment",
+"name": "Hoist and sling inspection",
+"purpose": "Lifting aids",
+"status": "GP; standards paywalled",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_243",
+"set": "aged_care",
+"category": "Food",
+"name": "Food safety program under Standard 3.3.1, audited",
+"purpose": "Kitchens serving 6 or more vulnerable persons",
+"status": "M [V]; Victorian class 1 premises [S]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_244",
+"set": "aged_care",
+"category": "Food",
+"name": "Kitchen temperature, cleaning and allergen records",
+"purpose": "Program records",
+"status": "M",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_245",
+"set": "aged_care",
+"category": "Environment",
+"name": "Legionella and warm water system records",
+"purpose": "Water safety",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"hospitality"
+]
+},
+{
+"id": "cat_246",
+"set": "aged_care",
+"category": "Environment",
+"name": "Waste and sharps disposal record",
+"purpose": "Clinical waste",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_247",
+"set": "ndis",
+"category": "Governance",
+"name": "Practice Standards evidence index (core, supplementary and SIL modules)",
+"purpose": "Audit",
+"status": "M for registered providers [V]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_248",
+"set": "ndis",
+"category": "Governance",
+"name": "Registration certificate and conditions",
+"purpose": "Scope",
+"status": "M [V]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_249",
+"set": "ndis",
+"category": "Governance",
+"name": "Core policy suite (incidents, complaints, risk, HR, continuity, governance, information, participant money and property, safe environment, emergency and disaster)",
+"purpose": "Policies required by the Practice Standards",
+"status": "M for registered providers [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_250",
+"set": "ndis",
+"category": "Governance",
+"name": "Continuity of supports plan",
+"purpose": "Continuity",
+"status": "M [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_251",
+"set": "ndis",
+"category": "Participant",
+"name": "Service agreement",
+"purpose": "Supports and prices",
+"status": "GP; expected [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_252",
+"set": "ndis",
+"category": "Participant",
+"name": "Participant risk assessment",
+"purpose": "Individual risk",
+"status": "M evidence [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_253",
+"set": "ndis",
+"category": "Participant",
+"name": "Home visit and environment risk assessment",
+"purpose": "Pets, smoking, home hazards",
+"status": "M duty; written form GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_254",
+"set": "ndis",
+"category": "Participant",
+"name": "Support plan and shift or progress notes",
+"purpose": "Delivery",
+"status": "M evidence [U]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_255",
+"set": "ndis",
+"category": "Participant",
+"name": "Consent and privacy forms",
+"purpose": "Consent",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_256",
+"set": "ndis",
+"category": "Participant",
+"name": "Individual emergency and disaster plan",
+"purpose": "Preparedness",
+"status": "M for registered providers [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_257",
+"set": "ndis",
+"category": "Clinical",
+"name": "Medication support records",
+"purpose": "Medication assistance",
+"status": "C: module [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_258",
+"set": "ndis",
+"category": "Clinical",
+"name": "Mealtime management plan and dysphagia records",
+"purpose": "Choking",
+"status": "C: module [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_259",
+"set": "ndis",
+"category": "Clinical",
+"name": "High intensity support plans (enteral feeding, catheter, seizures, ventilation)",
+"purpose": "High intensity daily personal activities (HIDPA)",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_260",
+"set": "ndis",
+"category": "Clinical",
+"name": "Behaviour support plan and state authorisation",
+"purpose": "Restrictive practices",
+"status": "C; state names vary [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_261",
+"set": "ndis",
+"category": "Clinical",
+"name": "Restrictive practice register",
+"purpose": "Feeds the monthly report",
+"status": "C [S]",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_262",
+"set": "ndis",
+"category": "Clinical",
+"name": "In-home infection control procedure",
+"purpose": "IPC",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_263",
+"set": "ndis",
+"category": "Safety",
+"name": "Lone worker procedure and check-in log",
+"purpose": "Isolation",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis",
+"retail"
+]
+},
+{
+"id": "cat_264",
+"set": "ndis",
+"category": "Safety",
+"name": "Vehicle use and participant transport record",
+"purpose": "Driving",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis",
+"transport"
+]
+},
+{
+"id": "cat_265",
+"set": "ndis",
+"category": "Safety",
+"name": "Home equipment checks (hoists, beds, assistive technology) and manual handling",
+"purpose": "Equipment risk",
+"status": "M duty",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_266",
+"set": "ndis",
+"category": "Worker",
+"name": "NDIS worker screening register and risk-assessed roles list",
+"purpose": "Clearances",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_267",
+"set": "ndis",
+"category": "Worker",
+"name": "Worker Orientation Module certificates",
+"purpose": "Induction",
+"status": "M for registered providers [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_268",
+"set": "ndis",
+"category": "Worker",
+"name": "NDIS Code of Conduct acknowledgement",
+"purpose": "Conduct",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_269",
+"set": "ndis",
+"category": "Worker",
+"name": "HIDPA skills descriptor competency records",
+"purpose": "Competency",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_270",
+"set": "ndis",
+"category": "Incident",
+"name": "Incident register and reportable incident forms",
+"purpose": "Commission reporting",
+"status": "M [S]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_271",
+"set": "ndis",
+"category": "Incident",
+"name": "Complaints register",
+"purpose": "Complaints",
+"status": "M [U]",
+"notes": "",
+"type": "Reg",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_272",
+"set": "ndis",
+"category": "SIL",
+"name": "SIL house safety and fire checklist",
+"purpose": "House safety",
+"status": "C: SIL module [V]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_273",
+"set": "ndis",
+"category": "SIL",
+"name": "Roster of care record",
+"purpose": "Staffing",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"ndis"
+]
+},
+{
+"id": "cat_274",
+"set": "ndis",
+"category": "SaH",
+"name": "Care plan and care management records",
+"purpose": "Care management",
+"status": "M [S]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_275",
+"set": "ndis",
+"category": "SaH",
+"name": "Service agreement and budget statements",
+"purpose": "Funding",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"ndis"
+]
+},
+{
+"id": "cat_276",
+"set": "ndis",
+"category": "SaH",
+"name": "SIRS notification for home services",
+"purpose": "Priority 1 and 2",
+"status": "M [S]",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"ndis"
+]
+},
+{
+"id": "cat_277",
+"set": "allied",
+"category": "Worker",
+"name": "AHPRA registration register",
+"purpose": "Registration",
+"status": "M for registered professions [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_278",
+"set": "allied",
+"category": "Worker",
+"name": "Self-regulated credential register",
+"purpose": "Funder eligibility",
+"status": "C: Medicare, DVA, insurers [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_279",
+"set": "allied",
+"category": "Worker",
+"name": "Professional indemnity insurance record",
+"purpose": "PII",
+"status": "M for registered practitioners [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_280",
+"set": "allied",
+"category": "Worker",
+"name": "CPD log",
+"purpose": "Annual CPD",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_281",
+"set": "allied",
+"category": "Worker",
+"name": "Supervision agreement",
+"purpose": "Provisional or limited registration",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_282",
+"set": "allied",
+"category": "Worker",
+"name": "Student placement agreement and supervision records",
+"purpose": "Students",
+"status": "C",
+"notes": "",
+"type": "Person",
+"priority": "later",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_283",
+"set": "allied",
+"category": "Worker",
+"name": "Working with children check register",
+"purpose": "Child-facing roles",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_284",
+"set": "allied",
+"category": "Clinical",
+"name": "Clinical governance policy",
+"purpose": "Quality",
+"status": "GP; C if NDIS registered",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_285",
+"set": "allied",
+"category": "Clinical",
+"name": "Client consent forms (treatment, telehealth, information sharing)",
+"purpose": "Consent",
+"status": "M [U]",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_286",
+"set": "allied",
+"category": "Clinical",
+"name": "Privacy policy and health records procedure",
+"purpose": "APP and state law",
+"status": "M [U]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_287",
+"set": "allied",
+"category": "Clinical",
+"name": "Clinical records retention schedule",
+"purpose": "Retention",
+"status": "M in Vic: HPP 4.2, 7 years after last service or age 25, whichever is later. M in NSW: s25, 7 years for adults, until age 25 if collected before 18. M in ACT: 7 years or age 25 [V]. Elsewhere a professional standard applies, for example Psychology Board code s8.5 [S]",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_288",
+"set": "allied",
+"category": "Clinical",
+"name": "Record disposal register",
+"purpose": "Destroyed or transferred records",
+"status": "M in NSW (s25(2)) and ACT (Principle 4.2) [V]",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_289",
+"set": "allied",
+"category": "Clinical",
+"name": "Treatment plans and clinical notes",
+"purpose": "Care records",
+"status": "M evidence",
+"notes": "",
+"type": "Person",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_290",
+"set": "allied",
+"category": "Clinical",
+"name": "Referral and funder documents (Medicare, DVA, WorkCover, NDIS)",
+"purpose": "Billing",
+"status": "C [U]",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_291",
+"set": "allied",
+"category": "Clinical",
+"name": "Clinical incident and open disclosure record",
+"purpose": "Harm",
+"status": "GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_292",
+"set": "allied",
+"category": "Clinical",
+"name": "Telehealth policy",
+"purpose": "Remote care",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_293",
+"set": "allied",
+"category": "Clinical",
+"name": "Mandatory reporting record",
+"purpose": "Child protection, AHPRA notifications",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_294",
+"set": "allied",
+"category": "Clinical",
+"name": "Child safe standards and reportable conduct compliance",
+"purpose": "Child safety",
+"status": "C: Vic and NSW standards; reportable conduct in NSW, Vic and ACT [U]",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_295",
+"set": "allied",
+"category": "Safety",
+"name": "Clinic risk assessment",
+"purpose": "Clinic hazards",
+"status": "M duty",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_296",
+"set": "allied",
+"category": "Safety",
+"name": "Home and community visit risk assessment",
+"purpose": "Off-site visits",
+"status": "M duty; written form GP",
+"notes": "",
+"type": "Job",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_297",
+"set": "allied",
+"category": "Safety",
+"name": "Lone worker procedure",
+"purpose": "Mobile clinicians",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_298",
+"set": "allied",
+"category": "Safety",
+"name": "Manual handling and patient transfer procedure",
+"purpose": "Transfers",
+"status": "M duty",
+"notes": "",
+"type": "Plan",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_299",
+"set": "allied",
+"category": "Safety",
+"name": "Medical emergency, anaphylaxis, resuscitation and AED checks",
+"purpose": "Emergencies",
+"status": "GP",
+"notes": "",
+"type": "Plan",
+"priority": "launch",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied"
+]
+},
+{
+"id": "cat_300",
+"set": "allied",
+"category": "Safety",
+"name": "First aid and CPR currency register",
+"purpose": "Currency",
+"status": "GP",
+"notes": "",
+"type": "Person",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_301",
+"set": "allied",
+"category": "IPC",
+"name": "IPC policy and clinic cleaning records",
+"purpose": "Infection control",
+"status": "GP (NHMRC guidelines) [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "launch",
+"week_one": true,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_302",
+"set": "allied",
+"category": "IPC",
+"name": "Reprocessing and sterilisation records",
+"purpose": "Reusable instruments",
+"status": "C; standards paywalled",
+"notes": "",
+"type": "Job",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_303",
+"set": "allied",
+"category": "IPC",
+"name": "Waste and sharps disposal record",
+"purpose": "Clinical waste",
+"status": "C [U]",
+"notes": "",
+"type": "Periodic",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+},
+{
+"id": "cat_304",
+"set": "allied",
+"category": "Plant",
+"name": "Equipment register, calibration and test and tag",
+"purpose": "Equipment",
+"status": "GP; test and tag C",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"allied"
+]
+},
+{
+"id": "cat_305",
+"set": "allied",
+"category": "Plant",
+"name": "Hydrotherapy pool water quality records",
+"purpose": "Pools",
+"status": "C [U]",
+"notes": "",
+"type": "Job",
+"priority": "later",
+"week_one": false,
+"industries": [
+"allied",
+"hospitality"
+]
+},
+{
+"id": "cat_306",
+"set": "allied",
+"category": "Client",
+"name": "Complaints and feedback register",
+"purpose": "Complaints",
+"status": "GP; C if NDIS registered",
+"notes": "",
+"type": "Reg",
+"priority": "next",
+"week_one": false,
+"industries": [
+"aged_care",
+"allied",
+"ndis"
+]
+}
+]

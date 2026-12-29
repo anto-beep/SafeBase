@@ -288,6 +288,8 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
     def doc_creator(user):
         from policy import require_cap
         require_cap(user, "manage_records", "Only the owner or someone they have given project rights can generate or approve project documents.")
+        if group_of(user) == "supervisor":
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Only the owner or someone they have given project rights can generate or approve project documents."})
 
     @api_router.get("/projects/document-options")
     async def doc_options(current_user=Depends(get_current_user_dep)):
@@ -354,6 +356,48 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
         rec = await project_doc(account_id_for(current_user), site_id, doc_id)
         return {"doc_id": doc_id, "label": rec.get("label"), "reference": rec.get("reference"), "status": rec.get("status"), "html": md_html(rec.get("content")),
                 "approved_by": rec.get("approved_by_name"), "approved_at": rec.get("approved_at")}
+
+    @api_router.get("/projects/{site_id}/documents/{doc_id}/reads")
+    async def doc_reads(site_id: str, doc_id: str, current_user=Depends(get_current_user_dep)):
+        mgr(current_user)
+        acct = account_id_for(current_user)
+        await project_doc(acct, site_id, doc_id)
+        out = []
+        async for p in db.project_packs.find({"account_id": acct, "site_id": site_id, "deleted_at": None, "status": "sent"}, {"_id": 0}):
+            item = next((i for i in p.get("items") or [] if i.get("kind") == "document" and i.get("ref_id") == doc_id), None)
+            if not item:
+                continue
+            async for d in db.pack_deliveries.find({"pack_id": p["pack_id"]}, {"_id": 0}):
+                r = await db.pack_reads.find_one({"pack_id": p["pack_id"], "item_id": item["item_id"], "person": {"$in": [d.get("user_id"), d.get("worker_id")]}}, {"_id": 0})
+                out.append({"pack_id": p["pack_id"], "item_id": item["item_id"], "worker_id": d.get("worker_id"), "user_id": d.get("user_id"), "name": d.get("name"),
+                            "read": bool(r), "read_at": (r or {}).get("at") or (r or {}).get("created_at"), "nudged_at": (d.get("doc_nudges") or {}).get(doc_id)})
+        return {"read": sum(x["read"] for x in out), "total": len(out), "people": out}
+
+    @api_router.post("/projects/{site_id}/documents/{doc_id}/nudge")
+    async def doc_nudge(site_id: str, doc_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        mgr(current_user)
+        acct = account_id_for(current_user)
+        rec = await project_doc(acct, site_id, doc_id)
+        from routes.email_util import send_email
+        res = await doc_reads(site_id, doc_id, current_user)
+        want = set(body.get("worker_ids") or [])
+        sent = 0
+        for x in res["people"]:
+            if x["read"] or (want and x["worker_id"] not in want):
+                continue
+            dl = await db.pack_deliveries.find_one({"pack_id": x["pack_id"], "worker_id": x["worker_id"]}, {"_id": 0})
+            if x["user_id"]:
+                await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": x["user_id"], "account_id": acct, "type": "project_pack", "tone": "task",
+                                                   "title": f"Please read: {rec.get('label')}", "body": f"{current_user.name} asked you to read it before your next shift.",
+                                                   "link": f"/dashboard/packs/{x['pack_id']}", "read": False, "created_at": now_iso()})
+            if (dl or {}).get("email"):
+                try:
+                    await send_email(to=dl["email"], subject=f"Please read: {rec.get('label')}", html=f"<p>Hi {x['name'] or 'there'},</p><p>{current_user.name} asked you to read <b>{rec.get('label')}</b> in your project pack before your next shift. Open SafeBase and go to My Work.</p>", account_id=acct, kind="project_pack")
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("[pack] nudge email failed: %s", exc)
+            await db.pack_deliveries.update_one({"pack_id": x["pack_id"], "worker_id": x["worker_id"]}, {"$set": {f"doc_nudges.{doc_id}": now_iso()}})
+            sent += 1
+        return {"nudged": sent}
 
     @api_router.post("/projects/{site_id}/documents/{doc_id}/approve")
     async def approve_project_doc(site_id: str, doc_id: str, current_user=Depends(get_current_user_dep)):

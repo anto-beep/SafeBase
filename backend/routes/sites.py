@@ -103,6 +103,9 @@ def register_sites_routes(api_router: APIRouter, *, db, get_current_user_dep,
     @api_router.post("/sites")
     async def create_site(body: dict, current_user=Depends(get_current_user_dep)):
         require_cap(current_user, "manage_records", "Your access lets you view sites but not add them.")
+        from policy import group_of
+        if group_of(current_user) == "supervisor":
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Supervisors cannot create projects. Ask the owner or a manager."})
         name = (body.get("name") or "").strip()
         from plan_gates import assert_site_room
         await assert_site_room(db, current_user)

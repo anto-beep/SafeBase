@@ -188,7 +188,7 @@ export default function RiskLibraryPage() {
                   )}
                 </td>
                 <td className="px-4 py-3">{r.source === "risk" ? "From a risk" : r.user_id === "system" || r.seeded ? "Library" : "Added here"}</td>
-                <td className="px-4 py-3 whitespace-nowrap">{fmtDate(r.created_at)}</td>
+                <td className="px-4 py-3 whitespace-nowrap">{fmtDate(r.created_at)}{r.created_by_name && <span className="block text-[12px] text-ink-secondary">By {r.created_by_name}</span>}{(r.history || []).length > 0 && <span className="block text-[12px] text-ink-secondary" title={r.history.slice(-5).map((h) => `${h.user_name}: ${h.field}`).join("\n")} data-testid={`risk-lib-history-${r.id}`}>{r.history.length} {r.history.length === 1 ? "change" : "changes"}, last by {r.history[r.history.length - 1].user_name}</span>}</td>
                 <td className="px-4 py-3 whitespace-nowrap text-right">
                   <button type="button" onClick={() => setEditing(r)} className="h-8 px-2.5 mr-1 rounded-md border border-border-strong text-[13px] font-semibold inline-flex items-center gap-1" data-testid={`risk-lib-edit-${r.id}`}><PencilSimple size={14} />Edit</button>
                   <button type="button" onClick={() => del(r)} className="h-8 px-2.5 rounded-md border border-danger text-danger text-[13px] font-semibold inline-flex items-center gap-1" data-testid={`risk-lib-delete-${r.id}`}><Trash size={14} />Delete</button>

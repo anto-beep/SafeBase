@@ -102,6 +102,11 @@ export default function RiskDetail() {
             <dd className="mt-1 font-semibold">{risk.process_name || "Process not recorded"}</dd>
             <dd className="text-sm text-muted-foreground">{risk.activity_name || "Activity not recorded"}</dd>
           </div>
+          <div className="rounded-lg border border-border p-3" data-testid="risk-created-by">
+            <dt className="text-xs font-semibold text-muted-foreground">Created By</dt>
+            <dd className="mt-1 font-semibold">{risk.created_by_name || "Not recorded"}</dd>
+            <dd className="text-sm text-muted-foreground">{risk.created_at ? new Date(risk.created_at).toLocaleDateString("en-AU") : ""}{(risk.audit_log || []).length ? ` · ${risk.audit_log.length} changes` : ""}</dd>
+          </div>
         </dl>
         <div className="flex flex-wrap gap-2" data-testid="risk-header-actions">
           <Button onClick={startReview} className="btn-sharp bg-brand text-white hover:bg-brand-hover h-11" data-testid="initiate-review-btn">Start a Review <ArrowRight className="ml-2" /></Button>

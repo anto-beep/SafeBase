@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash, Clipboard, QrCode, CheckCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { AssignPanel, InductionEditor, ProgressPanel } from "@/components/inductions/Builder";
 
 export default function Tradeinduct() {
   const [programs, setPrograms] = useState([]);
@@ -13,6 +14,8 @@ export default function Tradeinduct() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", site: "", trade: "" });
   const [defaultQs, setDefaultQs] = useState({ industry: "trades", questions: [] });
+  const [panel, setPanel] = useState(null);
+  const tab = (p, k, l) => <button type="button" onClick={() => setPanel(panel?.pid === p.program_id && panel.k === k ? null : { pid: p.program_id, k })} className={`h-10 px-3 rounded-md border text-[14px] font-semibold ${panel?.pid === p.program_id && panel.k === k ? "bg-brand text-white border-brand" : "border-border-strong"}`} data-testid={`induction-${k}-${p.program_id}`}>{l}</button>;
 
   const load = () => api.get("/tradeinduct/programs").then((r) => setPrograms(r.data)).catch(() => {});
   const [sites, setSites] = useState([]);
@@ -57,7 +60,7 @@ export default function Tradeinduct() {
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6">
         <div>
 <h1 className="font-display text-4xl font-semibold mt-1">Induction Portal.</h1>
-          <p className="text-muted-foreground mt-2 max-w-xl">Create a site induction once, share a code, and any worker or subbie can complete it in 5 minutes, with a signed certificate emailed instantly.</p>
+          <p className="text-muted-foreground mt-2 max-w-xl">Build an induction step by step, add questions with a pass mark, assign it to people, roles or sites, and track who has finished. Workers complete it in SafeBase and sign. Visitors can still use the invite code.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -105,7 +108,7 @@ export default function Tradeinduct() {
           <div className="text-sm text-muted-foreground mt-1">Create your first site induction. Worker invites go live instantly.</div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {programs.map((p) => (
             <div key={p.program_id} className="border border-border bg-background p-5" data-testid={`induction-card-${p.program_id}`}>
               <div className="flex items-start justify-between gap-3">
@@ -122,6 +125,11 @@ export default function Tradeinduct() {
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => copyLink(p.code)} className="text-warning hover:bg-highlight-tint/10" data-testid={`induction-copy-${p.program_id}`}><Clipboard className="mr-1" />Copy link</Button>
               </div>
+              <p className="mt-3 text-[14px] text-ink-secondary">{(p.sections || []).length} steps · {(p.quiz || []).length} questions · pass mark {p.pass_mark || 80}% · {p.refresher_months ? `refresher every ${p.refresher_months} months` : "no refresher"}</p>
+              <div className="mt-3 flex flex-wrap gap-2">{tab(p, "edit", "Set Up Steps And Quiz")}{tab(p, "assign", "Assign")}{tab(p, "progress", "Progress")}</div>
+              {panel?.pid === p.program_id && <div className="mt-4 border-t border-border-subtle pt-4">
+                {panel.k === "edit" && <InductionEditor p={p} onSaved={(n) => setPrograms((ps) => ps.map((x) => (x.program_id === n.program_id ? n : x)))} onClose={() => setPanel(null)} />}
+                {panel.k === "assign" && <AssignPanel p={p} />}{panel.k === "progress" && <ProgressPanel p={p} />}</div>}
               <div className="mt-4">
                 <button onClick={() => loadSubs(p.program_id)} className="label-eyebrow text-ink hover:underline" data-testid={`induction-view-subs-${p.program_id}`}>Show submissions</button>
                 {submissions[p.program_id] && (

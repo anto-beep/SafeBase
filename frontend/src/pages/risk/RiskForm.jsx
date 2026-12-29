@@ -107,11 +107,12 @@ export default function RiskForm() {
 
   const [processes, setProcesses] = useState([]);
   const [hazardNames, setHazardNames] = useState([]);
+  const [hazardLib, setHazardLib] = useState([]);
   const [mx, setMx] = useState(null);
   useEffect(() => { api.get("/risk-matrix").then((r) => setMx(r.data)).catch(() => {}); }, []);
   const LS = LIKELIHOOD_SCALE.map((x, i) => ({ ...x, label: mx?.likelihood?.[i] || x.label }));
   const CS = CONSEQUENCE_SCALE.map((x, i) => ({ ...x, label: mx?.consequence?.[i] || x.label }));
-  useEffect(() => { api.get("/library/hazard").then((r) => setHazardNames([...new Set((r.data || []).map((h) => h.name))])).catch(() => {}); }, []);
+  useEffect(() => { api.get("/library/hazard").then((r) => { setHazardLib(r.data || []); setHazardNames([...new Set((r.data || []).map((h) => h.name))]); }).catch(() => {}); }, []);
   const [activities, setActivities] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [workers, setWorkers] = useState([]);
@@ -210,8 +211,9 @@ export default function RiskForm() {
     // eslint-disable-next-line
   }, [editing]);
 
-  const filteredActivities = useMemo(() => activities.filter((a) => !form.process_id || a.parent_process_id === form.process_id), [activities, form.process_id]);
-  const filteredTasks = useMemo(() => tasks.filter((t) => !form.activity_id || t.parent_activity_id === form.activity_id), [tasks, form.activity_id]);
+  const byFit = (key, id) => (a, b) => (b[key] === id) - (a[key] === id) || String(a.name).localeCompare(String(b.name));
+  const filteredActivities = useMemo(() => [...activities].sort(byFit("parent_process_id", form.process_id)), [activities, form.process_id]);
+  const filteredTasks = useMemo(() => [...tasks].sort(byFit("parent_activity_id", form.activity_id)), [tasks, form.activity_id]);
 
   const patch = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -223,6 +225,10 @@ export default function RiskForm() {
   };
   const setActivity = (id) => {
     const a = activities.find((x) => x.id === id);
+    if (a?.parent_process_id && a.parent_process_id !== form.process_id) {
+      const p = processes.find((x) => x.id === a.parent_process_id);
+      patch("process_id", a.parent_process_id); patch("process_name", p?.name || a.parent_process_name || "");
+    }
     patch("activity_id", id); patch("activity_name", a?.name || "");
     patch("task_ids", []); patch("task_names", []);
   };
@@ -249,7 +255,9 @@ export default function RiskForm() {
       setNewActivity("");
       toast.success(`Activity "${name}" created`);
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Could not create activity");
+      const d = e?.response?.data?.detail;
+      if (d?.existing) { toast.message(d.message); if (!activities.some((x) => x.id === d.existing.id)) setActivities((a) => [...a, d.existing]); setActivity(d.existing.id); setNewActivity(""); return; }
+      toast.error(d?.message || d || "Could not create activity");
     } finally {
       setCreatingActivity(false);
     }
@@ -264,7 +272,7 @@ export default function RiskForm() {
     setCreatingTask(true);
     try {
       const r = await api.post("/library/task", {
-        name, parent_activity_id: form.activity_id,
+        name, parent_activity_id: form.activity_id, parent_activity_name: form.activity_name, parent_process_id: form.process_id, parent_process_name: form.process_name,
       });
       setTasks((t) => [...t, r.data]);
       // auto-select the new task
@@ -274,7 +282,9 @@ export default function RiskForm() {
       setNewTask("");
       toast.success(`Task "${name}" created`);
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Could not create task");
+      const d = e?.response?.data?.detail;
+      if (d?.existing) { toast.message(d.message); if (!tasks.some((x) => x.id === d.existing.id)) setTasks((t) => [...t, d.existing]); if (!form.task_ids.includes(d.existing.id)) toggleTask(d.existing.id); setNewTask(""); return; }
+      toast.error(d?.message || d || "Could not create task");
     } finally {
       setCreatingTask(false);
     }
@@ -315,6 +325,39 @@ export default function RiskForm() {
     const next = [...f.controls]; next[i] = { ...next[i], [k]: v }; return { ...f, controls: next };
   });
   const removeControl = (i) => setForm((f) => ({ ...f, controls: f.controls.filter((_, ix) => ix !== i) }));
+  const pickHazard = (id) => {
+    const h = hazardLib.find((x) => x.id === id);
+    if (!h) return;
+    setForm((f) => ({ ...f, hazard_library_id: h.id, specific_hazard: h.name, primary_hazard: HAZARD_CATEGORIES.includes(h.category) ? h.category : f.primary_hazard,
+      hazard_description: h.description || f.hazard_description, toocs_mechanism: h.toocs_mechanism || f.toocs_mechanism, toocs_agency: h.toocs_agency || f.toocs_agency }));
+    toast.success(`Filled from the hazard register: ${h.name}`);
+  };
+  const saveHazard = async () => {
+    const name = (form.specific_hazard || "").trim();
+    if (!name) { toast.error("Type the hazard name first"); return; }
+    try {
+      const r = await api.post("/library/hazard", { name, category: form.primary_hazard || "Other", description: form.hazard_description || "", toocs_mechanism: form.toocs_mechanism, toocs_agency: form.toocs_agency });
+      setHazardLib((l) => [...l, r.data]); setHazardNames((n) => [...n, r.data.name]); patch("hazard_library_id", r.data.id);
+      toast.success(`"${name}" added to the hazard register`);
+    } catch (e) {
+      const d = e?.response?.data?.detail;
+      if (d?.existing) { toast.message(d.message); pickHazard(d.existing.id); return; }
+      toast.error(d?.message || "Could not add the hazard");
+    }
+  };
+  const saveControl = async (i) => {
+    const c = form.controls[i];
+    if (!(c.name || "").trim()) { toast.error("Name the control first"); return; }
+    try {
+      const r = await api.post("/library/control", { name: c.name, description: c.description, hierarchy_level: c.hierarchy_level, effectiveness: c.effectiveness, implementation_guidance: c.implementation_guidance });
+      setControlsLib((l) => [...l, r.data]); patchControl(i, "library_id", r.data.id);
+      toast.success(`"${c.name}" added to the control library`);
+    } catch (e) {
+      const d = e?.response?.data?.detail;
+      if (d?.existing) { toast.message(d.message); setForm((f) => ({ ...f, controls: f.controls.map((x, j) => (j === i ? { ...x, library_id: d.existing.id, name: d.existing.name, description: x.description || d.existing.description, hierarchy_level: d.existing.hierarchy_level || x.hierarchy_level } : x)) })); return; }
+      toast.error(d?.message || "Could not add the control");
+    }
+  };
   const addFromLibrary = (lib) => setForm((f) => ({
     ...f,
     controls: [...f.controls, {
@@ -389,7 +432,7 @@ export default function RiskForm() {
   const upper = form.controls.filter((c) => ["elimination", "substitution"].includes(c.hierarchy_level)).length;
 
   return (
-    <div className="space-y-6" data-testid="risk-form">
+    <div className="space-y-6" data-testid="risk-form" data-no-draft>
       <div className="flex items-end justify-between flex-wrap gap-4 border-b border-border pb-6 sticky top-0 bg-background z-10">
         <div>
 <h1 className="font-display text-3xl font-semibold mt-1">{editing ? `Edit ${risk_id}` : "Add a new risk"}</h1>
@@ -422,9 +465,9 @@ export default function RiskForm() {
           </div>
           <div>
             <Label className="label-eyebrow">Activity<span className="req-tag">Required</span></Label>
-            <Select value={form.activity_id || "__none__"} onValueChange={(v) => setActivity(v === "__none__" ? "" : v)} disabled={!form.process_id}>
+            <Select value={form.activity_id || "__none__"} onValueChange={(v) => setActivity(v === "__none__" ? "" : v)}>
               <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="f-activity"><SelectValue placeholder="Select" /></SelectTrigger>
-              <SelectContent><SelectItem value="__none__">—</SelectItem>{filteredActivities.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
+              <SelectContent><SelectItem value="__none__">—</SelectItem>{filteredActivities.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}{a.parent_process_name && a.parent_process_id !== form.process_id ? ` (${a.parent_process_name})` : ""}</SelectItem>)}</SelectContent>
             </Select>
             <div className="flex gap-1 mt-2" data-testid="activity-create-row">
               <Input
@@ -450,11 +493,11 @@ export default function RiskForm() {
           <div>
             <Label className="label-eyebrow">Tasks (multi-select)<span className="req-tag">Required</span></Label>
             <div className="mt-2 border border-border-strong p-2 max-h-40 overflow-y-auto">
-              {filteredTasks.length === 0 && <div className="text-xs text-muted-foreground p-2">No tasks for this activity yet.</div>}
+              {filteredTasks.length === 0 && <div className="text-xs text-muted-foreground p-2">No tasks yet. Type one below.</div>}
               {filteredTasks.map((t) => (
-                <label key={t.id} className="flex items-center gap-2 text-sm py-0.5">
+                <label key={t.id} className="flex items-center gap-2 text-sm py-0.5" data-testid={`task-option-${t.id}`}>
                   <input type="checkbox" checked={form.task_ids.includes(t.id)} onChange={() => toggleTask(t.id)} />
-                  <span>{t.name}</span>
+                  <span>{t.name}{t.parent_activity_name && t.parent_activity_id !== form.activity_id ? <span className="text-muted-foreground"> ({t.parent_activity_name})</span> : null}</span>
                 </label>
               ))}
             </div>
@@ -502,6 +545,15 @@ export default function RiskForm() {
       <TocsHint />
       <section id="sec2" className="bg-background border border-border p-6 space-y-4">
         <h2 className="font-display text-2xl font-semibold">2. What Is the Hazard?</h2>
+        <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-4 grid gap-2 md:grid-cols-[1fr_auto] items-end" data-testid="hazard-pick-block">
+          <div><Label className="label-eyebrow">Choose From The Hazard Register</Label>
+            <Select value={form.hazard_library_id || "__none__"} onValueChange={(v) => v !== "__none__" && pickHazard(v)}>
+              <SelectTrigger className="mt-2 h-11 rounded-md border-border-strong" data-testid="f-hazard-pick"><SelectValue placeholder="Pick an existing hazard to fill this section" /></SelectTrigger>
+              <SelectContent><SelectItem value="__none__">Pick an existing hazard ({hazardLib.length})</SelectItem>{hazardLib.map((h) => <SelectItem key={h.id} value={h.id}>{h.name}{h.category ? ` · ${h.category}` : ""}</SelectItem>)}</SelectContent>
+            </Select></div>
+          <Button type="button" variant="outline" className="h-11 border-border-strong" onClick={saveHazard} disabled={!(form.specific_hazard || "").trim() || !!form.hazard_library_id} data-testid="hazard-save-new">{form.hazard_library_id ? "In The Hazard Register" : "Add As A New Hazard"}</Button>
+          <p className="md:col-span-2 text-[13px] text-ink-secondary">Not in the list? Fill in the fields below and press Add As A New Hazard. It joins your hazard register.</p>
+        </div>
         <div>
           <Label className="label-eyebrow">Risk title (max 100 chars) <span className="req-tag">Required</span></Label>
           <Input maxLength={100} value={form.title} onChange={(e) => patch("title", e.target.value)} className="mt-2 h-11 rounded-md border-border-strong" placeholder="e.g. Electrocution from contact with live conductors during cable termination" data-testid="f-title" />
@@ -637,8 +689,10 @@ export default function RiskForm() {
           <div className="lg:col-span-2 space-y-3">
             {form.controls.map((c, i) => (
               <div key={i} className="border border-border p-4 space-y-2" data-testid={`control-row-${i}`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex-1"><Input value={c.name} onChange={(e) => patchControl(i, "name", e.target.value)} placeholder="Control name" className="h-9 rounded-md border-border-strong" /></div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex-1"><Input list="control-names" value={c.name} onChange={(e) => { const hit = controlsLib.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); if (hit) { setForm((f) => ({ ...f, controls: f.controls.map((x, j) => (j === i ? { ...x, library_id: hit.id, name: hit.name, description: x.description || hit.description, hierarchy_level: hit.hierarchy_level || x.hierarchy_level, implementation_guidance: x.implementation_guidance || hit.implementation_guidance || "" } : x)) })); } else { patchControl(i, "name", e.target.value); if (c.library_id) patchControl(i, "library_id", null); } }} placeholder="Type or pick a control from the library" className="h-9 rounded-md border-border-strong" data-testid={`control-name-${i}`} /></div>
+                  {c.library_id ? <span className="text-[12px] font-semibold text-brand-800 px-2" data-testid={`control-in-lib-${i}`}>From Library</span>
+                    : <Button type="button" variant="outline" size="sm" className="h-9 border-border-strong text-[12px]" onClick={() => saveControl(i)} disabled={!(c.name || "").trim()} data-testid={`control-save-lib-${i}`}>Add To Library</Button>}
                   <Button variant="ghost" size="sm" onClick={() => removeControl(i)} className="text-destructive"><Trash /></Button>
                 </div>
                 <Textarea rows={2} value={c.description} onChange={(e) => patchControl(i, "description", e.target.value)} placeholder="Description" className="rounded-md border-border-strong" />
@@ -669,6 +723,7 @@ export default function RiskForm() {
               <Button variant="outline" className="btn-sharp border-border-strong" onClick={addControl} data-testid="add-control-btn"><Plus className="mr-1" />Add control</Button>
               <Button onClick={runAiControls} disabled={aiBusy} className="btn-sharp bg-brand text-white hover:bg-brand-hover" data-testid="ai-suggest-controls-risk-btn"><Sparkle className="mr-2" weight="fill" />{aiBusy ? "Thinking…" : "AI suggest controls"}</Button>
             </div>
+            <datalist id="control-names">{controlsLib.map((c) => <option key={c.id} value={c.name} />)}</datalist>
             <details className="border border-border">
               <summary className="px-4 py-2 cursor-pointer text-sm">Add from Control Library ({controlsLib.length} available)</summary>
               <div className="max-h-56 overflow-y-auto divide-y divide-border">

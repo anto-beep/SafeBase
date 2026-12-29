@@ -7,4 +7,4 @@ export function NavIcon({ name, size = 18, ...rest }) {
 
 export const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export const initials = (name) => (name || "U").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+export const initials = (name) => ((name || "U").replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("") || "U").toUpperCase();

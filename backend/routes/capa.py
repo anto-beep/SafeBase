@@ -184,6 +184,11 @@ def register_capa_routes(api_router: APIRouter, *, db, get_current_user_dep,
                             current_user=Depends(get_current_user_dep)):
         if not (body.get("description") or "").strip():
             raise HTTPException(400, "description is required")
+        import re as _re
+        dup = await db.capa_items.find_one({"account_id": account_id_for_fn(current_user), "status": {"$nin": ["closed", "cancelled"]}, "deleted_at": None,
+                                      "description": {"$regex": f"^\\s*{_re.escape(body['description'].strip())}\\s*$", "$options": "i"}}, {"_id": 0, "capa_id": 1, "description": 1})
+        if dup:
+            raise HTTPException(409, {"error": "DUPLICATE", "message": "An open action with this name already exists. Use the existing one instead.", "existing": dup})
         doc = await create_capa_internal(
             db, current_user=current_user,
             account_id=account_id_for_fn(current_user), payload=body,

@@ -29,12 +29,9 @@ export function BrandMark({ link = true, testid = "topbar-home", alwaysName = fa
   const logo = useFileUrl(b?.logo_file_id);
   const inner = (
     <>
-      <span className="w-8 h-8 shrink-0 rounded-md bg-gradient-to-br from-brand-500 to-brand-800 text-ink-inverse inline-flex items-center justify-center" data-testid={`${testid}-safebase-logo`}><ShieldCheck size={18} weight="fill" aria-hidden="true" /></span>
+      {logo ? <img src={logo} alt={`${b?.company_name || "Company"} logo`} className="h-8 sm:h-9 max-w-[72px] sm:max-w-[120px] object-contain shrink-0" data-testid={`${testid}-company-logo`} />
+        : <span className="w-8 h-8 shrink-0 rounded-md bg-gradient-to-br from-brand-500 to-brand-800 text-ink-inverse inline-flex items-center justify-center" data-testid={`${testid}-safebase-logo`}><ShieldCheck size={18} weight="fill" aria-hidden="true" /></span>}
       <span className={`font-display font-semibold text-[16px] ${alwaysName ? "" : "hidden min-[400px]:inline"}`}>SafeBase</span>
-      {logo && <>
-        <span className="w-px h-6 bg-border-strong shrink-0" aria-hidden="true" />
-        <img src={logo} alt={`${b?.company_name || "Company"} logo`} className="h-7 sm:h-9 max-w-[72px] sm:max-w-[140px] object-contain" data-testid={`${testid}-company-logo`} />
-      </>}
     </>
   );
   const cls = "flex items-center gap-2 min-w-0 shrink-0 rounded-md px-1 h-10";
@@ -118,8 +115,8 @@ export function InboxButton() {
   }, []);
   const total = n?.total || 0;
   return (
-    <Link to="/dashboard/inbox" className="relative inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border-strong text-[14px] font-semibold hover:bg-brand-50" aria-label={`Inbox, ${total} unopened`} data-testid="topbar-inbox">
-      <Tray size={17} weight="fill" aria-hidden="true" />Inbox
+    <Link to="/dashboard/inbox" className="relative inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full border border-border-strong text-[14px] font-semibold hover:bg-brand-50 shrink-0" aria-label={`Inbox, ${total} unopened`} data-testid="topbar-inbox">
+      <Tray size={17} weight="fill" aria-hidden="true" /><span className="hidden sm:inline">Inbox</span>
       {total > 0 && <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-danger text-white text-[12px] font-bold inline-flex items-center justify-center" data-testid="topbar-inbox-count">{total > 99 ? "99+" : total}</span>}
     </Link>
   );

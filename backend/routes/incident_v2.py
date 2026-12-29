@@ -224,6 +224,9 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
 
     @api_router.get("/public-incidents")
     async def public_list(status: str = "", current_user=Depends(get_current_user_dep)):
+        from policy import group_of
+        if group_of(current_user) == "worker":
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Public incident reports are reviewed by supervisors and managers."})
         f = {"account_id": account_id_for(current_user)}
         if status:
             f["status"] = status

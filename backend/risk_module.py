@@ -337,6 +337,11 @@ def _coll(db: Any, kind: str):
 # Generic library CRUD
 # ---------------------------------------------------------------------------
 
+def _acct_id(user):
+    from data_isolation import account_id_for
+    return account_id_for(user)
+
+
 def register_library_routes(app_db, get_current_user):
     """Factory so server.py can register these with its DB + auth dependency."""
 
@@ -352,7 +357,43 @@ def register_library_routes(app_db, get_current_user):
         return {"$or": [
             {"account_id": account_id},
             {"user_id": current_user.user_id},
+            {"user_id": account_id},
         ]}
+
+    EDITORS = ("owner", "administrator", "safety_manager")
+
+    def _can_edit(current_user, doc) -> None:
+        from policy import group_of
+        if group_of(current_user) in EDITORS or doc.get("user_id") == current_user.user_id or doc.get("created_by") == current_user.user_id:
+            return
+        raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Only the person who created this entry, the owner, an administrator or a safety manager can change it."})
+
+    async def _dup(kind, name, current_user, exclude_id=None):
+        q = {**_account_filter(current_user), "name": {"$regex": f"^\\s*{_re.escape(name.strip())}\\s*$", "$options": "i"}, "deleted_at": None}
+        if exclude_id:
+            q["id"] = {"$ne": exclude_id}
+        hit = await _coll(app_db, kind).find_one(q, {"_id": 0})
+        if hit:
+            raise HTTPException(409, {"error": "DUPLICATE", "message": f"A {kind} called \"{hit['name']}\" already exists. Use the existing one instead.", "existing": hit})
+
+    async def _tell_creator(doc, current_user, what, link):
+        creator = doc.get("created_by") or doc.get("user_id")
+        if not creator or creator == current_user.user_id:
+            return
+        u = await app_db.users.find_one({"user_id": creator}, {"_id": 0, "email": 1, "name": 1})
+        if not u:
+            return
+        now = datetime.now(timezone.utc).isoformat()
+        await app_db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": creator, "account_id": doc.get("account_id"), "type": "risk_change",
+                                               "tone": "info", "title": f"{current_user.name} changed {what}", "body": "Open it to see the change history.", "link": link, "read": False, "created_at": now})
+        if u.get("email"):
+            try:
+                from routes.email_util import send_email
+                await send_email(to=u["email"], subject=f"{current_user.name} changed {what}",
+                                 html=f"<p>Hi {u.get('name') or 'there'},</p><p>{current_user.name} changed <b>{what}</b>, which you created in SafeBase.</p><p>Open it in SafeBase to see exactly what changed in its history.</p>",
+                                 account_id=doc.get("account_id"), kind="risk_change")
+            except Exception:  # noqa: BLE001
+                pass
 
     def _industry_403(current_user, requested_industry: str | None) -> None:
         """Defence-in-depth: if a query param explicitly asks for a
@@ -396,7 +437,7 @@ def register_library_routes(app_db, get_current_user):
                             industry: str | None = Query(None),
                             current_user=Depends(get_current_user)):
         _industry_403(current_user, industry)
-        await _ensure_seed(app_db, current_user.user_id)
+        await _ensure_seed(app_db, _acct_id(current_user))
         rows = await _coll(app_db, kind).find(
             _account_filter(current_user), {"_id": 0}
         ).sort("name", 1).to_list(2000)
@@ -405,8 +446,9 @@ def register_library_routes(app_db, get_current_user):
     @risk_router.post("/library/{kind}")
     async def create_library_item(kind: str, body: dict, current_user=Depends(get_current_user)):
         _coll(app_db, kind)
-        if not body.get("name"):
+        if not str(body.get("name") or "").strip():
             raise HTTPException(400, "name required")
+        await _dup(kind, body["name"], current_user)
         now = datetime.now(timezone.utc).isoformat()
         try:
             from data_isolation import account_id_for  # local to avoid cycle
@@ -417,8 +459,10 @@ def register_library_routes(app_db, get_current_user):
             "id": f"{kind[:4]}_{uuid.uuid4().hex[:10]}",
             "user_id": current_user.user_id,
             "account_id": account_id,
+            "created_by": current_user.user_id,
+            "created_by_name": current_user.name,
             "kind": kind,
-            "name": body.get("name"),
+            "name": body.get("name").strip(),
             "description": body.get("description", ""),
             "trade_types": body.get("trade_types", []),
             "status": body.get("status", "active"),
@@ -454,14 +498,24 @@ def register_library_routes(app_db, get_current_user):
         body.pop("user_id", None)
         body.pop("id", None)
         body["updated_at"] = datetime.now(timezone.utc).isoformat()
-        for k in ("account_id", "deleted_at", "is_deleted", "created_at"):
+        for k in ("account_id", "deleted_at", "is_deleted", "created_at", "created_by", "created_by_name", "history"):
             body.pop(k, None)
-        res = await _coll(app_db, kind).update_one(
-            {"id": item_id, **_account_filter(current_user)}, {"$set": body},
-        )
-        if res.matched_count == 0:
+        cur = await _coll(app_db, kind).find_one({"id": item_id, **_account_filter(current_user)}, {"_id": 0})
+        if not cur:
             raise HTTPException(404, "not found")
+        _can_edit(current_user, cur)
+        if body.get("name"):
+            await _dup(kind, body["name"], current_user, exclude_id=item_id)
+        changes = [{"at": body["updated_at"], "user_id": current_user.user_id, "user_name": current_user.name, "field": k,
+                    "old": str(cur.get(k))[:200] if cur.get(k) is not None else None, "new": str(v)[:200] if v is not None else None}
+                   for k, v in body.items() if k != "updated_at" and cur.get(k) != v]
+        upd = {"$set": body}
+        if changes:
+            upd["$push"] = {"history": {"$each": changes}}
+        await _coll(app_db, kind).update_one({"id": item_id, **_account_filter(current_user)}, upd)
         doc = await _coll(app_db, kind).find_one({"id": item_id, **_account_filter(current_user)}, {"_id": 0})
+        if changes:
+            await _tell_creator(cur, current_user, f"the {kind} \"{cur.get('name')}\"", f"/dashboard/risk-library/{kind}")
         return doc
 
     @risk_router.delete("/library/{kind}/{item_id}")
@@ -721,6 +775,8 @@ def register_library_routes(app_db, get_current_user):
         doc = {
             "user_id": current_user.user_id,
             "account_id": account_id,
+            "created_by": current_user.user_id,
+            "created_by_name": current_user.name,
             "risk_id": rid,
             "title": body.get("title", ""),
             "status": body.get("status", "active"),
@@ -784,6 +840,8 @@ def register_library_routes(app_db, get_current_user):
         if not existing:
             raise HTTPException(404, "not found")
         body.pop("_id", None); body.pop("user_id", None); body.pop("risk_id", None); body.pop("audit_log", None)
+        body.pop("created_by", None); body.pop("created_by_name", None)
+        _can_edit(current_user, existing)
         await _validate(body, current_user, False)
         if (body.get("status") or existing.get("status") or "draft") != "draft" and "specific_hazard" in body and not str(body.get("specific_hazard") or "").strip():
             raise HTTPException(400, "Specific hazard name: name the hazard, for example 'Live switchboard work'")
@@ -805,6 +863,8 @@ def register_library_routes(app_db, get_current_user):
         merged.pop("_id", None)
         await app_db.risks.update_one({"risk_id": risk_id, **_account_filter(current_user)}, {"$set": merged})
         await _sync_library(current_user, merged)
+        if log_entries:
+            await _tell_creator(existing, current_user, f"the risk \"{existing.get('title') or risk_id}\"", f"/dashboard/risk-register/{risk_id}")
         return merged
 
     @risk_router.get("/risks/{risk_id}/audit-pack")

@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useCapabilities } from "@/context/CapabilitiesContext";
 import {
@@ -12,6 +15,9 @@ export default function ProfileMenu() {
   const { user, logout } = useAuth();
   const { caps } = useCapabilities();
   const signOut = async () => { await logout(); window.location.assign("/"); };
+  const [prof, setProf] = useState(null);
+  useEffect(() => { api.get("/policy/my-profiles", { silent: true }).then((r) => setProf(r.data)).catch(() => {}); }, []);
+  const switchTo = async (k) => { try { await api.post("/policy/switch-profile", { policy_group: k }); window.location.assign("/dashboard"); } catch (e) { toast.error("Could not switch profile"); } };
   const link = (to, label, id) => (
     <DropdownMenuItem asChild><Link to={to} data-testid={id}>{label}</Link></DropdownMenuItem>
   );
@@ -28,6 +34,8 @@ export default function ProfileMenu() {
           <p className="text-[12px] text-ink-muted truncate">{user?.email}</p>
           <p className="text-[12px] text-ink-muted truncate">{ROLE[user?.role_variant] || "Owner"}{caps?.business_name ? ` · ${caps.business_name}` : ""}</p>
         </div>
+        {prof?.profiles?.length > 1 && <><DropdownMenuSeparator /><p className="px-2 pt-1 text-[12px] font-semibold text-ink-secondary">Switch Profile</p>
+          {prof.profiles.map((p) => <DropdownMenuItem key={p.key} disabled={p.key === prof.current} onSelect={() => switchTo(p.key)} data-testid={`profile-switch-${p.key}`}>{p.label}{p.key === prof.current ? " (Current)" : ""}</DropdownMenuItem>)}</>}
         <DropdownMenuSeparator />
         {link("/dashboard/settings?tab=profile", "My details and password", "profile-my-details")}
         {link("/dashboard/my-credentials", "My Credentials", "profile-my-credentials")}

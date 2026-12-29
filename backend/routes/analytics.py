@@ -102,6 +102,9 @@ INDUSTRY_KPI = {
 }
 
 
+from data_isolation import owner_view  # noqa: E402
+
+
 def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep,
                                account_id_for_fn, logger):
 
@@ -121,7 +124,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
 
     async def _legacy_scope(current_user) -> dict:
         """Some old collections key on user_id, not account_id."""
-        return {"user_id": current_user.user_id}
+        return owner_view(current_user)
 
     # ---------- Card computers ----------
 
@@ -141,7 +144,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         flt["status"] = {"$ne": "closed"}
         c = await db.corrective_actions.count_documents(flt)
         if c == 0:
-            legacy = {"user_id": current_user.user_id, "status": {"$ne": "closed"}}
+            legacy = {**owner_view(current_user), "status": {"$ne": "closed"}}
             c = await db.corrective_actions.count_documents(legacy)
         return c
 
@@ -157,7 +160,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         })
         c = await db.licences.count_documents(flt)
         if c == 0:
-            legacy = {"user_id": current_user.user_id,
+            legacy = {**owner_view(current_user),
                       "expiry_date": {"$gte": today.date().isoformat(),
                                        "$lte": horizon.date().isoformat()}}
             c = await db.licences.count_documents(legacy)
@@ -174,10 +177,10 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             })
             if assigned == 0:
                 done = await db.academy_progress.count_documents({
-                    "user_id": current_user.user_id, "status": "completed",
+                    **owner_view(current_user), "status": "completed",
                 })
                 assigned = await db.academy_progress.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                 })
             if assigned == 0:
                 return 0
@@ -189,10 +192,10 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         # Reuse the simple formula from /api/compliance/score so the KPI
         # matches what users see elsewhere in the app.
         try:
-            workers = await db.workers.count_documents({"user_id": current_user.user_id})
-            licences_list = await db.licences.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
-            incidents_list = await db.incidents.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
-            documents = await db.documents.count_documents({"user_id": current_user.user_id})
+            workers = await db.workers.count_documents({**owner_view(current_user)})
+            licences_list = await db.licences.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
+            incidents_list = await db.incidents.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
+            documents = await db.documents.count_documents({**owner_view(current_user)})
             now = datetime.now(timezone.utc)
             expired = 0; expiring = 0
             for lic in licences_list:
@@ -223,41 +226,41 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         try:
             if industry == "trades":
                 # % of activities that have at least one current (non-archived) SWMS
-                activity_total = await db.activities.count_documents({"user_id": current_user.user_id})
+                activity_total = await db.activities.count_documents({**owner_view(current_user)})
                 if not activity_total:
                     return 0
                 with_swms = await db.documents.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "type": {"$in": ["swms", "SWMS"]},
                     "status": {"$ne": "archived"},
                 })
                 return min(100, round((with_swms / activity_total) * 100))
             if industry == "transport":
-                total = await db.vehicles.count_documents({"user_id": current_user.user_id})
+                total = await db.vehicles.count_documents({**owner_view(current_user)})
                 if not total:
                     return 0
                 in_service = await db.vehicles.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "status": {"$nin": ["out_of_service", "defected", "maintenance"]},
                 })
                 return round((in_service / total) * 100)
             if industry == "hospitality":
                 # FSS shift coverage proxy: % of workers with a current FSS licence
-                total = await db.workers.count_documents({"user_id": current_user.user_id})
+                total = await db.workers.count_documents({**owner_view(current_user)})
                 if not total:
                     return 0
                 fss = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "fss|food safety", "$options": "i"},
                     "expiry_date": {"$gte": date.today().isoformat()},
                 })
                 return min(100, round((fss / max(total, 1)) * 100))
             if industry == "healthcare":
-                total = await db.workers.count_documents({"user_id": current_user.user_id})
+                total = await db.workers.count_documents({**owner_view(current_user)})
                 if not total:
                     return 0
                 ahpra = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "ahpra", "$options": "i"},
                     "expiry_date": {"$gte": date.today().isoformat()},
                 })
@@ -267,11 +270,11 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 # fallback to 0 if the module isn't seeded.
                 try:
                     today_iso = date.today().isoformat()
-                    expected = await db.workers.count_documents({"user_id": current_user.user_id, "lone_worker": True})
+                    expected = await db.workers.count_documents({**owner_view(current_user), "lone_worker": True})
                     if not expected:
                         return 100  # no lone workers configured
                     checked = await db.lone_worker_checkins.count_documents({
-                        "user_id": current_user.user_id,
+                        **owner_view(current_user),
                         "date": today_iso, "status": "ok",
                     })
                     return min(100, round((checked / expected) * 100))
@@ -292,18 +295,18 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 day_end = (day + timedelta(days=1)).isoformat()
                 if kind == "incidents":
                     cnt = await db.incidents.count_documents({
-                        "user_id": current_user.user_id,
+                        **owner_view(current_user),
                         "created_at": {"$gte": day_start, "$lt": day_end},
                     })
                 elif kind == "capa":
                     cnt = await db.corrective_actions.count_documents({
-                        "user_id": current_user.user_id,
+                        **owner_view(current_user),
                         "created_at": {"$gte": day_start, "$lt": day_end},
                     })
                 elif kind == "credentials":
                     horizon = (day + timedelta(days=30)).isoformat()
                     cnt = await db.licences.count_documents({
-                        "user_id": current_user.user_id,
+                        **owner_view(current_user),
                         "expiry_date": {"$gte": day_start, "$lte": horizon},
                     })
                 else:
@@ -453,7 +456,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             flt["site_id"] = site_id
         rows = await db.incidents.find(flt, {"_id": 0}).to_list(5000)
         if not rows:
-            rows = await db.incidents.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+            rows = await db.incidents.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
 
         def _in_period(r):
             if start is None:
@@ -552,7 +555,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
 
     async def _time_between_stages(current_user, start, end, site_id):
         # Pull from incident_workflow.stage_timestamps; SLA defaults per spec.
-        flt = {"user_id": current_user.user_id}
+        flt = {**owner_view(current_user)}
         rows = await db.incident_workflow.find(flt, {"_id": 0}).to_list(5000)
         SLA_HOURS = {"reported_to_triage": 24, "triage_to_investigation": 72,
                       "investigation_to_actions": 7 * 24,
@@ -714,7 +717,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             flt["site_id"] = site_id
         rows = await db.corrective_actions.find(flt, {"_id": 0}).to_list(5000)
         if not rows:
-            rows = await db.corrective_actions.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+            rows = await db.corrective_actions.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
         today = datetime.now(timezone.utc).date()
         counts = {"Open": 0, "In Progress": 0, "Overdue": 0, "Completed": 0}
         for r in rows:
@@ -934,7 +937,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
     # ============================================================
 
     async def _all_licences(current_user, site_id):
-        rows = await db.licences.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+        rows = await db.licences.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
         if site_id and site_id != "all":
             rows = [r for r in rows if (r.get("site_id") == site_id)]
         return rows
@@ -1030,7 +1033,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         site_id: Optional[str] = Query(None),
         current_user=Depends(get_current_user_dep),
     ):
-        rows = await db.academy_progress.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+        rows = await db.academy_progress.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
         if not rows:
             rows = await db.academy_progress.find({"account_id": account_id_for_fn(current_user)}, {"_id": 0}).to_list(5000)
         if chart == "module_completion":
@@ -1199,7 +1202,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         site_id: Optional[str] = Query(None),
         current_user=Depends(get_current_user_dep),
     ):
-        docs = await db.documents.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+        docs = await db.documents.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
         start, end = _resolve_period(period, None, None)
         if chart == "generated_over_time":
             keys = _bucket_keys(start, end, "month")
@@ -1254,7 +1257,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         site_id: Optional[str] = Query(None),
         current_user=Depends(get_current_user_dep),
     ):
-        audits = await db.audits.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(5000)
+        audits = await db.audits.find({**owner_view(current_user)}, {"_id": 0}).to_list(5000)
         if chart == "completion_rate":
             scheduled = sum(1 for a in audits if a.get("scheduled_at"))
             completed = sum(1 for a in audits if (a.get("status") or "") == "completed")
@@ -1299,10 +1302,10 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             return {"chart": chart, "data": data, "current": current}
         if chart == "breakdown":
             try:
-                workers = await db.workers.count_documents({"user_id": current_user.user_id})
-                licences_list = await db.licences.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
-                incidents_list = await db.incidents.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(1000)
-                documents = await db.documents.count_documents({"user_id": current_user.user_id})
+                workers = await db.workers.count_documents({**owner_view(current_user)})
+                licences_list = await db.licences.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
+                incidents_list = await db.incidents.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
+                documents = await db.documents.count_documents({**owner_view(current_user)})
                 today_n = datetime.now(timezone.utc)
                 expired = 0
                 expiring = 0
@@ -1502,7 +1505,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             if chart == "swms_by_hrcw":
                 # For each HRCW category, does at least one current SWMS exist?
                 docs = await db.documents.find({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "type": {"$in": ["swms", "SWMS"]},
                     "status": {"$ne": "archived"},
                 }, {"_id": 0}).to_list(2000)
@@ -1518,9 +1521,9 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
 
             if chart == "white_card_currency":
                 today_d = datetime.now(timezone.utc).date()
-                workers = await db.workers.count_documents({"user_id": current_user.user_id})
+                workers = await db.workers.count_documents({**owner_view(current_user)})
                 current_cards = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "white.?card", "$options": "i"},
                     "expiry_date": {"$gte": today_d.isoformat()},
                 })
@@ -1558,7 +1561,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 return {"chart": chart, "data": rows}
 
             if chart == "plant_inspection":
-                plant_list = await db.plant.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000)
+                plant_list = await db.plant.find({**owner_view(current_user)}, {"_id": 0}).to_list(2000)
                 if not plant_list:
                     plant_list = await db.plant.find({"account_id": account_id_for_fn(current_user)}, {"_id": 0}).to_list(2000)
                 today_d = datetime.now(timezone.utc).date()
@@ -1584,7 +1587,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                     iso_year, iso_week, _ = week_start.isocalendar()
                     k = f"{iso_year}-W{iso_week:02d}"
                     rows[k] = {"bucket": k, "scheduled": 0, "completed": 0}
-                tbts = await db.toolbox_talks.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000)
+                tbts = await db.toolbox_talks.find({**owner_view(current_user)}, {"_id": 0}).to_list(2000)
                 for t in tbts:
                     iso = t.get("date") or t.get("scheduled_date") or t.get("created_at") or ""
                     try:
@@ -1600,7 +1603,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 return {"chart": chart, "data": list(rows.values())}
 
             if chart == "subcontractor_compliance":
-                subs = await db.subcontractors.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(500)
+                subs = await db.subcontractors.find({**owner_view(current_user)}, {"_id": 0}).to_list(500)
                 if not subs:
                     subs = await db.subcontractors.find({"account_id": account_id_for_fn(current_user)}, {"_id": 0}).to_list(500)
                 today_d = datetime.now(timezone.utc).date()
@@ -1644,7 +1647,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
         if industry == "hospitality":
             today_d = datetime.now(timezone.utc).date()
             if chart == "temp_monitoring":
-                logs = await db.temperature_logs.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000) if "temperature_logs" in await db.list_collection_names() else []
+                logs = await db.temperature_logs.find({**owner_view(current_user)}, {"_id": 0}).to_list(2000) if "temperature_logs" in await db.list_collection_names() else []
                 # Last 12 weeks compliance
                 rows = []
                 for i in range(12, 0, -1):
@@ -1658,29 +1661,29 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                                   "breaches": sum(1 for l in pool if l.get("out_of_range"))})
                 return {"chart": chart, "data": rows}
             if chart == "fss_coverage":
-                workers = await db.workers.count_documents({"user_id": current_user.user_id})
+                workers = await db.workers.count_documents({**owner_view(current_user)})
                 fss = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "fss|food safety", "$options": "i"},
                     "expiry_date": {"$gte": today_d.isoformat()},
                 })
                 pct = round((fss / workers) * 100) if workers else 0
                 return {"chart": chart, "current": fss, "workers": workers, "pct": min(100, pct)}
             if chart == "haccp_completion":
-                tasks = await db.haccp_tasks.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000) if "haccp_tasks" in await db.list_collection_names() else []
+                tasks = await db.haccp_tasks.find({**owner_view(current_user)}, {"_id": 0}).to_list(2000) if "haccp_tasks" in await db.list_collection_names() else []
                 done = sum(1 for t in tasks if (t.get("status") or "") == "completed")
                 pct = round((done / len(tasks)) * 100) if tasks else 0
                 return {"chart": chart, "current": done, "total": len(tasks), "pct": pct}
             if chart == "council_readiness":
                 bits = {"fss": False, "temp_logs": False, "cleaning": False, "haccp": False, "allergen": False}
                 bits["fss"] = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "fss|food safety", "$options": "i"},
                     "expiry_date": {"$gte": today_d.isoformat()}}) > 0
                 bits["haccp"] = await db.documents.count_documents({
-                    "user_id": current_user.user_id, "type": {"$regex": "haccp", "$options": "i"}}) > 0
+                    **owner_view(current_user), "type": {"$regex": "haccp", "$options": "i"}}) > 0
                 bits["allergen"] = await db.documents.count_documents({
-                    "user_id": current_user.user_id, "type": {"$regex": "allergen|peal", "$options": "i"}}) > 0
+                    **owner_view(current_user), "type": {"$regex": "allergen|peal", "$options": "i"}}) > 0
                 pct = round(sum(1 for v in bits.values() if v) / len(bits) * 100)
                 return {"chart": chart, "items": bits, "pct": pct}
             raise HTTPException(400, f"unknown hospitality chart '{chart}'")
@@ -1693,16 +1696,16 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 rows = []
                 for i in range(13, -1, -1):
                     d = today_d - timedelta(days=i)
-                    insp = await db.prestart_checks.find({"user_id": current_user.user_id,
+                    insp = await db.prestart_checks.find({**owner_view(current_user),
                                                           "date": d.isoformat()}, {"_id": 0}).to_list(500) if "prestart_checks" in await db.list_collection_names() else []
                     p = sum(1 for x in insp if (x.get("result") or "pass") == "pass")
                     f = sum(1 for x in insp if (x.get("result") or "") == "fail")
                     rows.append({"date": d.isoformat(), "pass": p, "fail": f})
                 return {"chart": chart, "data": rows}
             if chart == "fleet_availability":
-                total = await db.vehicles.count_documents({"user_id": current_user.user_id})
+                total = await db.vehicles.count_documents({**owner_view(current_user)})
                 segments = {"On Road": 0, "Maintenance": 0, "OOS": 0, "Unscheduled": 0}
-                async for v in db.vehicles.find({"user_id": current_user.user_id}, {"_id": 0}):
+                async for v in db.vehicles.find({**owner_view(current_user)}, {"_id": 0}):
                     s = (v.get("status") or "on_road").lower()
                     if "maint" in s:
                         segments["Maintenance"] += 1
@@ -1720,12 +1723,12 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 return {"chart": chart, "data": [{"axis": a, "score": 80} for a in arms]}
             if chart == "ffd_today":
                 drivers = await db.workers.find(
-                    {"user_id": current_user.user_id,
+                    {**owner_view(current_user),
                       "role_id": {"$regex": "driver|hc_|hr_", "$options": "i"}}, {"_id": 0}).to_list(500)
                 rows = []
                 for d in drivers:
                     ffd = await db.ffd_declarations.find_one(
-                        {"user_id": current_user.user_id, "worker_id": d.get("worker_id"),
+                        {**owner_view(current_user), "worker_id": d.get("worker_id"),
                           "date": today_d.isoformat()}) if "ffd_declarations" in await db.list_collection_names() else None
                     rows.append({"worker": d.get("name") or "Driver", "signed": bool(ffd)})
                 return {"chart": chart, "data": rows}
@@ -1754,11 +1757,11 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                         final_due.append({**item, "hours_remaining": max(0, 60 * 24 - age_h)})
                 return {"chart": chart, "p1": p1, "p2": p2, "final_due": final_due}
             if chart == "ahpra_status":
-                workers = await db.workers.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(500)
+                workers = await db.workers.find({**owner_view(current_user)}, {"_id": 0}).to_list(500)
                 rows = []
                 for w in workers:
                     lic = await db.licences.find_one({
-                        "user_id": current_user.user_id,
+                        **owner_view(current_user),
                         "worker_id": w.get("worker_id"),
                         "licence_type": {"$regex": "ahpra", "$options": "i"}})
                     status = "current"
@@ -1778,7 +1781,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 axes = ["Pressure injuries", "Falls + major injury", "Medication management", "Restrictive practices"]
                 return {"chart": chart, "axes": [{"name": a, "data": [0, 0, 0, 0, 0, 0]} for a in axes]}
             if chart == "restrictive_practices":
-                rows = await db.restrictive_practices.find({"user_id": current_user.user_id}, {"_id": 0}).to_list(2000) if "restrictive_practices" in await db.list_collection_names() else []
+                rows = await db.restrictive_practices.find({**owner_view(current_user)}, {"_id": 0}).to_list(2000) if "restrictive_practices" in await db.list_collection_names() else []
                 by_month: dict[str, dict[str, int]] = {}
                 TYPES = ["chemical", "environmental", "mechanical", "physical", "seclusion"]
                 for r in rows:
@@ -1795,7 +1798,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             today_d = datetime.now(timezone.utc).date()
             if chart == "lone_worker_status":
                 rows = await db.lone_worker_sessions.find(
-                    {"user_id": current_user.user_id, "status": {"$ne": "ended"}}, {"_id": 0}
+                    {**owner_view(current_user), "status": {"$ne": "ended"}}, {"_id": 0}
                 ).to_list(200) if "lone_worker_sessions" in await db.list_collection_names() else []
                 return {"chart": chart, "data": rows[:50]}
             if chart == "customer_injury_trends":
@@ -1815,11 +1818,11 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             if chart == "age_restricted_sales":
                 today_iso = today_d.isoformat()
                 rsa = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "rsa|responsible service of alcohol", "$options": "i"},
                     "expiry_date": {"$gte": today_iso}}) > 0
                 tobacco = await db.licences.count_documents({
-                    "user_id": current_user.user_id,
+                    **owner_view(current_user),
                     "licence_type": {"$regex": "tobacco", "$options": "i"},
                     "expiry_date": {"$gte": today_iso}}) > 0
                 return {"chart": chart, "rsa_current": rsa, "tobacco_current": tobacco,

@@ -90,6 +90,8 @@ export default function IndustryOverview() {
   const [score, setScore] = useState(null);
   const [scoreInfo, setScoreInfo] = useState(null);
   const { caps } = useCapabilities();
+  const can = (p) => !caps?.modules || caps.modules.some((m) => m.allowed && m.path.split("?")[0] === p);
+  const link = (p, alt = "#") => (can(p) ? p : alt);
   const company = caps?.business_name || user?.company_name || "";
   const [params, setParams] = useSearchParams();
   useEffect(() => {
@@ -147,11 +149,11 @@ export default function IndustryOverview() {
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <Kpi icon={ShieldWarning} label="Compliance Score" value={score} note={score != null ? "See how it is worked out" : null} to="#score-review" testid="kpi-score" shade={0} suffix="/100" />
-        <Kpi icon={Users} label="Workers" value={d.workers || null} note={d.sites ? `${d.sites} sites` : null} to="/dashboard/workers" testid="kpi-workers" shade={1} />
-        <Kpi icon={IdentificationBadge} label="Credentials current" value={d.credential_rate == null ? null : `${d.credential_rate}%`} note={d.credentials.total ? `${d.credentials.total} tracked` : null} to="/dashboard/licences" testid="kpi-credentials" shade={2} />
-        <Kpi icon={Warning} label="Open incidents" value={d.incidents.total ? d.incidents.open : null} to="/dashboard/incidents" testid="kpi-incidents" shade={3} />
-        <Kpi icon={ListChecks} label="Overdue actions" value={d.actions.open ? d.actions.overdue : null} tone={d.actions.overdue ? "text-danger" : undefined} note={d.actions.open ? `${d.actions.open} open` : null} to="/dashboard/capa" testid="kpi-actions" shade={4} />
-        <Kpi icon={FileText} label="Documents" value={d.documents || null} to="/dashboard/document-library" testid="kpi-documents" shade={5} />
+        <Kpi icon={Users} label="Workers" value={d.workers || null} note={d.sites ? `${d.sites} sites` : null} to={link("/dashboard/workers")} testid="kpi-workers" shade={1} />
+        <Kpi icon={IdentificationBadge} label="Credentials current" value={d.credential_rate == null ? null : `${d.credential_rate}%`} note={d.credentials.total ? `${d.credentials.total} tracked` : null} to={link("/dashboard/licences", "/dashboard/my-credentials")} testid="kpi-credentials" shade={2} />
+        <Kpi icon={Warning} label="Open incidents" value={d.incidents.total ? d.incidents.open : null} to={link("/dashboard/incidents")} testid="kpi-incidents" shade={3} />
+        <Kpi icon={ListChecks} label="Overdue actions" value={d.actions.open ? d.actions.overdue : null} tone={d.actions.overdue ? "text-danger" : undefined} note={d.actions.open ? `${d.actions.open} open` : null} to={link("/dashboard/capa")} testid="kpi-actions" shade={4} />
+        <Kpi icon={FileText} label="Documents" value={d.documents || null} to={link("/dashboard/document-library")} testid="kpi-documents" shade={5} />
       </div>
 
       {scoreInfo?.has_records && <ScoreReview info={scoreInfo} />}

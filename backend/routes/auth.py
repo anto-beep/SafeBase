@@ -332,6 +332,12 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
 
     @api_router.patch("/auth/me/profile")
     async def update_my_profile(body: dict, current_user=Depends(get_current_user)):
+        from policy import group_of
+        if "job_title" in body and group_of(current_user) not in ("owner", "administrator", "safety_manager"):
+            cur = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "job_title": 1}) or {}
+            if str(body.get("job_title") or "").strip() != (cur.get("job_title") or ""):
+                raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Your job title is set by an owner, administrator or safety manager."})
+            body.pop("job_title")
         upd = {}
         for k, n in (("name", 80), ("phone", 30), ("job_title", 80)):
             if k in body:

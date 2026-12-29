@@ -46,7 +46,7 @@ export default function NotificationsPanel() {
       <PopoverTrigger asChild>
         <button type="button" className="relative h-10 w-10 inline-flex items-center justify-center rounded-md hover:bg-surface-hover" aria-label={`Notifications, ${unread.length} unread`} data-testid="topbar-notifications">
           <Bell size={20} aria-hidden="true" />
-          {unread.length > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-ink-inverse font-mono text-[10px] leading-[18px] text-center ring-2 ring-surface pointer-events-none" data-testid="topbar-notifications-count">{unread.length > 99 ? "99+" : unread.length}</span>}
+          {unread.length > 0 && <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-ink-inverse font-mono text-[10px] leading-[18px] text-center ring-2 ring-surface pointer-events-none" data-testid="topbar-notifications-count">{unread.length > 99 ? "99+" : unread.length}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[380px] p-0 rounded-lg shadow-md" data-testid="notifications-panel">

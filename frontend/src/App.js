@@ -90,6 +90,8 @@ import InspectionDetail from "@/pages/safety/InspectionDetail";
 import SecurityAlerts from "@/pages/SecurityAlerts";
 import MfaSetup from "@/pages/MfaSetup";
 import TeamSetup from "@/pages/TeamSetup";
+import DocCatalogue from "@/pages/DocCatalogue";
+import MyInductions, { InductionCertificate, TakeInduction } from "@/pages/MyInductions";
 import RiskRegister from "@/pages/safety/RiskRegister";
 import FirstAidPpe from "@/pages/safety/FirstAidPpe";
 import Reports from "@/pages/Reports";
@@ -282,6 +284,10 @@ function AppRouter() {
         <Route path="my-work/:siteId" element={<MyWork />} />
         <Route path="passport" element={<Passport />} />
         <Route path="my-credentials" element={<MyCredentials />} />
+        <Route path="my-inductions" element={<MyInductions />} />
+        <Route path="doc-catalogue" element={<DocCatalogue />} />
+        <Route path="my-inductions/:aid" element={<TakeInduction />} />
+        <Route path="my-inductions/:aid/certificate" element={<InductionCertificate />} />
         <Route path="swms-sign/:id" element={<SwmsSign />} />
         <Route path="packs/:id" element={<PackView />} />
         <Route path="site-ops" element={<SiteOps />} />

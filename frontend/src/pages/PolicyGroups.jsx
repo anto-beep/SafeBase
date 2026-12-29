@@ -62,19 +62,25 @@ function People() {
   const load = () => api.get("/policy/users").then((r) => setRows(r.data.users));
   useEffect(() => { load(); api.get("/sites").then((r) => setSites(r.data)); }, []);
   const save = async (u, patch) => {
-    try { await api.put(`/policy/users/${u.user_id}`, { policy_group: u.policy_group, site_ids: u.site_ids, access_expires_at: u.access_expires_at, ...patch }); notify("edited", `${u.name} updated`, "Their access changes on their next request."); load(); }
+    try { await api.put(`/policy/users/${u.user_id}`, { policy_group: u.policy_group, site_ids: u.site_ids, access_expires_at: u.access_expires_at, extra_groups: (u.role_profiles || []).filter((x) => x !== u.policy_group), ...patch }); notify("edited", `${u.name} updated`, "Their access changes on their next request."); load(); }
     catch (e) { notify("gap", "Not changed", errText(e)); }
   };
   return (
     <div className="surface-card overflow-x-auto" data-testid="policy-users">
-      <table className="w-full text-[13.5px]"><thead className="bg-surface-sunken text-left"><tr>{["Person", "Policy group", "Sites", "Access ends"].map((h) => <th key={h} className="px-4 py-2 font-semibold">{h}</th>)}</tr></thead>
+      <table className="w-full text-[13.5px]"><thead className="bg-surface-sunken text-left"><tr>{["Person", "Policy group", "Extra Profiles", "Sites", "Access ends"].map((h) => <th key={h} className="px-4 py-2 font-semibold">{h}</th>)}</tr></thead>
         <tbody>{rows.map((u) => (
           <tr key={u.user_id} className="border-t border-border-subtle align-top" data-testid={`policy-user-${u.user_id}`}>
             <td className="px-4 py-3"><p className="font-semibold">{u.name}</p><p className="text-ink-muted">{u.email}</p></td>
             <td className="px-4 py-3">{u.policy_group === "owner" ? "Owner or officer" : (
               <select className={inputCls} value={u.policy_group} onChange={(e) => save(u, { policy_group: e.target.value })} data-testid={`policy-group-${u.user_id}`}>
-                {[["safety_manager", "Safety or quality manager"], ["site_manager", "Site manager"], ["supervisor", "Supervisor"], ["worker", "Worker"], ["external", "External or read only"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                {[["administrator", "Administrator"], ["safety_manager", "Safety or quality manager"], ["site_manager", "Site manager"], ["supervisor", "Supervisor"], ["worker", "Worker"], ["billing_manager", "Billing manager"], ["external", "External or read only"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>)}</td>
+            <td className="px-4 py-3">{u.policy_group === "owner" ? "Not needed" : (
+              <div className="flex flex-wrap gap-1" data-testid={`policy-extra-${u.user_id}`}>{[["administrator", "Administrator"], ["safety_manager", "Safety Manager"], ["site_manager", "Site Manager"], ["supervisor", "Supervisor"], ["worker", "Worker"]].filter(([k]) => k !== u.policy_group).map(([k, l]) => {
+                const extra = (u.role_profiles || []).filter((x) => x !== u.policy_group);
+                const on = extra.includes(k);
+                return <button key={k} type="button" onClick={() => save(u, { extra_groups: on ? extra.filter((x) => x !== k) : [...extra, k] })} className={`h-7 px-2 rounded-sm text-[12px] border ${on ? "bg-brand-50 border-brand text-brand-800 font-semibold" : "border-border-subtle"}`} data-testid={`policy-extra-${u.user_id}-${k}`}>{l}</button>;
+              })}</div>)}</td>
             <td className="px-4 py-3">{["site_manager", "supervisor", "worker", "external"].includes(u.policy_group) ? (
               <div className="flex flex-wrap gap-1">{sites.map((s) => {
                 const on = u.site_ids.includes(s.site_id);

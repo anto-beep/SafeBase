@@ -1224,3 +1224,16 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Owner visibility: data_isolation.owner_view used for Document Library, documents, inductions, workflows, risks; backfill script scripts/backfill_account_ids.py. Confidential (restricted) incidents hidden from owner/managers unless reporter, restricted_to or named investigator.
 - Sign-up team setup: /team-setup page after sign-up (skippable), per-role caps, role-explaining invite email, invitees set own password and get role access on first sign-in.
 - Backlog: broader audit of remaining user_id-only reads in analytics/report modules; PackView RSVP visibility check.
+
+## 29/12/2026 (Iter 103)
+- Owner visibility: analytics and reports read team-wide via data_isolation.owner_view.
+- Handover photos (up to 6), invite reminder after 3 days (invite_reminder_sweep in site-ops cron), project document read tracking + nudge.
+- Nav: Sites/Venues/Stores moved to industry group (trades, hospitality, retail); workers lose Public Incidents (API 403 too); administrators lose Billing; My Inductions and Document Catalogue added.
+- Web header: uploaded logo replaces the shield mark; bell badge no longer clipped; Site Ops tabs are a 2-column grid on phones; Alerts runtime error fixed (/api/siteops/alerts).
+- Multiple role profiles per person (role_profiles, /api/policy/my-profiles, /api/policy/switch-profile), web profile menu + mobile Me tab.
+- Job title locked for non owner/admin/safety manager; supervisors cannot create sites/projects.
+- Risk register: duplicate names blocked (409 + existing), all activities/tasks visible, pick/create hazard and control from libraries, editors = creator/owner/admin/safety manager, creator notified in-app + email, history on library items, Created By on risks, no injected Save Draft.
+- Inductions v2 (routes/inductions_v2.py): steps, quiz with pass mark/attempts, acknowledgements, typed name + signature, assign to people/roles/sites, reminders, refresher, certificate, progress.
+- Retail worker First/Last Name; hospitality drafts clickable.
+- Document Catalogue (data/doc_catalogue.json, 306 entries parsed from the master catalogue) with legal status, evidence flags and starter drafts.
+- Implementation brief: Phase 0 blockers confirmed present. Phases 1 to 7 not re-audited line by line this iteration.

@@ -1,4 +1,6 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/src/api";
+import { toast } from "@/src/components/toast";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Bell, CaretRight, Gear, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
@@ -16,6 +18,7 @@ import { useTabTop } from "@/src/tab-top";
 
 const LINKS = [
   { label: "Inbox", path: "/dashboard/inbox", Icon: Tray, testID: "me-inbox" },
+  { label: "My Inductions", path: "/dashboard/my-inductions", Icon: Receipt, testID: "me-inductions" },
   { label: "Notification settings", path: "/dashboard/settings?tab=notifications", Icon: Bell, testID: "me-notifications" },
   { label: "Settings", path: "/dashboard/settings", Icon: Gear, testID: "me-settings" },
 ];
@@ -24,7 +27,13 @@ export default function Me() {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
+  const [prof, setProf] = useState<any>(null);
+  useEffect(() => { api("/policy/my-profiles").then(setProf).catch(() => {}); }, [user?.policy_group]);
+  const switchTo = async (k: string) => {
+    try { await api("/policy/switch-profile", { method: "POST", body: { policy_group: k } }); await refreshUser(); toast.success("Profile switched"); router.replace("/" as any); }
+    catch { toast.error("Could not switch profile"); }
+  };
   const { caps } = useNavKeys();
   const { items, online, flush, remove } = useOutbox();
   const scroll = useRef<any>(null);
@@ -40,6 +49,14 @@ export default function Me() {
             <Text style={s.sub}>{statusLabel(user?.role_title || user?.role)}{caps?.business_name ? ` · ${caps.business_name}` : ""}{caps?.industry_label ? ` · ${caps.industry_label}` : ""}</Text>
           </View>
         </View>
+
+        {prof?.profiles?.length > 1 && <View style={s.section} testID="me-profiles">
+          <Eyebrow tone="warning">Switch Profile</Eyebrow>
+          {prof.profiles.map((p: any) => (
+            <Pressable key={p.key} onPress={() => p.key !== prof.current && switchTo(p.key)} style={[s.profileRow, p.key === prof.current && s.profileOn]} testID={`me-profile-${p.key}`}>
+              <Text style={s.itemTitle}>{p.label}{p.key === prof.current ? " (Current)" : ""}</Text>
+            </Pressable>))}
+        </View>}
 
         {caps?.is_worker && <PassportCard />}
 
@@ -82,6 +99,8 @@ export default function Me() {
 }
 
 const useStyles = makeStyles((c) => ({
+  profileRow: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: c.border, marginTop: 8 },
+  profileOn: { borderColor: c.brand, backgroundColor: c.surfaceTertiary },
   main: { padding: 16, gap: 24, paddingBottom: 48 },
   profile: { flexDirection: "row", gap: 12, alignItems: "center", paddingBottom: 16, borderBottomWidth: 1, borderColor: c.border },
   flex: { flex: 1 },

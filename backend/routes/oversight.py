@@ -233,11 +233,11 @@ def register_oversight_routes(api_router, *, db, get_current_user_dep):
             await db.users.update_one({"user_id": current_user.user_id}, {"$set": {"language": body["language"]}})
         return await catalogue(current_user)
 
-    @api_router.get("/alerts")
+    @api_router.get("/siteops/alerts")
     async def list_alerts(current_user=Depends(get_current_user_dep)):
         acct = account_id_for(current_user)
         q = {"account_id": acct} if group_of(current_user) in ADMIN else {"account_id": acct, "recipients": current_user.user_id}
-        return await db.alerts.find(q, {"_id": 0}).sort("created_at", -1).to_list(100)
+        return {"alerts": await db.alerts.find(q, {"_id": 0}).sort("created_at", -1).to_list(100)}
 
     @api_router.post("/alerts/{aid}/claim")
     async def claim(aid: str, current_user=Depends(get_current_user_dep)):

@@ -167,7 +167,7 @@ function Alerts() {
   const [cat, setCat] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [nb, setNb] = useState(null);
-  const load = () => { api.get("/notify/catalogue").then((r) => setCat(r.data)); api.get("/alerts").then((r) => setAlerts(r.data)); api.get("/notify/noise-budget").then((r) => setNb(r.data)); };
+  const load = () => { api.get("/notify/catalogue").then((r) => setCat(r.data)); api.get("/siteops/alerts").then((r) => setAlerts(Array.isArray(r.data) ? r.data : r.data?.alerts || [])).catch(() => setAlerts([])); api.get("/notify/noise-budget").then((r) => setNb(r.data)); };
   useEffect(() => { load(); }, []);
   const setTier = (k, t) => api.put("/notify/policy", { tiers: { ...(cat.policy?.tiers || {}), [k]: Number(t) } }).then((r) => { setCat(r.data); toast.success("Policy saved"); }).catch(err);
   return (
@@ -231,8 +231,8 @@ export default function SiteOps() {
     <div className="space-y-5" data-testid="site-ops-page">
       <div className="flex flex-wrap items-end justify-between gap-3"><h1 className="font-display text-[32px] font-bold">Site Operations</h1>
         {needsSite && <select className={inp} value={site || ""} onChange={(e) => go("site", e.target.value)} data-testid="site-ops-site">{sites.map((s) => <option key={s.site_id} value={s.site_id}>{s.name}</option>)}</select>}</div>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist">{TABS.map(([k, l]) => (
-        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go("tab", k)} className={`h-11 px-4 rounded-full border whitespace-nowrap font-semibold shrink-0 ${tab === k ? "bg-brand text-ink-inverse border-brand" : "bg-surface border-border-strong"}`} data-testid={`site-ops-tab-${k}`}>{l}</button>))}</div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="tablist" data-testid="site-ops-tabs">{TABS.map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go("tab", k)} className={`min-h-[44px] px-3 py-2 rounded-lg sm:rounded-full border text-[14px] sm:text-[15px] leading-tight font-semibold text-left sm:text-center ${tab === k ? "bg-brand text-ink-inverse border-brand" : "bg-surface border-border-strong"}`} data-testid={`site-ops-tab-${k}`}>{l}</button>))}</div>
       {needsSite && !site ? <p>Add a workplace first under Sites.</p> : (
         <>{tab === "onsite" && <OnSite site={site} />}{tab === "assignments" && <Assignments site={site} />}{tab === "setup" && <Setup site={site} reloadSites={loadSites} />}
           {tab === "changes" && <Changes />}{tab === "alerts" && <Alerts />}{tab === "officer" && <Officer />}{tab === "handovers" && <HandoverLog site={params.get("site") || ""} />}

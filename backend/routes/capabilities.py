@@ -53,6 +53,7 @@ MODULES = [
     M("inbox", "Inbox", "/dashboard/inbox", "Tray", "today", desc="Tasks, approvals and acknowledgements waiting on you."),
     M("my_work", "My work", "/dashboard/my-work", "MapPin", "today", desc="Where you are working, and whether you are cleared to start."),
     M("passport", "My passport", "/dashboard/passport", "IdentificationCard", "today", desc="Your photo, QR identity code and credentials, ready to show at a gate."),
+    M("my_inductions", "My Inductions", "/dashboard/my-inductions", "Certificate", "today", desc="Inductions assigned to you, with your certificates."),
     M("site_ops", "Site operations", "/dashboard/site-ops", "Broadcast", "today", desc="Who is on site, roll-call, assignments, changes, alerts and the officer pack.", roles_min=1),
     M("workers", "Workers", "/dashboard/workers", "Users", "people", "workers", desc="Everyone who works for you, with their clearance to start."),
     M("import", "Import people", "/dashboard/import", "UploadSimple", "hidden", "workers", desc="Add workers from a spreadsheet or a pasted table."),
@@ -79,6 +80,7 @@ MODULES = [
     M("incidents", "Incidents", "/dashboard/incidents", "Warning", "records", "incident_management", desc="Every incident and near miss, from report to close-out."),
     M("public_incidents", "Public Incidents", "/dashboard/public-incidents", "Globe", "records", desc="Reports from people without a login, reviewed before they join Incidents."),
     M("documents", "Documents", "/dashboard/document-library", "FileText", "records", "document_library", desc="Policies, plans and generated documents with version history."),
+    M("doc_catalogue", "Document Catalogue", "/dashboard/doc-catalogue", "Books", "records", desc="Every core, contractor, incident and industry document for your industry, with legal status and a starter draft.", roles_min=1),
     M("registers", "Registers", "/dashboard/registers", "Books", "records", desc="Every register your industry requires, in one place."),
     M("sites", "Sites", "/dashboard/sites", "Buildings", "records", "sites", "always", None, "Each site or venue, with its own contacts and obligations."),
     # risk
@@ -221,18 +223,24 @@ def _module_industries(mod: dict) -> list:
     return sorted(INDUSTRY_LABEL) if inds == "ALL" else sorted(inds)
 
 
-def resolve(industry, enabled, tier, usage, opted_in, badges, worker=False):
+SITES_IN_INDUSTRY = {"trades", "retail", "hospitality"}
+WORKER_HIDDEN_KEYS = {"public_incidents"}
+GROUP_HIDDEN_KEYS = {"administrator": {"billing"}}
+
+
+def resolve(industry, enabled, tier, usage, opted_in, badges, worker=False, group=None):
     nav, modules, search_items = [], [], []
     site_labels = {"trades": "Sites", "hospitality": "Venues", "transport": "Depots and Facilities", "healthcare": "Facilities", "retail": "Stores"}
     for mod in MODULES:
         allowed = module_allowed(mod, industry, enabled, tier)
-        role_blocked = worker and (mod["group"] in WORKER_HIDDEN_GROUPS or (mod["group"] == "settings" and mod["key"] not in WORKER_SETTINGS))
+        role_blocked = (worker and (mod["group"] in WORKER_HIDDEN_GROUPS or mod["key"] in WORKER_HIDDEN_KEYS or (mod["group"] == "settings" and mod["key"] not in WORKER_SETTINGS))) \
+            or mod["key"] in GROUP_HIDDEN_KEYS.get(group, set())
         if not worker and mod["key"] in WORKER_SETTINGS:
             allowed = False
         if role_blocked and allowed:
             allowed = False
         if mod["key"] == "sites":
-            mod = {**mod, "label": site_labels.get(industry, "Sites")}
+            mod = {**mod, "label": site_labels.get(industry, "Sites"), "group": "industry" if industry in SITES_IN_INDUSTRY else mod["group"]}
         info = {"key": mod["key"], "label": mod["label"], "path": mod["path"], "allowed": allowed,
                 "description": mod["description"], "group": mod["group"],
                 "industries": [INDUSTRY_LABEL[i] for i in _module_industries(mod)], "reason": "role" if role_blocked else None}
@@ -273,7 +281,7 @@ def register_capabilities_routes(api_router, *, db, get_current_user_dep, ai_doc
             opted |= {m["key"] for m in MODULES if m["visibility"] == "opt_in"}
         from policy import group_of
         worker = group_of(current_user) == "worker" and not user_doc.get("is_super")
-        tree, modules, search_items = resolve(industry, enabled, tier, usage, opted, badges, worker)
+        tree, modules, search_items = resolve(industry, enabled, tier, usage, opted, badges, worker, group_of(current_user))
         from plan_gates import plan_of, has, MODULE_FEATURE, FEATURES, PLAN_LABEL
         acct_plan = await plan_of(db, current_user)
         for grp in tree:

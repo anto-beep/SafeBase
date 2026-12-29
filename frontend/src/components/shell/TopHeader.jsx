@@ -31,20 +31,20 @@ export default function TopHeader({ onSearch }) {
   const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-14 bg-surface border-b border-border-subtle flex items-center gap-3 px-3 lg:px-4" data-testid="desktop-top-bar">
+    <header className="fixed top-0 inset-x-0 z-40 h-14 bg-surface border-b border-border-subtle flex items-center gap-3 pl-3 pr-4 lg:px-4" data-testid="desktop-top-bar">
       <MobileNavDrawer />
       <BrandMark />
       <button
         type="button"
         onClick={onSearch}
-        className="flex-1 max-w-md mx-auto inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border-subtle bg-surface-sunken text-ink-muted text-[14px] hover:border-border-strong"
+        className="flex-1 min-w-0 max-w-md mx-auto inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border-subtle bg-surface-sunken text-ink-muted text-[14px] hover:border-border-strong"
         data-testid="topbar-search"
       >
         <MagnifyingGlass size={16} aria-hidden="true" />
         <span className="truncate">Search or run an action</span>
         <kbd className="ml-auto hidden sm:inline font-mono text-[12px] px-1.5 rounded-sm border border-border-subtle bg-surface">{isMac ? "⌘" : "Ctrl"} K</kbd>
       </button>
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <span className="hidden md:inline-flex"><PlanState account={caps?.account} /></span>
         <SuperViewSwitcher />
         <span className="sb-app-hide contents"><InboxButton /></span>

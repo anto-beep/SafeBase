@@ -35,7 +35,7 @@ function DraftRow({ d }) {
     <li className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-amber-300 bg-surface px-3 py-2.5" data-testid={`draft-row-${d.draft_id}`}>
       <FileDashed size={20} className="text-amber-700" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="font-semibold text-[15px] leading-snug truncate" title={formName(d)}>{formName(d)}</p>
+        <Link to={resumeHref(d)} className="block font-semibold text-[15px] leading-snug truncate hover:underline underline-offset-2" title={formName(d)} data-testid={`draft-open-${d.draft_id}`}>{formName(d)}</Link>
         <p className="text-[13px] text-ink-secondary truncate" data-testid={`draft-date-${d.draft_id}`}>Saved {when(d.updated_at)}</p>
       </div>
       <div className="col-span-2 sm:col-span-1 flex items-center gap-2 justify-end">

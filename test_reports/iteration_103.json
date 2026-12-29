@@ -1,0 +1,53 @@
+{
+  "summary": "Iter 103: backend + web UI pass for review request. Backend 25/26 pass (1 skipped on missing-field validation for /sites, 1 real bug on /siteops/alerts response shape). Covered: capabilities nav (sites in industry/not records, worker no public-incidents, admin no billing, my_inductions+doc_catalogue present), public-incidents RBAC, auth job_title RBAC, sites create RBAC (supervisor 403, owner validation), risk library duplicates for hazard/control/task/activity/process (all 409 with detail.existing), CAPA duplicate 409, policy profiles PUT+my-profiles+switch (switch-profile body uses policy_group key), inductions v2 end-to-end (supervisor create/update/assign, worker mine/submit wrong->fail, correct->completed+certificate_id), handovers photo_ids, project doc /reads and /nudge, doc catalogue list/start idempotent/worker 403/approve blocked while [Fill in] (422), reports+KPI owner visibility. Web UI verified at 1920 desktop + 390 mobile: Site Ops Alerts tab renders without runtime error; supervisor correctly sees no Add A New Project Site button; worker Settings job_title input is disabled; worker /dashboard/my-inductions shows assigned program TEST_IND_updated; Risk form at /dashboard/risk-register/new has hazard-pick-block, hazard-save-new present, no auto-save-draft element, 8 task rows listed; /dashboard/doc-catalogue loads 97 items. Found at 390px the Site Ops tabs render as a VERTICAL stack (one per row), NOT the 2-column grid called for by the review request.",
+  "platforms_tested": ["web"],
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/siteops/alerts", "issue": "Returns a raw JSON array instead of {alerts:[...]} wrapper the review request specifies and that the web Alerts tab was meant to consume. Reference: /app/backend/routes/oversight.py:236-241.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/tradeinduct/programs", "issue": "Returns 500 (AttributeError 'str' object has no attribute 'get') if client posts quiz as a dict instead of a list of questions. Should 422 on bad shape. Reference: /app/backend/routes/inductions_v2.py:24."}
+    ]
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [
+        {"component": "Site Operations tabs", "issue": "At 390px viewport the siteops tabs render as a single vertical column (On Site and Roll-Call, Projects and Packs, SWMS Sign-Off, Assignments, Workplace Setup, Changes, Alerts, Officer Pack, Shift Handovers each on its own row). The review request requires a 2-column grid on phone.", "selector": "[data-testid^=\"siteops-tab\"] / Site Operations tablist", "priority": "MEDIUM"}
+      ],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Site Operations @ 390px", "issues": ["Tabs are not a 2-column grid; nine tabs stack vertically consuming the whole viewport before the alerts content starts."]},
+        {"screen": "Site Operations tabs (all viewports)", "issues": ["Tab labels are lowercase 'and / Roll-Call / Sign-Off / Packs' — brand rule is Title Case ('On Site And Roll-Call', 'Projects And Packs', 'SWMS Sign-Off', etc.). Same note was made last iteration and is still visible."]}
+      ]
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter103_review.py",
+    "/app/test_reports/pytest/iter103.xml"
+  ],
+  "action_items": [
+    "Wrap GET /api/siteops/alerts response in {alerts: [...]} to match the review contract and the Alerts tab reader.",
+    "Render Site Operations tabs as a 2-column grid at <=440px (grid-cols-2 gap-2) — currently stacking 9 pills vertically on 390px viewport.",
+    "Harden POST /api/tradeinduct/programs: validate quiz shape before clean_program() to return 422 instead of 500 when body['quiz'] is a dict rather than a list.",
+    "(Carryover) Title Case brand labels: 'On Site And Roll-Call', 'Projects And Packs', 'SWMS Sign-Off', 'Add A New Project Site', etc."
+  ],
+  "critical_code_review_comments": [
+    "oversight.py:236-241 — /siteops/alerts returns raw list. Shape change is a contract break with the UI and tests; always wrap.",
+    "inductions_v2.py:24 — iterates q.get('options'); should defensively check `isinstance(quiz, list)` first or use pydantic model.",
+    "policy_groups.py:97-105 — switch-profile reads {policy_group: ...} but the review request language calls it 'profile'. Accept both keys for forward compatibility or document in API.",
+    "doc_catalogue.py:102-118 — approve path only triggered by body.approve=True; test confirms [Fill in] guard works but PUT otherwise silently updates only content/updated_at. Consider returning the full updated doc shape to keep clients in sync (already does via get_doc)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter103_review.py",
+    "/app/test_reports/pytest/iter103.xml"
+  ],
+  "success_rate": {"backend": "96% (25/26, 1 skipped)", "frontend": "~90% of inspected flows (siteops alerts tab grid is the one real failure)"},
+  "test_credentials": "owner.trades/admin.trades/safety.trades/supervisor.trades/worker.trades @test.safebase.com.au / SafeBase!Test26 (all MFA-exempt).",
+  "seed_data_creation": "Created TEST_ records: library/hazard, library/control, library/task, library/activity, library/process duplicate-marker rows; TEST_OpenCapa description; one TEST_IND_updated induction program + worker assignment (supervisor.trades authored). supervisor.trades was briefly granted extra_groups=['safety_manager'] then revoked within the policy test (end state: supervisor only).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Supervisor.trades is back on supervisor profile only (extra_groups cleared). The induction program TEST_IND_updated remains with a worker.trades assignment already completed (certificate issued) — if you need to re-run submit tests, either reset via POST /api/tradeinduct/assignments/{aid}/reset as supervisor or create a fresh program. /siteops/alerts contract bug and 390px tab-grid bug need a retest after the main agent's fix. All other 25 cases are green.",
+  "rca of the issue": "GET /api/siteops/alerts: oversight.py:241 returns the Motor cursor's to_list() directly. The web Alerts tab and the review request both expect {alerts: []}. Fix: `return {\"alerts\": await db.alerts.find(q, {\"_id\": 0}).sort(\"created_at\", -1).to_list(100)}` (keep /alerts path as is for backward compat if needed, or wrap both). The 390px tabs-stack issue is likely a TabsList without grid classes at narrow breakpoints — add `grid grid-cols-2 gap-2 sm:flex sm:flex-wrap` on the TabsList container used in /dashboard/site-ops."
+}

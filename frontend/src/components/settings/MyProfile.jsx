@@ -29,7 +29,9 @@ function Details() {
         <Field label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} testid="profile-name" />
         <Field label="Email" value={user?.email || ""} disabled testid="profile-email" />
         <Field label="Mobile" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" testid="profile-phone" />
-        <Field label="Job title" value={f.job_title} onChange={(e) => setF({ ...f, job_title: e.target.value })} testid="profile-job-title" />
+        {["owner", "administrator", "safety_manager"].includes(user?.policy_group)
+          ? <Field label="Job title" value={f.job_title} onChange={(e) => setF({ ...f, job_title: e.target.value })} testid="profile-job-title" />
+          : <div><Field label="Job title" value={f.job_title} disabled testid="profile-job-title" /><p className="text-[13px] text-ink-secondary mt-1">Set by an owner, administrator or safety manager.</p></div>}
       </div>
       <p className="text-[13px] text-ink-secondary">Your email is your sign-in. Ask your manager to change it.</p>
       <Button onClick={save} data-testid="profile-save">Save Details</Button>

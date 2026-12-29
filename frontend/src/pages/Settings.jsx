@@ -143,7 +143,7 @@ export default function Settings() {
           <TabsTrigger value="business" className="rounded-md" data-testid="settings-tab-business"><Buildings className="mr-2" />Business profile</TabsTrigger>
           <TabsTrigger value="team" className="rounded-md" data-testid="settings-tab-team"><UsersThree className="mr-2" />Team</TabsTrigger>
           <TabsTrigger value="notifications" className="rounded-md" data-testid="settings-tab-notifications"><Bell className="mr-2" />Notifications</TabsTrigger>
-          <TabsTrigger value="billing" className="rounded-md" data-testid="settings-tab-billing"><CreditCard className="mr-2" />Billing</TabsTrigger>
+          {caps?.policy_group !== "administrator" && <TabsTrigger value="billing" className="rounded-md" data-testid="settings-tab-billing"><CreditCard className="mr-2" />Billing</TabsTrigger>}
           <TabsTrigger
             value="api"
             className="rounded-md"
@@ -322,9 +322,9 @@ export default function Settings() {
         </TabsContent>
 
         {/* BILLING */}
-        <TabsContent value="billing" className="space-y-4">
+        <TabsContent value="billing" className="space-y-4">{caps?.policy_group === "administrator" ? <p className="text-ink-secondary" data-testid="billing-not-for-admin">Billing is managed by the owner and billing manager.</p> : <>
           <TrialPanel />
-          <div id="billing-plans"><BillingSummary /></div>
+          <div id="billing-plans"><BillingSummary /></div></>}
         </TabsContent>
 
         {/* API & Integrations, included on every plan (Iter43) */}

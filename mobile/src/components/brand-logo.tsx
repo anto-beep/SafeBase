@@ -15,8 +15,8 @@ export function BrandLogo() {
   useFocusEffect(useCallback(() => { api<{ data_url: string | null }>("/branding/logo-data").then((r) => setUri(r.data_url)).catch(() => {}); }, []));
   return (
     <View style={s.row}>
-      <View style={s.mark} testID="mobile-safebase-logo"><ShieldCheck size={18} weight="fill" color={colors.onBrandPrimary ?? "#fff"} /></View>
-      {uri && <><View style={s.rule} /><Image source={{ uri }} style={s.logo} contentFit="contain" testID="mobile-company-logo" accessibilityLabel="Business logo" /></>}
+      {uri ? <Image source={{ uri }} style={s.logo} contentFit="contain" testID="mobile-company-logo" accessibilityLabel="Business logo" />
+        : <View style={s.mark} testID="mobile-safebase-logo"><ShieldCheck size={18} weight="fill" color={colors.onBrandPrimary ?? "#fff"} /></View>}
     </View>
   );
 }
@@ -24,6 +24,5 @@ export function BrandLogo() {
 const useStyles = makeStyles((c) => ({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   mark: { width: 32, height: 32, borderRadius: 6, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  rule: { width: 1, height: 24, backgroundColor: c.border },
   logo: { width: 64, height: 32 },
 }));

@@ -85,7 +85,24 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
         require_cap(current_user, "manage_people")
         rows = await account_users(db, current_user)
         return {"users": [{"user_id": u["user_id"], "name": u.get("name"), "email": u.get("email"), "policy_group": group_of(type("U", (), u)),
-                           "site_ids": u.get("site_ids") or [], "access_expires_at": u.get("access_expires_at")} for u in rows]}
+                           "site_ids": u.get("site_ids") or [], "access_expires_at": u.get("access_expires_at"), "role_profiles": u.get("role_profiles") or []} for u in rows]}
+
+    @api_router.get("/policy/my-profiles")
+    async def my_profiles(current_user=Depends(get_current_user_dep)):
+        u = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "role_profiles": 1})
+        cur = group_of(current_user)
+        keys = (u or {}).get("role_profiles") or [cur]
+        return {"current": cur, "profiles": [{"key": k, "label": GROUPS[k]["label"].split(",")[0], "summary": GROUPS[k]["summary"]} for k in keys if k in GROUPS]}
+
+    @api_router.post("/policy/switch-profile")
+    async def switch_profile(body: dict, request: Request, current_user=Depends(get_current_user_dep)):
+        g = body.get("policy_group")
+        u = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0, "role_profiles": 1})
+        if g not in ((u or {}).get("role_profiles") or []):
+            raise HTTPException(403, "That profile has not been given to you")
+        await db.users.update_one({"user_id": current_user.user_id}, {"$set": {"policy_group": g, "role_variant": GROUP_TO_ROLE[g]}})
+        await log_audit(db, user=current_user, action="switch_profile", record_type="user", record_id=current_user.user_id, request=request, detail={"group": g})
+        return {"current": g}
 
     @api_router.put("/policy/users/{user_id}")
     async def set_user_group(user_id: str, body: dict, request: Request, current_user=Depends(get_current_user_dep)):
@@ -103,7 +120,12 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
             raise HTTPException(403, "You can only place people in a group below your own")
         if g == "external" and not body.get("access_expires_at"):
             raise HTTPException(400, "External access needs an end date")
-        upd = {"policy_group": g, "role_variant": GROUP_TO_ROLE[g], "site_ids": body.get("site_ids") or [], "access_expires_at": body.get("access_expires_at")}
+        extra = [x for x in (body.get("extra_groups") or []) if x in GROUPS and x not in ("owner", "external", g)]
+        for x in extra:
+            if group_of(current_user) != "owner" and GROUPS[x]["tier"] >= GROUPS[group_of(current_user)]["tier"]:
+                raise HTTPException(403, "You can only give people profiles below your own")
+        upd = {"policy_group": g, "role_variant": GROUP_TO_ROLE[g], "site_ids": body.get("site_ids") or [], "access_expires_at": body.get("access_expires_at"),
+               "role_profiles": sorted({g, *extra}, key=lambda k: -GROUPS[k]["tier"]) if extra else []}
         await db.users.update_one({"user_id": user_id}, {"$set": upd})
         await log_audit(db, user=current_user, action="set_policy_group", record_type="user", record_id=user_id, request=request, detail={"group": g, "sites": upd["site_ids"]})
         return {"user_id": user_id, **upd}
