@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Books, Star } from "@phosphor-icons/react";
+import { useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 
 const err = (e) => toast.error(e?.response?.data?.detail?.message || (typeof e?.response?.data?.detail === "string" ? e.response.data.detail : "That did not work"));
@@ -11,19 +12,25 @@ function Editor({ id, onClose, onSaved }) {
   const [d, setD] = useState(null);
   const [text, setText] = useState("");
   const [edit, setEdit] = useState(false);
-  useEffect(() => { api.get(`/doc-catalogue/docs/${id}`).then((r) => { setD(r.data); setText(r.data.content); }).catch(err); }, [id]);
+  const get = () => api.get(`/doc-catalogue/docs/${id}`).then((r) => { setD(r.data); setText(r.data.content); }).catch(err);
+  useEffect(() => { get(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d?.generation_status !== "generating") return undefined; const t = setInterval(get, 5000); return () => clearInterval(t); }, [d?.generation_status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ai = async () => { try { await api.post(`/doc-catalogue/docs/${id}/ai-draft`); toast.success("Writing a first draft from your business details"); get(); } catch (e) { err(e); } };
   const save = async (approve) => { try { const r = await api.put(`/doc-catalogue/docs/${id}`, { content: text, approve }); setD(r.data); setEdit(false); toast.success(approve ? "Approved" : "Saved"); onSaved(); } catch (e) { err(e); } };
   if (!d) return <div className="h-40 rounded-md bg-surface-sunken animate-pulse" />;
   return (
     <div className="rounded-lg border-2 border-brand p-4 space-y-3 bg-surface" data-testid="catalogue-editor">
       <div className="flex flex-wrap items-center gap-2"><p className="flex-1 font-display text-[20px] font-semibold">{d.label} <span className="text-[14px] font-mono text-ink-secondary">{d.reference}</span></p>
         <span className="text-[13px] font-semibold">{d.status === "final" ? `Approved by ${d.approved_by_name}` : "Draft"}</span></div>
+      {d.generation_status === "failed" && <p className="text-danger text-[14px]" data-testid="catalogue-ai-failed">The AI draft did not finish. Your text is unchanged. Try again.</p>}
+      {d.ai_generated && <p className="text-[13px] text-[#8a3a06]">AI first draft. A qualified person must review it before approval.</p>}
       {edit ? <textarea rows={22} className="w-full font-mono text-[14px] p-3 rounded-md border border-border-strong" value={text} onChange={(e) => setText(e.target.value)} data-testid="catalogue-editor-text" />
         : <div className="max-h-[520px] overflow-y-auto rounded-md bg-surface-sunken p-4 text-[15px] leading-6 [&_h1]:text-[22px] [&_h1]:font-bold [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:mt-3 [&_table]:w-full [&_td]:border [&_td]:p-1 [&_th]:border [&_th]:p-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#fbbf24] [&_blockquote]:pl-3" dangerouslySetInnerHTML={{ __html: d.html }} />}
       <div className="flex flex-wrap gap-2">
         {edit ? <><button type="button" className="h-11 px-4 rounded-md bg-brand text-white font-semibold" onClick={() => save(false)} data-testid="catalogue-save">Save Draft</button>
           <button type="button" className="h-11 px-4 rounded-md border border-border-strong font-semibold" onClick={() => save(true)} data-testid="catalogue-approve">Save And Approve</button></>
-          : <button type="button" className="h-11 px-4 rounded-md bg-brand text-white font-semibold" onClick={() => setEdit(true)} data-testid="catalogue-edit">Edit</button>}
+          : <><button type="button" className="h-11 px-4 rounded-md bg-brand text-white font-semibold" onClick={() => setEdit(true)} data-testid="catalogue-edit">Edit</button>
+            {d.status !== "final" && <button type="button" className="h-11 px-4 rounded-md border-2 border-brand text-brand-800 font-semibold disabled:opacity-50" disabled={d.generation_status === "generating"} onClick={ai} data-testid="catalogue-ai-draft">{d.generation_status === "generating" ? "Writing Draft…" : d.ai_generated ? "Rewrite With AI" : "Fill With AI"}</button>}</>}
         <button type="button" className="h-11 px-4 rounded-md border border-border-strong font-semibold" onClick={onClose}>Close</button>
       </div>
     </div>
@@ -36,8 +43,16 @@ export default function DocCatalogue() {
   const [only, setOnly] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
+  const [params] = useSearchParams();
   const load = () => api.get("/doc-catalogue").then((r) => setD(r.data)).catch(() => setD(false));
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const want = params.get("open");
+    if (!d || !want) return;
+    const it = d.items.find((x) => x.id === want);
+    if (!it) return;
+    if (it.doc_id) setOpen(it.doc_id); else setQ(it.name);
+  }, [d, params]);
   const sets = useMemo(() => (d ? [...new Map(d.items.map((i) => [i.set, i.set_label])).entries()] : []), [d]);
   const rows = useMemo(() => (d ? d.items.filter((i) => (set === "all" || i.set === set) && (!only || (only === "week" ? i.week_one : only === "launch" ? i.priority === "launch" : i.legal === only)) && (!q || i.name.toLowerCase().includes(q.toLowerCase()))) : []), [d, set, only, q]);
   const start = async (i) => { try { const r = await api.post(`/doc-catalogue/${i.id}/start`); setOpen(r.data.doc_id); load(); } catch (e) { err(e); } };

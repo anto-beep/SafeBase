@@ -39,6 +39,7 @@ export default function RollCall() {
           {[...rc.people].sort((a: any, b: any) => Number(!!a.status) - Number(!!b.status)).map((p: any) => (
             <View key={p.person_key} style={s.person} testID={`rollcall-row-${p.person_key}`}>
               <Text style={s.name}>{p.name}</Text>
+              {p.note ? <Text style={{ fontSize: 13, opacity: 0.7 }} testID={`rollcall-note-${p.person_key}`}>{p.note}</Text> : null}
               {p.status ? (
                 <View style={s.btns}><View style={[s.tag, { backgroundColor: LABEL[p.status][1] }]}><Text style={s.tagText}>{LABEL[p.status][0]}</Text></View>
                   <Pressable style={s.undo} onPress={() => call(`/siteops/rollcalls/${rc.rollcall_id}/account`, { person_key: p.person_key, status: "undo" })} testID={`rollcall-undo-${p.person_key}`}><Text style={s.sub}>Undo</Text></Pressable></View>) : (

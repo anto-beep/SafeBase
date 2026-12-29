@@ -112,7 +112,7 @@ def register_policy_group_routes(api_router, *, db, get_current_user_dep):
         if not target:
             raise HTTPException(404, "Person not found")
         if user_id == acct:
-            raise HTTPException(400, "The account owner always stays in the owner group")
+            raise HTTPException(400, "An organisation must keep at least one owner")
         g = body.get("policy_group")
         if g not in GROUPS or g == "owner":
             raise HTTPException(400, "Choose one of the policy groups below owner")

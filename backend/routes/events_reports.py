@@ -14,7 +14,7 @@ from data_isolation import account_id_for, log_audit
 from policy import require_cap, has_cap, now_iso
 
 EVENT_TYPES = ["weather", "equipment or plant failure", "outbreak or illness", "utility failure", "security", "external or third party", "process failure", "other"]
-REPORT_TYPES = ["Hazard", "Incident", "Near miss", "Bullying or harassment", "Unsafe behaviour", "Food safety", "Vehicle or driving", "Care or wellbeing", "Other"]
+REPORT_TYPES = ["Hazard", "Incident", "Near miss", "Bullying or harassment", "Sexual harassment", "Unsafe behaviour", "Food safety", "Vehicle or driving", "Care or wellbeing", "Other"]
 ATTACH = {"incident": ("incidents", "incident_id"), "corrective_action": ("capa_items", "capa_id"), "hazard": ("risk_register", "risk_id")}
 
 
@@ -215,6 +215,14 @@ def register_events_reports_routes(api_router, *, db, get_current_user_dep):
         if level != "anonymous":
             doc["reporter"] = {"name": body["reporter_name"].strip()[:120], "contact": (body.get("reporter_contact") or "").strip()[:160]}
         await db.anonymous_reports.insert_one({**doc})
+        if doc["report_type"] == "Sexual harassment":
+            org = await db.users.find_one({"user_id": link["account_id"]}, {"_id": 0, "state": 1, "signup_profile": 1}) or {}
+            if (org.get("state") or (org.get("signup_profile") or {}).get("state") or "").upper() in ("QLD", "QUEENSLAND"):
+                await db.capa_items.insert_one({"capa_id": f"capa_{secrets.token_hex(5)}", "account_id": link["account_id"], "user_id": link["account_id"],
+                                                "description": "Review the sexual harassment prevention plan after a new report", "status": "open", "priority": "high",
+                                                "source": "speak_up", "source_id": doc["report_id"], "kind": "plan_review",
+                                                "due_date": (now + timedelta(days=14)).date().isoformat(), "created_at": now.isoformat(),
+                                                "notes": "Queensland requires the prevention plan to be reviewed when sexual harassment is reported. No report details are copied here."})
         return {"ok": True, "claim_code": code, "level": level,
                 "message": "Keep this code. It is the only way back to your report. It is shown once and never emailed. If you lose it the thread closes for good."}
 
@@ -250,6 +258,8 @@ def register_events_reports_routes(api_router, *, db, get_current_user_dep):
         return acct, reviewers, alternates
 
     def visible_to(r, user, reviewers, alternates, names):
+        if user.user_id in (r.get("respondent_ids") or []):
+            return False
         mine = names.get(user.user_id, "").lower()
         named_in = bool(mine) and mine in (r.get("what_happened") or "").lower()
         if user.user_id in reviewers:
@@ -265,6 +275,18 @@ def register_events_reports_routes(api_router, *, db, get_current_user_dep):
                 if visible_to(r, current_user, rv, alt, names)]
         await db.speak_up_access_log.insert_one({"account_id": acct, "action": "list", "by": current_user.user_id, "by_name": current_user.name, "at": now_iso()})
         return {"reports": rows}
+
+    @api_router.post("/speak-up/reports/{report_id}/respondent")
+    async def mark_respondent(report_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        acct, rv, alt = await reviewer_ctx(current_user)
+        uid = str(body.get("user_id") or "")
+        if uid == current_user.user_id:
+            raise HTTPException(422, "Ask another reviewer to record you as a respondent")
+        r = await db.anonymous_reports.update_one({"report_id": report_id, "account_id": acct}, {"$addToSet": {"respondent_ids": uid}})
+        if not r.matched_count:
+            raise HTTPException(404, "Report not found")
+        await db.speak_up_access_log.insert_one({"account_id": acct, "action": "respondent_locked_out", "report_id": report_id, "by": current_user.user_id, "by_name": current_user.name, "at": now_iso()})
+        return {"ok": True}
 
     @api_router.post("/speak-up/reports/{report_id}/reply")
     async def reviewer_reply(report_id: str, body: dict, current_user=Depends(get_current_user_dep)):

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Plus, Trash, Clipboard, QrCode, CheckCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { AssignPanel, InductionEditor, ProgressPanel } from "@/components/inductions/Builder";
+import { QRCodeSVG } from "qrcode.react";
 
 export default function Tradeinduct() {
   const [programs, setPrograms] = useState([]);
@@ -126,10 +127,16 @@ export default function Tradeinduct() {
                 <Button variant="ghost" size="sm" onClick={() => copyLink(p.code)} className="text-warning hover:bg-highlight-tint/10" data-testid={`induction-copy-${p.program_id}`}><Clipboard className="mr-1" />Copy link</Button>
               </div>
               <p className="mt-3 text-[14px] text-ink-secondary">{(p.sections || []).length} steps · {(p.quiz || []).length} questions · pass mark {p.pass_mark || 80}% · {p.refresher_months ? `refresher every ${p.refresher_months} months` : "no refresher"}</p>
-              <div className="mt-3 flex flex-wrap gap-2">{tab(p, "edit", "Set Up Steps And Quiz")}{tab(p, "assign", "Assign")}{tab(p, "progress", "Progress")}</div>
+              <div className="mt-3 flex flex-wrap gap-2">{tab(p, "edit", "Set Up Steps And Quiz")}{tab(p, "assign", "Assign")}{tab(p, "progress", "Progress")}{tab(p, "qr", "Site QR Code")}</div>
               {panel?.pid === p.program_id && <div className="mt-4 border-t border-border-subtle pt-4">
                 {panel.k === "edit" && <InductionEditor p={p} onSaved={(n) => setPrograms((ps) => ps.map((x) => (x.program_id === n.program_id ? n : x)))} onClose={() => setPanel(null)} />}
-                {panel.k === "assign" && <AssignPanel p={p} />}{panel.k === "progress" && <ProgressPanel p={p} />}</div>}
+                {panel.k === "assign" && <AssignPanel p={p} />}
+                {panel.k === "qr" && <div className="flex flex-wrap gap-5 items-center" data-testid={`induction-qr-panel-${p.program_id}`}>
+                  <div id={`qr-${p.program_id}`} className="p-4 bg-white rounded-lg border border-border-subtle"><QRCodeSVG value={`${window.location.origin}/induct/${p.code}`} size={200} data-testid={`induction-qr-${p.program_id}`} /></div>
+                  <div className="space-y-2 max-w-sm"><p className="font-semibold">Visitors and subcontractors scan this at the gate. No account needed.</p>
+                    <p className="text-[14px] text-ink-secondary">Print it for the site entry, or open the kiosk on a site tablet. Each person gets a certificate when they pass.</p>
+                    <div className="flex flex-wrap gap-2"><a href={`/induct/${p.code}`} target="_blank" rel="noreferrer" className="h-10 px-3 rounded-md bg-brand text-white font-semibold inline-flex items-center" data-testid={`induction-kiosk-open-${p.program_id}`}>Open Kiosk</a>
+                      <button type="button" className="h-10 px-3 rounded-md border border-border-strong font-semibold" onClick={() => { const w = window.open(""); w.document.write(`<h1 style="font-family:sans-serif">${p.title}</h1><p style="font-family:sans-serif">Scan to complete your site induction</p>${document.getElementById(`qr-${p.program_id}`).innerHTML}`); w.print(); }} data-testid={`induction-qr-print-${p.program_id}`}>Print QR Poster</button></div></div></div>}{panel.k === "progress" && <ProgressPanel p={p} />}</div>}
               <div className="mt-4">
                 <button onClick={() => loadSubs(p.program_id)} className="label-eyebrow text-ink hover:underline" data-testid={`induction-view-subs-${p.program_id}`}>Show submissions</button>
                 {submissions[p.program_id] && (

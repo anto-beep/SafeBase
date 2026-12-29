@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { HardHat, CheckCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import Kiosk from "@/components/inductions/Kiosk";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -57,6 +58,7 @@ export default function InductionPublic() {
     </div>
   );
 
+  if (program.v2) return <Kiosk program={program} code={code} />;
   if (done) return (
     <div className="min-h-screen bg-surface border border-border-subtle rounded-lg text-ink flex items-center justify-center p-6">
       <div className="max-w-md text-center">

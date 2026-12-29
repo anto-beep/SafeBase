@@ -156,7 +156,7 @@ def register_people_lifecycle_routes(api_router, *, db, get_current_user_dep):
         acct = account_id_for(current_user)
         u = await db.users.find_one({"user_id": user_id, "account_id": acct}, {"_id": 0, "user_id": 1, "role": 1})
         if not u or user_id == acct:
-            _err(404 if not u else 409, "LAST_OWNER" if u else "NOT_FOUND", "The owner cannot be suspended." if u else "Person not found")
+            _err(404 if not u else 409, "LAST_OWNER" if u else "NOT_FOUND", "An organisation must keep at least one owner" if u else "Person not found")
         await db.users.update_one({"user_id": user_id}, {"$set": {"suspended": True, "suspended_reason": (body or {}).get("reason") or "suspended by manager", "suspended_at": now_iso()},
                                                          "$inc": {"auth_revision": 1}})
         await db.user_sessions.delete_many({"user_id": user_id})

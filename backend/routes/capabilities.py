@@ -80,6 +80,8 @@ MODULES = [
     M("incidents", "Incidents", "/dashboard/incidents", "Warning", "records", "incident_management", desc="Every incident and near miss, from report to close-out."),
     M("public_incidents", "Public Incidents", "/dashboard/public-incidents", "Globe", "records", desc="Reports from people without a login, reviewed before they join Incidents."),
     M("documents", "Documents", "/dashboard/document-library", "FileText", "records", "document_library", desc="Policies, plans and generated documents with version history."),
+    M("venue_register", "Incident Register", "/dashboard/venue-register", "Notebook", "industry", desc="NSW and Queensland venue incident register. Additions only, never edits.", industries=["hospitality"]),
+    M("rulesets", "Regulatory Rules", "/dashboard/regulatory-rules", "Scales", "insight", desc="The rules SafeBase applies, with source and verification status.", roles_min=1),
     M("doc_catalogue", "Document Catalogue", "/dashboard/doc-catalogue", "Books", "records", desc="Every core, contractor, incident and industry document for your industry, with legal status and a starter draft.", roles_min=1),
     M("registers", "Registers", "/dashboard/registers", "Books", "records", desc="Every register your industry requires, in one place."),
     M("sites", "Sites", "/dashboard/sites", "Buildings", "records", "sites", "always", None, "Each site or venue, with its own contacts and obligations."),

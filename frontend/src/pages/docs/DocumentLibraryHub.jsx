@@ -153,6 +153,8 @@ export default function DocumentLibraryHub() {
           const IconC = ICONS[c.icon] || FileText;
           const count = countByCat[c.id] || 0;
           const types = cat.types.filter((t) => t.category === c.id);
+          const known = new Set(types.map((t) => t.label.toLowerCase()));
+          const extra = (cat.catalogue || []).filter((x) => x.category === c.id && !known.has(x.label.toLowerCase()));
           return (
             <div key={c.id} className="border border-border hover:border-border-strong bg-background p-4 flex flex-col" data-testid={`cat-tile-${c.id}`}>
               <div className="flex items-start justify-between">
@@ -165,8 +167,8 @@ export default function DocumentLibraryHub() {
               <div className="font-display text-lg font-semibold mt-3">{c.label}</div>
               <div className="text-xs text-muted-foreground mt-1">{c.blurb}</div>
               <div className="border-t border-border mt-3 pt-2 space-y-1 flex-1">
-                {types.length === 0 && (
-                  <div className="text-xs text-muted-foreground italic">Coming soon, this category will land in Phase 3.</div>
+                {types.length === 0 && extra.length === 0 && (
+                  <div className="text-xs text-muted-foreground italic">No documents in this group for your industry.</div>
                 )}
                 {types.map((t) => (
                   <Link
@@ -177,6 +179,13 @@ export default function DocumentLibraryHub() {
                   >
                     <span className="font-bold">{t.label}</span>
                     <ArrowRight size={12} />
+                  </Link>
+                ))}
+                {extra.length > 0 && <p className="label-eyebrow text-muted-foreground pt-2">From The Catalogue</p>}
+                {extra.map((x) => (
+                  <Link key={x.id} to={`/dashboard/doc-catalogue?open=${x.id}`} className="flex items-center justify-between gap-2 text-xs hover:bg-highlight-tint hover:text-ink p-1.5 border border-transparent hover:border-border-strong" data-testid={`cat-catalogue-${x.id}`}>
+                    <span className="font-semibold">{x.label}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">{x.doc_status === "final" ? "Approved" : x.doc_id ? "Draft" : x.legal}</span>
                   </Link>
                 ))}
               </div>

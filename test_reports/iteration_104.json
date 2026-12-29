@@ -1,0 +1,40 @@
+{
+  "summary": "Iter104 full-stack review. Backend 17/17 passed covering: (1) BUG hospitality document library — /api/docs/types gates trades-only types (sssp/ccew/plumbing_coc/scaffold_handover/lift_plan/confined_space_permit/hot_work_permit) away from hospitality, hospitality sees haccp_plan/temperature_log/allergen_register, and the response includes catalogue[] filtered to hospitality tags with 134 cat items on-screen. Trades still sees sssp etc. Non-trades categories include renamed 'Industry-Specific Documents' tile; 'Trade-Specific' no longer visible for hospitality; no 'Coming soon' text anywhere. (2) Kiosk public submit — v2 program returns v2:true from /api/tradeinduct/public/{code}; validations enforced: name/email, typed_name mismatch, signature data:image, acks required; wrong answer -> passed:false+attempts_left=1 and right next call -> passed:true+certificate_id. (3) AI draft catalogue — owner POST /api/doc-catalogue/docs/{id}/ai-draft returns status:generating (ONE call), worker 403, approved doc 422, ready status with ai_generated:true within 43s (well under 3min cap). (4) AT-ROLE-1 PUT /api/policy/users/{owner_id} to administrator -> 400 'An organisation must keep at least one owner'. AT-ROLE-3 billing.trades 403 on incidents/incident-workflow/licences/credentials/submissions/speak-up/reports; billing/subscription non-403. AT-REG hospitality venue-register: late_over_24h flag, PUT/PATCH/DELETE 405, addition version=2, CSV+XLSX exports 200. RuleSet /api/rulesets returns 39 rules, superseded filter OK, every active row has V* verification_status; propose by owner -> 403 (super-only). AT-PRES-2 /siteops/sites/{id}/rollcall/active 200. Retail workers add with first/last name + composed name OK, worker row persists name 'TEST_First TEST_Last'. Web UI at 1920 — hospitality /dashboard/document-library shows ZERO trades types, 134 cat-catalogue-* tiles with hrefs '/dashboard/doc-catalogue?open=cat_###', 'Industry-Specific' label, NO 'Coming soon' text; draft-open-{draft_id} is an <A> link in inbox. Mobile Expo preview at 390x844 — supervisor.trades with safety_manager extra profile shows me-profiles section + me-profile-safety_manager + me-profile-supervisor; tapping safety_manager switches then tapping supervisor switches back. Supervisor was returned to supervisor-only state after test.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": []
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter104_review.py",
+    "/app/test_reports/pytest/iter104.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/server.py:1872-1887 — POST /api/tradeinduct/programs spreads clean_program(body) AFTER setting questions from defaults; clean_program also enforces section['title'] (not 'heading') and quiz['q'] (not 'question'). Document the required field names so clients don't accidentally send empty sections/quiz and silently fall back to legacy (v2:false) mode.",
+    "backend/docs_module.py:99 — categories list rename is inline logic that depends on category id == 'trade'. If the categories registry adds more non-trade industry buckets this guard needs to generalise."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter104_review.py",
+    "/app/test_reports/pytest/iter104.xml",
+    "/app/test_reports/iteration_104.json"
+  ],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "100% of inspected flows"},
+  "test_credentials": "owner.hospitality / owner.trades / supervisor.trades / worker.trades / owner.retail / billing.trades @ test.safebase.com.au / SafeBase!Test26",
+  "seed_data_creation": "Created and deleted: TEST_KIOSK_IND induction program (supervisor.trades), one TEST_First TEST_Last retail worker (deleted), one TEST_VR hospitality venue-register entry and one addition (register entries are immutable so left in place), one owner.trades catalogue doc started for AI-draft testing (not deleted — immutable approved document). supervisor.trades was granted extra_groups=['safety_manager'] during mobile test and REVOKED back to supervisor-only at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Supervisor.trades is back to supervisor only (role_profiles=[]). All review-request items green: hospitality docs bug fixed, kiosk flows validated, AI drafts work, brief ATs pass, and mobile Me profile switch works. The only item not strictly asserted with screenshots was the InductionPublic /induct/{code} kiosk-* HTML testids on web — the backend public submit endpoint was fully exercised instead.",
+  "rca of the issue": "Hospitality document-library bug (reported with screenshot) is RESOLVED. Root cause was /api/docs/types serving all DOC_TYPES ungated plus catalogue items not filtered per industry. Fix now in docs_module.py:72-105 — (a) TRADES_ONLY set + per-type industries gate drops construction docs for non-trades, (b) catalogue[] built from CATALOGUE filtered by tags_for(industry, segment), (c) non-trades sees the 'trade' category renamed to 'Industry-Specific Documents'. Verified on-screen: zero sssp/ccew/scaffold tiles, 134 From-The-Catalogue items with correct open-links, no 'Coming soon' text."
+}

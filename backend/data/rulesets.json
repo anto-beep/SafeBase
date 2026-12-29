@@ -1,0 +1,392 @@
+[
+{
+"rule_key": "whs.notify.model",
+"jurisdiction": "Model WHS",
+"rule": "Immediate; 48h written; preserve site; records 5 yrs",
+"source_name": "Model WHS Act ss35 to 39 (records s38(7))",
+"effective": "Current",
+"verification_status": "S; V (records)",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "whs.notify.amendments",
+"jurisdiction": "Adopting jurisdictions",
+"rule": "Violent incident; 15+ days (14-day notice); suicide",
+"source_name": "Safe Work Australia 5 Dec 2025",
+"effective": "On adoption",
+"verification_status": "S (ACT conflict)",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "qld.notify.violent_bill",
+"jurisdiction": "Qld",
+"rule": "Private member's bill",
+"source_name": "Qld Parliament",
+"effective": "Not law",
+"verification_status": "V (bill)",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "vic.ohs.notify",
+"jurisdiction": "Vic",
+"rule": "Immediate; 48h written; preserve site",
+"source_name": "OHS Act 2004 ss38 to 39",
+"effective": "Current",
+"verification_status": "S",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "vic.psych.regs",
+"jurisdiction": "Vic",
+"rule": "Identify, control, review; plan optional",
+"source_name": "OHS (Psychological Health) Regulations 2025",
+"effective": "1 Dec 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "qld.sh.plan",
+"jurisdiction": "Qld",
+"rule": "Written plan; review triggers",
+"source_name": "WHS (Sexual Harassment) Amendment Regulation 2024",
+"effective": "1 Mar 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "nsw.codes.duty",
+"jurisdiction": "NSW",
+"rule": "Codes duty; standalone SafeWork NSW",
+"source_name": "Workplace Protections Act 2025; Standalone Regulator Act 2025",
+"effective": "1 Jul 2026; 1 Jul 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "nsw.regulator",
+"jurisdiction": "NSW",
+"rule": "Codes duty; standalone SafeWork NSW",
+"source_name": "Workplace Protections Act 2025; Standalone Regulator Act 2025",
+"effective": "1 Jul 2026; 1 Jul 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "nsw.digital_work",
+"jurisdiction": "NSW",
+"rule": "ss19(3), 21A",
+"source_name": "Digital Work Systems Act 2026 No 5",
+"effective": "Assent 18 Feb 2026; duties on proclamation",
+"verification_status": "S",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "ahrc.positive_duty",
+"jurisdiction": "Cth",
+"rule": "Seven standards",
+"source_name": "Sex Discrimination Act s47C",
+"effective": "12 Dec 2023",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ac.sirs",
+"jurisdiction": "Cth",
+"rule": "P1 24h (+5 days for info); P2 30 days",
+"source_name": "Aged Care Act 2024; Rules 2025; ACQSC V2.0 Oct 2026",
+"effective": "1 Nov 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ac.rn247",
+"jurisdiction": "Cth cat 6",
+"rule": "RN 24/7 unless exempt; 215 incl. 44 RN",
+"source_name": "Aged Care Rules 2025; health.gov.au",
+"effective": "1 Nov 2025; 2025-26",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ac.care_minutes",
+"jurisdiction": "Cth cat 6",
+"rule": "RN 24/7 unless exempt; 215 incl. 44 RN",
+"source_name": "Aged Care Rules 2025; health.gov.au",
+"effective": "1 Nov 2025; 2025-26",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ac.ipc_lead",
+"jurisdiction": "Cth residential",
+"rule": "On-site RN or EN IPC lead; not home care",
+"source_name": "ACQSC; Outcome 4.2.1(a)",
+"effective": "Current",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ac.screening",
+"jurisdiction": "Cth",
+"rule": "Police certificate under 3 yrs or NDIS clearance",
+"source_name": "health.gov.au v2.0 Mar 2026",
+"effective": "Current",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "sah.care_mgmt",
+"jurisdiction": "Cth",
+"rule": "1 activity per participant per month",
+"source_name": "Program manual",
+"effective": "1 Nov 2025",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ndis.incidents",
+"jurisdiction": "Cth",
+"rule": "24h and 5 business days; URP 5 business days; monthly RRP incl. nil",
+"source_name": "NDIS (Incident Management and Reportable Incidents) Rules 2018",
+"effective": "Current",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ndis.portal",
+"jurisdiction": "Cth",
+"rule": "New portal",
+"source_name": "NDIS Commission",
+"effective": "12 Oct 2026",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ndis.screening",
+"jurisdiction": "Cth",
+"rule": "5 yrs; 90-day renewal; 7-yr records",
+"source_name": "NDIS Commission",
+"effective": "Current",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "ndis.mandatory_reg",
+"jurisdiction": "Cth",
+"rule": "SIL 0138, platforms 0137",
+"source_name": "NDIS Commission",
+"effective": "1 Jul 2026; more 1 Jul 2027",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "food.3_2_2A",
+"jurisdiction": "National",
+"rule": "Cat 1 and 2 FSS (5 yrs), training, cat 1 records; NSW 30-day FSS replacement",
+"source_name": "FSANZ Standard 3.2.2A; NSW Food Authority",
+"effective": "8 Dec 2023",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "food.records.wa",
+"jurisdiction": "WA",
+"rule": "3 months",
+"source_name": "WA Health",
+"effective": "Current",
+"verification_status": "U",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "nsw.liquor.register",
+"jurisdiction": "NSW",
+"rule": "Fields, 24h, 3 yrs; triggers",
+"source_name": "Liquor Act 2007; L&GNSW",
+"effective": "Current",
+"verification_status": "V; V-log (precincts)",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "nsw.dir.software",
+"jurisdiction": "NSW",
+"rule": "Controls in 10.1",
+"source_name": "DIR Guidelines",
+"effective": "13 May 2024",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "nsw.dir.mandatory",
+"jurisdiction": "NSW",
+"rule": "Mandatory date",
+"source_name": "L&GNSW",
+"effective": "1 Jan 2025 claimed",
+"verification_status": "U",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "nsw.gambling.register",
+"jurisdiction": "NSW",
+"rule": "Combine allowed; monthly review",
+"source_name": "Gaming Machines Regulation 2019",
+"effective": "1 Jul 2024",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "qld.registers",
+"jurisdiction": "Qld",
+"rule": "BCC after 1am; signatures; combined ESR",
+"source_name": "Liquor Act 1992 s142AI; ESR guideline",
+"effective": "Current; Jun 2022",
+"verification_status": "V; V-log (date)",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wpo.sa",
+"jurisdiction": "SA",
+"rule": "Scheme",
+"source_name": "Workplace Protection (Personal Violence) Act 2025",
+"effective": "4 May 2026",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wpo.vic",
+"jurisdiction": "Vic",
+"rule": "Expanded, interim, police",
+"source_name": "WPO Act 2026 and Workplace Protection Orders Amendment Bill 2026 (reported passed 22 and 24 Dec 2026)",
+"effective": "1 Feb 2027",
+"verification_status": "V (Premier); S (passage)",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wpo.nsw",
+"jurisdiction": "NSW",
+"rule": "14+, 12 months",
+"source_name": "WPO Act 2026 No 62",
+"effective": "On proclamation",
+"verification_status": "V (assent); U (start)",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wpo.act",
+"jurisdiction": "ACT, Cth",
+"rule": "Schemes",
+"source_name": "ACT law; WPO Act 2025 (Cth)",
+"effective": "Current",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wpo.cth",
+"jurisdiction": "ACT, Cth",
+"rule": "Schemes",
+"source_name": "ACT law; WPO Act 2025 (Cth)",
+"effective": "Current",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "hv.accreditation",
+"jurisdiction": "HVNL",
+"rule": "GSA plus modules; SMS Standard 2026; max 3 yrs; no new NHVAS",
+"source_name": "NHVR",
+"effective": "1 Aug 2026",
+"verification_status": "V-log",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "hv.ewd.list",
+"jurisdiction": "HVNL",
+"rule": "13 approved; Drivalink cancelled 1 Apr 2026",
+"source_name": "NHVR register",
+"effective": "3 Nov 2026",
+"verification_status": "S",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "fwc.mso.delivery",
+"jurisdiction": "Cth",
+"rule": "Interim MSO; last-mile pending",
+"source_name": "[2026] FWCFB 167",
+"effective": "17 Aug 2026",
+"verification_status": "S",
+"active": false,
+"version": 1
+},
+{
+"rule_key": "privacy.adm",
+"jurisdiction": "Cth",
+"rule": "APP 1.7 to 1.9",
+"source_name": "Privacy and Other Legislation Amendment Act 2024; OAIC",
+"effective": "10 Dec 2026",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "privacy.tort",
+"jurisdiction": "Cth",
+"rule": "Statutory tort for serious invasions of privacy (\"commenced on 10 June 2025\", OAIC)",
+"source_name": "Same Act; OAIC 19 Jun 2025",
+"effective": "10 Jun 2025",
+"verification_status": "V",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "surv.notice",
+"jurisdiction": "NSW, ACT",
+"rule": "14 days' notice",
+"source_name": "WSA 2005 s10(2); WPA 2011 s13",
+"effective": "Current",
+"verification_status": "V (NSW); S (ACT)",
+"active": true,
+"version": 1
+},
+{
+"rule_key": "wwcc.*",
+"jurisdiction": "States",
+"rule": "Section 11.6",
+"source_name": "State agencies",
+"effective": "Current",
+"verification_status": "S; Tas V",
+"active": false,
+"version": 1
+}
+]

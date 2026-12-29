@@ -1237,3 +1237,11 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Retail worker First/Last Name; hospitality drafts clickable.
 - Document Catalogue (data/doc_catalogue.json, 306 entries parsed from the master catalogue) with legal status, evidence flags and starter drafts.
 - Implementation brief: Phase 0 blockers confirmed present. Phases 1 to 7 not re-audited line by line this iteration.
+
+## 29/12/2026 (Iter 104)
+- Documents screen gated per industry (construction-only types trades only) and lists catalogue documents per category.
+- Induction QR kiosk (/induct/{code}) runs v2 steps, quiz, acknowledgements, signature, certificate without an account; QR poster on the induction card.
+- AI first drafts for catalogue documents (POST /api/doc-catalogue/docs/{id}/ai-draft).
+- Brief acceptance gaps closed: last owner message, billing manager deny + audit, respondent lock-out, two-person CAPA verify with sole-operator rules, roll-call "No sign-out recorded since", venue incident register (NSW DIR / Qld signatures, additions only, CSV/XLSX, POI bundle, 10 min idle logout), "Register checked" label, Qld sexual harassment plan review task, RuleSet table (39 rules, 29 active, two-person changes).
+- Excluded by user: ShiftCare, Deputy, Tanda, Cliniko, Splose, Nookal connectors, SSO and SCIM.
+- Not re-verified this round: AT-INC-1..4, AT-PRES-1/3, AT-LW-1/2, AT-GATE-1/2, AT-A11Y-1 (built in earlier iterations).

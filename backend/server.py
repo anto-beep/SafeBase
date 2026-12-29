@@ -87,6 +87,10 @@ class User(BaseModel):
     group_caps: Optional[List[str]] = None
 
 
+_BILLING_DENY = tuple(f"/api/{p}" for p in ("incident", "incidents", "public-incidents", "licences", "credentials", "me/credentials", "speak-up", "psy", "psychosocial",
+                                             "wellbeing", "confidential", "injury", "rtw", "venue-register", "passport", "workers/", "siteops/passport"))
+
+
 async def get_current_user(
     request: Request,
     authorization: Optional[str] = Header(None),
@@ -98,6 +102,10 @@ async def get_current_user(
     from routes.mfa_security import enforce_mfa
     from policy import group_of as _group_of
     enforce_mfa(user, request)
+    if _group_of(user) == "billing_manager" and request.url.path.startswith(_BILLING_DENY):
+        await db.audit_log.insert_one({"log_id": f"log_{uuid.uuid4().hex[:10]}", "account_id": getattr(user, "account_id", None) or user.user_id, "user_id": user.user_id,
+                                       "action": "denied_sensitive_read", "record_type": "endpoint", "record_id": request.url.path, "created_at": datetime.now(timezone.utc).isoformat()})
+        raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Billing managers cannot open incident, credential, wellbeing or confidential records."})
     if user.account_id and user.account_id != user.user_id:
         from entitlements import person_allowed, resolve_state
         owner_doc = await db.users.find_one({"user_id": user.account_id}, {"_id": 0, "subscription_status": 1, "account_state": 1, "trial_ends_at": 1, "access_ends_at": 1,
@@ -1901,8 +1909,12 @@ async def public_induction_program(code: str):
     prog = await db.induction_programs.find_one({"code": code.upper()}, {"_id": 0})
     if not prog:
         raise HTTPException(404, "Unknown induction code")
+    if prog.get("deleted_at"):
+        raise HTTPException(404, "Unknown induction code")
+    from routes.inductions_v2 import public_view
+    v2 = bool(prog.get("sections") or prog.get("quiz"))
     return {"program_id": prog["program_id"], "title": prog["title"], "site": prog.get("site"),
-            "trade": prog.get("trade"), "questions": prog.get("questions", []), "code": prog["code"]}
+            "trade": prog.get("trade"), "questions": prog.get("questions", []), "code": prog["code"], "v2": v2, **(public_view(prog) if v2 else {})}
 
 
 @api_router.post("/tradeinduct/public/{code}/submit")
@@ -1910,8 +1922,39 @@ async def submit_induction(code: str, body: dict):
     prog = await db.induction_programs.find_one({"code": code.upper()}, {"_id": 0})
     if not prog:
         raise HTTPException(404, "Unknown induction code")
+    if prog.get("deleted_at"):
+        raise HTTPException(404, "Unknown induction code")
     sub_id = f"sub_{uuid.uuid4().hex[:10]}"
+    graded = {}
+    if prog.get("sections") or prog.get("quiz"):
+        name = " ".join(str(body.get("worker_name") or "").split())
+        email = str(body.get("worker_email") or "").strip().lower()
+        if len(name) < 3 or "@" not in email:
+            raise HTTPException(422, "Enter your full name and email")
+        if " ".join(str(body.get("typed_name") or "").split()).lower() != name.lower():
+            raise HTTPException(422, "Type your full name exactly as entered above")
+        if not str(body.get("signature") or "").startswith("data:image"):
+            raise HTTPException(422, "Draw your signature")
+        if len([x for x in body.get("acks") or [] if x]) < len(prog.get("acknowledgements") or []):
+            raise HTTPException(422, "Tick every acknowledgement")
+        tries = await db.induction_submissions.count_documents({"program_id": prog["program_id"], "worker_email": email, "passed": False})
+        if tries >= prog.get("max_attempts", 3):
+            raise HTTPException(422, "No attempts left. Please see the site supervisor.")
+        quiz = prog.get("quiz") or []
+        ans = body.get("quiz_answers") or []
+        right = sum(1 for i, q in enumerate(quiz) if i < len(ans) and ans[i] == q["answer"])
+        score = round(100 * right / len(quiz)) if quiz else 100
+        passed = score >= prog.get("pass_mark", 80)
+        graded = {"score": score, "passed": passed, "visitor_type": str(body.get("visitor_type") or "visitor")[:40], "company": str(body.get("company") or "")[:120], "kiosk": True}
+        body["worker_email"] = email
+        if not passed:
+            await db.induction_submissions.insert_one({"submission_id": sub_id, "program_id": prog["program_id"], "user_id": prog["user_id"], "account_id": prog.get("account_id"),
+                                                       "worker_name": name, "worker_email": email, **graded, "submitted_at": datetime.now(timezone.utc).isoformat()})
+            return {"passed": False, "score": score, "pass_mark": prog.get("pass_mark", 80), "attempts_left": prog.get("max_attempts", 3) - tries - 1,
+                    "wrong": [i for i, q in enumerate(quiz) if not (i < len(ans) and ans[i] == q["answer"])]}
     doc = {
+        **graded,
+        "account_id": prog.get("account_id"),
         "submission_id": sub_id,
         "program_id": prog["program_id"],
         "user_id": prog["user_id"],
@@ -1924,7 +1967,7 @@ async def submit_induction(code: str, body: dict):
         "certificate_id": f"cert_{uuid.uuid4().hex[:10]}",
     }
     await db.induction_submissions.insert_one({**doc})
-    return {"certificate_id": doc["certificate_id"], "submitted_at": doc["submitted_at"],
+    return {"passed": True, "score": doc.get("score"), "certificate_id": doc["certificate_id"], "submitted_at": doc["submitted_at"],
             "program_title": prog["title"], "worker_name": doc["worker_name"]}
 
 
@@ -3020,6 +3063,10 @@ from routes.project_packs import register_project_pack_routes  # noqa: E402
 register_project_pack_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.swms_signoff import register_swms_signoff_routes  # noqa: E402
 register_swms_signoff_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.rulesets import register_ruleset_routes  # noqa: E402
+register_ruleset_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.venue_register import register_venue_register_routes  # noqa: E402
+register_venue_register_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.doc_catalogue import register_doc_catalogue_routes  # noqa: E402
 register_doc_catalogue_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.inductions_v2 import register_induction_v2_routes  # noqa: E402

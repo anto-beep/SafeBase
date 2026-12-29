@@ -46,7 +46,7 @@ def provenance(lic):
     when = str(p.get("verified_at") or lic.get("verified_at") or lic.get("updated_at") or lic.get("created_at") or "")[:10]
     who = p.get("verified_by_name") or lic.get("verified_by_name") or "a supervisor"
     label = {"unverified": "Uploaded, not yet checked", "photo_sighted": f"Sighted by {who}, {when}", "issuer_attested": f"Issued by {lic.get('issuing_authority') or p.get('source_reference') or 'the issuer'}",
-             "register_checked": f"Checked against {p.get('source_reference') or 'the register'}, {when}", "cryptographic": "Verified"}[m]
+             "register_checked": f"Register checked: {p.get('source_reference') or 'the register'}, {when}", "cryptographic": "Verified"}[m]
     d = _days(lic.get("expiry_date"))
     status = "pending" if m == "unverified" and lic.get("source") == "worker_upload" else "expired" if d is not None and d < 0 else "expiring" if d is not None and d <= 30 else "current"
     return {"method": m, "label": label, "status": status, "days_until_expiry": d}
@@ -65,6 +65,14 @@ def end_of_shift(site, now):
         except Exception:
             pass
     return now.replace(hour=23, minute=59, second=0, microsecond=0).isoformat()
+
+
+def _hhmm(iso):
+    from datetime import timedelta as _td
+    try:
+        return (datetime.fromisoformat(iso).astimezone(timezone.utc) + _td(hours=10)).strftime("%H:%M")
+    except Exception:  # noqa: BLE001
+        return "unknown"
 
 
 def register_site_ops_routes(api_router, *, db, get_current_user_dep):
@@ -472,6 +480,7 @@ def register_site_ops_routes(api_router, *, db, get_current_user_dep):
         is_mgr = group_of(current_user) in MANAGERS
         return {"site_id": site_id, "name": s.get("name"), "count": len(on), "blocked": sum(1 for e in on if e.get("gate_result") == "blocked_recorded_present"),
                 "people": [{"person_key": e["person_key"], "name": e["person_name"], "since": e["occurred_at"], "gate_result": e.get("gate_result") if is_mgr else None,
+                            "note": f"No sign-out recorded since {_hhmm(e['occurred_at'])}",
                             "provisional": e.get("provisional"), "method": e.get("method")} for e in on]}
 
     @api_router.get("/siteops/attendance")

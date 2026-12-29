@@ -32,7 +32,7 @@ export function RollCallBoard({ site, canStart = true }) {
       </div>
       <ul className="space-y-2">{[...rc.people].sort((a, b) => !!a.status - !!b.status).map((p) => (
         <li key={p.person_key} className="rounded-lg border border-border-subtle p-3 flex flex-wrap items-center gap-2" data-testid={`rollcall-row-${p.person_key}`}>
-          <span className="flex-1 min-w-[140px] text-[18px] font-semibold">{p.name}</span>
+          <span className="flex-1 min-w-[140px] text-[18px] font-semibold">{p.name}{p.note && <span className="block text-[13px] font-normal text-ink-secondary" data-testid={`rollcall-note-${p.person_key}`}>{p.note}</span>}</span>
           {p.status ? <><span className={`px-3 h-10 inline-flex items-center rounded-md font-bold ${STATUS[p.status][1]}`}>{STATUS[p.status][0]}</span>
             <button type="button" className="h-10 px-3 rounded-md border border-border-strong text-[14px]" onClick={() => mark(p.person_key, "undo")} data-testid={`rollcall-undo-${p.person_key}`}>Undo</button></> :
             <><button type="button" className="h-14 px-6 rounded-md bg-[#4338ca] text-white text-[18px] font-bold" onClick={() => mark(p.person_key, "safe")} data-testid={`rollcall-mark-${p.person_key}`}>Safe</button>

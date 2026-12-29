@@ -35,7 +35,7 @@ DELETE /api/capa/{capa_id}, soft-archive (sets status=archived)
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -232,6 +232,38 @@ def register_capa_routes(api_router: APIRouter, *, db, get_current_user_dep,
         doc.pop("_id", None)
         return doc
 
+    @api_router.post("/capa/{capa_id}/complete")
+    async def complete_capa(capa_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        now = datetime.now(timezone.utc).isoformat()
+        r = await db.capa_items.update_one({"capa_id": capa_id, "account_id": account_id_for_fn(current_user), "status": {"$in": ["open", "in_progress"]}},
+                                           {"$set": {"status": "completed", "completed_at": now, "completed_by": {"user_id": current_user.user_id, "display_name": current_user.name},
+                                                     "completion_notes": (body or {}).get("notes", ""), "updated_at": now}})
+        if not r.matched_count:
+            raise HTTPException(404, "Open action not found")
+        return {"status": "completed", "completed_at": now}
+
+    async def _sod(existing, body, current_user):
+        """Two-person rule: whoever completed an action cannot verify it, except in sole-operator mode."""
+        doer = (existing.get("completed_by") or {}).get("user_id") or ((existing.get("assigned_to") or {}).get("user_id") if existing.get("status") == "completed" else None)
+        if doer != current_user.user_id:
+            return None
+        acct = account_id_for_fn(current_user)
+        active = await db.users.count_documents({"$or": [{"user_id": acct}, {"account_id": acct}], "suspended": {"$ne": True}})
+        org = await db.users.find_one({"user_id": acct}, {"_id": 0, "sole_operator": 1}) or {}
+        if active > 1 and not org.get("sole_operator"):
+            raise HTTPException(403, {"error": "SEPARATION_OF_DUTIES", "message": "You completed this action, so someone else must verify it."})
+        reason = str((body or {}).get("sole_operator_reason") or "").strip()
+        if (body or {}).get("urgent_clock"):
+            if not reason:
+                raise HTTPException(422, "Give a reason to approve your own work while a reporting clock is running")
+            return {"sole_operator": True, "reason": reason, "urgent_clock": True}
+        done = datetime.fromisoformat(existing.get("completed_at") or existing.get("updated_at") or existing.get("created_at"))
+        if datetime.now(timezone.utc) - done < timedelta(hours=12):
+            raise HTTPException(403, {"error": "SOLE_OPERATOR_WAIT", "message": "Sole operator: wait 12 hours after completing before you verify your own action."})
+        if not reason:
+            raise HTTPException(422, "Give a reason for verifying your own action")
+        return {"sole_operator": True, "reason": reason}
+
     @api_router.post("/capa/{capa_id}/close")
     async def close_capa(capa_id: str, body: dict, request: Request,
                           current_user=Depends(get_current_user_dep)):
@@ -246,8 +278,10 @@ def register_capa_routes(api_router: APIRouter, *, db, get_current_user_dep,
             raise HTTPException(404, "CAPA not found")
         if existing.get("status") == "closed":
             raise HTTPException(400, "CAPA already closed")
+        sod = await _sod(existing, body, current_user)
         now = datetime.now(timezone.utc).isoformat()
         updates = {
+            "verification": {"by": current_user.user_id, "at": now, **({"label": "Sole operator", **sod} if sod else {"label": "Independent"})},
             "status": "closed",
             "closed_at": now,
             "closed_by": {
