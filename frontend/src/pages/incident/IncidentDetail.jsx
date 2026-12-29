@@ -947,6 +947,31 @@ function SafeBaseSummary({ doc }) {
   );
 }
 
+const SCHEMES = [["WHS", "WHS Regulator"], ["OVA", "Occupational Violence"], ["SIRS", "SIRS (Aged Care)"], ["NDIS", "NDIS Commission"]];
+
+export function ReportingSchemes({ doc, onChange }) {
+  const [pick, setPick] = useState([]);
+  const [aware, setAware] = useState("");
+  const list = Object.values(doc.classifications || {});
+  const save = async () => {
+    try { const r = await api.post(`/incidents/${doc.incident_id}/classify`, { schemes: pick, became_aware_at: aware ? new Date(aware).toISOString() : undefined, state: doc.site_state || doc.state }); onChange(r.data.classifications); setPick([]); toast.success("Reporting clocks started"); }
+    catch (e) { toast.error(e?.response?.data?.detail || "Could not add the schemes"); }
+  };
+  return (
+    <section className="border border-border bg-background p-5 space-y-3" data-testid="reporting-schemes">
+      <h3 className="font-display text-lg font-semibold">Reporting Schemes</h3>
+      <p className="text-sm text-muted-foreground">One incident can be reportable under several schemes. Each gets its own clock from when you became aware.</p>
+      {list.map((c) => (
+        <div key={c.scheme} className="border border-border p-3" data-testid={`scheme-${c.scheme}`}><p className="font-semibold">{(SCHEMES.find((x) => x[0] === c.scheme) || [])[1]}</p>
+          {c.clocks.map((k) => <p key={k.title} className="text-sm">{k.title}: due {new Date(k.due_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</p>)}</div>))}
+      <div className="flex flex-wrap gap-2">{SCHEMES.filter(([k]) => !(doc.classifications || {})[k]).map(([k, l]) => (
+        <button key={k} type="button" onClick={() => setPick(pick.includes(k) ? pick.filter((x) => x !== k) : [...pick, k])} className={`min-h-[44px] px-3 border text-sm font-semibold ${pick.includes(k) ? "bg-brand text-white border-brand" : "border-border-strong"}`} data-testid={`scheme-pick-${k}`}>{l}</button>))}</div>
+      <label className="block text-sm font-semibold">Became Aware At<input type="datetime-local" className="mt-1 h-11 px-3 border border-border-strong w-full max-w-xs" value={aware} onChange={(e) => setAware(e.target.value)} data-testid="scheme-aware" /></label>
+      <Button type="button" className="h-11" disabled={!pick.length} onClick={save} data-testid="scheme-save">Start Clocks</Button>
+    </section>
+  );
+}
+
 export default function IncidentDetail() {
   const { incident_id } = useParams();
   const [doc, setDoc] = useState(null);
@@ -1030,6 +1055,7 @@ export default function IncidentDetail() {
         <TabsContent value="history"><RecordHistoryLog id={doc.incident_id} type="incident" /></TabsContent>
 
         <TabsContent value="summary" className="space-y-3">
+          <ReportingSchemes doc={doc} onChange={(cl) => setDoc({ ...doc, classifications: Object.fromEntries(cl.map((c) => [c.scheme, c])) })} />
           {doc.stage === "closed" && (
             <AutoRiskPrompt doc={doc} onLinked={(risk_id) => setDoc({ ...doc, linked_risk_id: risk_id })} />
           )}

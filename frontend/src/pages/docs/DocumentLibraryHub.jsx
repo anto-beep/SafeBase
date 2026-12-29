@@ -153,8 +153,7 @@ export default function DocumentLibraryHub() {
           const IconC = ICONS[c.icon] || FileText;
           const count = countByCat[c.id] || 0;
           const types = cat.types.filter((t) => t.category === c.id);
-          const known = new Set(types.map((t) => t.label.toLowerCase()));
-          const extra = (cat.catalogue || []).filter((x) => x.category === c.id && !known.has(x.label.toLowerCase()));
+          const extra = [];
           return (
             <div key={c.id} className="border border-border hover:border-border-strong bg-background p-4 flex flex-col" data-testid={`cat-tile-${c.id}`}>
               <div className="flex items-start justify-between">

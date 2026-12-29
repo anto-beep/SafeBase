@@ -1,7 +1,7 @@
 """Deterministic notifiable incident triage, per jurisdiction. No AI in the decision path.
 Each determination stores the questions, answers, rule version and timestamp and is never rewritten."""
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException
 
@@ -76,6 +76,50 @@ def decide(state, a):
 
 
 def register_notifiable_triage_routes(api_router, *, db, get_current_user_dep):
+    @api_router.get("/rule-packs")
+    async def get_rule_packs(current_user=Depends(get_current_user_dep)):
+        org = await db.users.find_one({"user_id": account_id_for(current_user)}, {"_id": 0, "rule_packs": 1}) or {}
+        rp = org.get("rule_packs") or {}
+        return {"packs": [{"key": "violent_incident", "label": "Violent incident notification (2025 model WHS amendments)", "enabled": bool(rp.get("violent_incident")),
+                           "note": "Switch on only where your state has adopted the amendments."}]}
+
+    @api_router.put("/rule-packs")
+    async def set_rule_packs(body: dict, current_user=Depends(get_current_user_dep)):
+        from policy import group_of
+        if group_of(current_user) not in ("owner", "administrator", "safety_manager"):
+            raise HTTPException(403, "Owners, administrators and safety managers change rule packs")
+        await db.users.update_one({"user_id": account_id_for(current_user)}, {"$set": {"rule_packs.violent_incident": bool(body.get("violent_incident"))}})
+        return await get_rule_packs(current_user)
+
+    @api_router.post("/incidents/{iid}/classify")
+    async def classify(iid: str, body: dict, current_user=Depends(get_current_user_dep)):
+        """One incident, several schemes (WHS, OVA, SIRS, NDIS), each with its own clock."""
+        from business_days import add_business_days
+        acct = account_id_for(current_user)
+        inc = await db.incident_workflow.find_one({"incident_id": iid, "$or": [{"account_id": acct}, {"user_id": acct}]}, {"_id": 0, "incident_id": 1})
+        if not inc:
+            raise HTTPException(404, "Incident not found")
+        try:
+            aware = datetime.fromisoformat(str(body.get("became_aware_at")).replace("Z", "+00:00"))
+        except Exception:
+            aware = datetime.now(timezone.utc)
+        st = str(body.get("state") or "NSW").upper()
+        clocks = {"WHS": [("Notify the regulator", aware + timedelta(hours=1)), ("Written notice if asked", aware + timedelta(hours=48))],
+                  "OVA": [("Record occupational violence and aggression review", aware + timedelta(days=7))],
+                  "SIRS": [("SIRS report to the Aged Care Commission", aware + timedelta(hours=24 if body.get("sirs_priority", 1) == 1 else 720))],
+                  "NDIS": [("Notify the NDIS Commission", aware + timedelta(hours=24)), ("Final report to the NDIS Commission", add_business_days(aware, 5, st))]}
+        out = []
+        for sch in body.get("schemes") or []:
+            if sch not in clocks:
+                continue
+            out.append({"scheme": sch, "became_aware_at": aware.isoformat(), "state": st, "added_by": current_user.name,
+                        "clocks": [{"title": t, "due_at": d.isoformat(), "completed_at": None} for t, d in clocks[sch]]})
+        if not out:
+            raise HTTPException(422, "Choose at least one scheme: WHS, OVA, SIRS or NDIS")
+        await db.incident_workflow.update_one({"incident_id": iid}, {"$set": {f"classifications.{c['scheme']}": c for c in out}})
+        doc = await db.incident_workflow.find_one({"incident_id": iid}, {"_id": 0, "classifications": 1})
+        return {"incident_id": iid, "classifications": list((doc or {}).get("classifications", {}).values())}
+
     @api_router.get("/triage/questions")
     async def triage_questions(state: str = "NSW", current_user=Depends(get_current_user_dep)):
         st = state.upper() if state.upper() in REGULATORS else "NSW"
@@ -105,6 +149,19 @@ def register_notifiable_triage_routes(api_router, *, db, get_current_user_dep):
         a = {"death": a["death"], "work_related": a["work_related"], "serious": [x for x in (a.get("serious") or []) if isinstance(x, str)][:20],
              "dangerous": [x for x in (a.get("dangerous") or []) if isinstance(x, str)][:20], "exposed": bool(a.get("exposed", True))}
         out = decide(st, a)
+        violent = bool((body.get("answers") or {}).get("violent"))
+        if violent and not out.get("notifiable"):
+            org = await db.users.find_one({"user_id": acct}, {"_id": 0, "rule_packs": 1}) or {}
+            if not (org.get("rule_packs") or {}).get("violent_incident"):
+                out = {**out, "clock_started": False, "rule_pack": "whs.notify.amendments",
+                       "message": "Rule pack not enabled: violent incident notification is not switched on for your business, so no regulator clock has started.",
+                       "reasons": out["reasons"] + ["Violent incidents without injury are only notifiable where the 2025 model WHS amendments are adopted. Your business has not switched that rule pack on."]}
+            else:
+                reg = out.get("regulator") or REGULATORS.get(st, REGULATORS["NSW"])[0]
+                out = {**out, "notifiable": True, "category": "violent_incident", "clock_started": True,
+                       "reasons": ["A violent incident at work (rule pack whs.notify.amendments is on)."],
+                       "actions": [{"title": f"Notify {reg} now", "detail": "Notify the regulator immediately after becoming aware.", "due_hours": 1}]}
+        a["violent"] = violent
         doc = {"determination_id": f"ntd_{uuid.uuid4().hex[:12]}", "account_id": account_id_for(current_user), "incident_id": iid, "state": st,
                "rule_version": RULE_VERSION, "questions": [q["text"] for q in questions_for(st)], "answers": a, "outcome": out,
                "status": "awaiting_confirmation", "created_by": current_user.name, "created_by_id": current_user.user_id,

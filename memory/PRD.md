@@ -1245,3 +1245,12 @@ Not yet built: offline capture; consultation from voice notes (needs speech-to-t
 - Brief acceptance gaps closed: last owner message, billing manager deny + audit, respondent lock-out, two-person CAPA verify with sole-operator rules, roll-call "No sign-out recorded since", venue incident register (NSW DIR / Qld signatures, additions only, CSV/XLSX, POI bundle, 10 min idle logout), "Register checked" label, Qld sexual harassment plan review task, RuleSet table (39 rules, 29 active, two-person changes).
 - Excluded by user: ShiftCare, Deputy, Tanda, Cliniko, Splose, Nookal connectors, SSO and SCIM.
 - Not re-verified this round: AT-INC-1..4, AT-PRES-1/3, AT-LW-1/2, AT-GATE-1/2, AT-A11Y-1 (built in earlier iterations).
+
+## Dec 2026 — Iter105-107
+- Catalogue screen removed; catalogue docs registered as structured DOC_TYPES (catalogue_types.py) opening in JSA-style form/view under Records > Documents.
+- Food Safety Incident Register: required fields, drafts, authorised edits with full history, dropdowns (location/witness), stats graphics; 10-min idle logout retained only here.
+- Kiosk Visitor Log (today's QR induction completions + certificate numbers) for managers.
+- Project close-off: owner, admin, safety manager, site manager.
+- Persistent sessions web/mobile (30-day cookie; no logout on transient errors).
+- Acceptance fixes: INC-1 multi-scheme classification (POST /api/incidents/{id}/classify, panel in incident workspace + classic), INC-2 business-day clocks (business_days.py, AU holidays), INC-3 SIRS/NDIS amendments, INC-4 violent-incident rule pack (/api/rule-packs, default off). Iter107: 18/18 pass.
+- Backlog: verify managed email delivery to real domains; brief phases otherwise complete except excluded connectors/SSO/SCIM.

@@ -241,7 +241,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
             from routes.mfa_security import start_challenge
             return await start_challenge(db, user_doc)
         session_token = data["session_token"]
-        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
         await db.user_sessions.insert_one({
             "user_id": user_id,
             "session_token": session_token,
@@ -251,7 +251,7 @@ def register_auth_routes(api_router: APIRouter, *, db, User,
         response.set_cookie(
             key="session_token",
             value=session_token,
-            max_age=7 * 24 * 60 * 60,
+            max_age=30 * 24 * 60 * 60,
             httponly=True,
             secure=True,
             samesite="none",

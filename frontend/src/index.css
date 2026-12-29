@@ -449,3 +449,4 @@ html[data-a11y-big-cursor="on"] [role="button"] {
 .sb-tick { stroke-dasharray: 40; animation: sb-draw .45s ease-out both; }
 .sb-fade { animation: sb-fade .2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sb-ring, .sb-shield-pop, .sb-rise, .sb-breathe, .sb-tick, .sb-fade { animation: none !important; opacity: 1; } .sb-ring { display: none; } }
+@media (pointer: coarse) { button, [role="button"], a.btn, input[type="checkbox"] + span { min-height: 44px; } }

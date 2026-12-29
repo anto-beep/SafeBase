@@ -230,7 +230,7 @@ def verify_password(pw: str, hashed: str) -> bool:
 def make_jwt(user_id: str) -> str:
     payload = {
         "user_id": user_id,
-        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "exp": datetime.now(timezone.utc) + timedelta(days=30),
         "iat": datetime.now(timezone.utc),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGO)
@@ -3063,6 +3063,28 @@ from routes.project_packs import register_project_pack_routes  # noqa: E402
 register_project_pack_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.swms_signoff import register_swms_signoff_routes  # noqa: E402
 register_swms_signoff_routes(api_router, db=db, get_current_user_dep=get_current_user)
+@api_router.get("/tradeinduct/kiosk-log")
+async def kiosk_log(day: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    """Who completed a site QR induction on a day (AEST), newest first."""
+    from routes.inductions_v2 import builder_check
+    builder_check(current_user)
+    d = day or (datetime.now(timezone.utc) + timedelta(hours=10)).date().isoformat()
+    start = (datetime.fromisoformat(d) - timedelta(hours=10)).replace(tzinfo=timezone.utc)
+    progs = {p["program_id"]: p for p in await db.induction_programs.find(owner_view(current_user), {"_id": 0, "program_id": 1, "title": 1, "site": 1}).to_list(500)}
+    rows = await db.induction_submissions.find({"program_id": {"$in": list(progs)}, "submitted_at": {"$gte": start.isoformat(), "$lt": (start + timedelta(days=1)).isoformat()}},
+                                               {"_id": 0, "signature": 0, "answers": 0, "quiz_answers": 0}).sort("submitted_at", -1).to_list(500)
+    out = [{"submission_id": r.get("submission_id"), "name": r.get("worker_name"), "email": r.get("worker_email"), "company": r.get("company") or r.get("worker_company"),
+            "visitor_type": r.get("visitor_type") or "worker", "program_title": progs[r["program_id"]].get("title"), "site": progs[r["program_id"]].get("site"),
+            "at": r.get("submitted_at"), "certificate_id": r.get("certificate_id"), "passed": r.get("passed", True), "score": r.get("score")} for r in rows]
+    return {"day": d, "completed": sum(1 for r in out if r["passed"]), "failed": sum(1 for r in out if not r["passed"]), "rows": out}
+
+
+@api_router.post("/auth/refresh")
+async def refresh_token(current_user: User = Depends(get_current_user)):
+    """Sliding sign-in: each app open swaps in a fresh 30-day token."""
+    return {"token": make_jwt(current_user.user_id)}
+
+
 from routes.rulesets import register_ruleset_routes  # noqa: E402
 register_ruleset_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.venue_register import register_venue_register_routes  # noqa: E402

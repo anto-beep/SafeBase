@@ -55,6 +55,11 @@ export default function DocumentForm() {
     return { ...t, fields: (t.fields || []).map((f) => ({ ...f, required: f.required || !OPT.test(f.key || "") })) };
   }, [types, form.doc_type, doc_type]);
 
+  useEffect(() => {
+    if (doc_id || !spec) return;
+    const d = Object.fromEntries((spec.fields || []).filter((f) => f.default).map((f) => [f.key, f.default]));
+    if (Object.keys(d).length) setForm((f) => ({ ...d, ...f }));
+  }, [spec, doc_id]);
   const patch = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const missingRequired = () => (spec?.fields || []).filter((f) => f.required && (() => { const v = f.key === "site_state" ? (form[f.key] || "NSW") : form[f.key]; return v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length); })()).map((f) => f.label);

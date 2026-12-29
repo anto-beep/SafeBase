@@ -10,6 +10,7 @@ import { Field, Gauge, showValue, fmtDateTime } from "@/components/forms/FormFie
 import { RecordHistoryLog } from "@/components/RecordHistory";
 import Attachments from "@/components/Attachments";
 import { NotifiableTriage, FailedControls } from "@/components/incident/IncidentCompliance";
+import { ReportingSchemes } from "./IncidentDetail";
 
 const days = (a, b) => (a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000)) : null);
 
@@ -123,6 +124,7 @@ function CheckStep({ step, ws, incidentId, onDone, next }) {
       <div className={`rounded-xl border-2 p-4 ${c.done ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"}`} data-testid={`check-${step.key}-status`}>
         <p className="font-semibold">{c.done ? `${step.label} complete${c.by ? ` · ${c.by}` : ""}` : step.key === "notifiable" ? "Required: run the check and confirm the outcome before Manager Response can be submitted." : "Required: mark any failed controls, or confirm none failed, before WHS Response can be submitted."}</p>
       </div>
+      {step.key === "notifiable" && <ReportingSchemes doc={{ ...(ws.incident || {}), incident_id: incidentId, classifications: ws.classifications || ws.incident?.classifications }} onChange={onDone} />}
       {step.key === "notifiable" ? <NotifiableTriage incidentId={incidentId} defaultState={ws.incident?.state || ws.incident?.submission?.state} onConfirmed={onDone} /> : <FailedControls incidentId={incidentId} onSaved={onDone} />}
       {step.key === "controls" && !c.failures && <button type="button" onClick={noneFailed} className="h-11 px-4 rounded-md border-2 border-border-strong font-semibold" data-testid="controls-none-failed">No Controls Failed</button>}
       {c.done && <button type="button" onClick={next} className="h-11 px-5 rounded-md bg-brand-800 text-white font-semibold" data-testid={`check-${step.key}-next`}>Go to the Next Step</button>}

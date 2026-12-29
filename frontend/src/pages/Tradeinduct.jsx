@@ -9,6 +9,29 @@ import { toast } from "sonner";
 import { AssignPanel, InductionEditor, ProgressPanel } from "@/components/inductions/Builder";
 import { QRCodeSVG } from "qrcode.react";
 
+function KioskLog() {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    const load = () => api.get("/tradeinduct/kiosk-log").then((r) => setD(r.data)).catch(() => setD(false));
+    load();
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, []);
+  if (d === false) return null;
+  return (
+    <section className="bg-surface border border-border-subtle rounded-lg p-5" data-testid="kiosk-log">
+      <div className="flex flex-wrap items-baseline gap-3"><h2 className="font-display text-[20px] font-semibold flex-1">Inducted Today</h2>
+        <span className="text-[14px] font-semibold text-brand-800" data-testid="kiosk-log-count">{d ? `${d.completed} completed` : "Loading"}{d?.failed ? ` · ${d.failed} not yet passed` : ""}</span>
+        <span className="text-[12px] text-ink-secondary">Updates every 20 seconds</span></div>
+      {d && d.rows.length === 0 && <p className="text-ink-secondary mt-2">Nobody has completed a site QR induction today.</p>}
+      {d && d.rows.length > 0 && <div className="overflow-x-auto mt-3"><table className="w-full text-[14px]"><thead><tr className="text-left text-ink-secondary">{["Time", "Name", "Type", "Company", "Induction", "Certificate"].map((h) => <th key={h} className="pb-2 pr-3">{h}</th>)}</tr></thead>
+        <tbody>{d.rows.map((r) => <tr key={r.submission_id} className="border-t border-border-subtle" data-testid={`kiosk-log-${r.submission_id}`}><td className="py-2 pr-3 whitespace-nowrap">{new Date(r.at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</td>
+          <td className="py-2 pr-3 font-semibold">{r.name}</td><td className="py-2 pr-3 capitalize">{r.visitor_type}</td><td className="py-2 pr-3">{r.company || "-"}</td><td className="py-2 pr-3">{r.program_title}</td>
+          <td className="py-2 pr-3 font-mono">{r.passed ? r.certificate_id : <span className="text-[#8a3a06] font-sans font-semibold">Not passed ({r.score}%)</span>}</td></tr>)}</tbody></table></div>}
+    </section>
+  );
+}
+
 export default function Tradeinduct() {
   const [programs, setPrograms] = useState([]);
   const [submissions, setSubmissions] = useState({});
@@ -108,7 +131,8 @@ export default function Tradeinduct() {
           <div className="font-display text-xl font-bold mt-4">No inductions yet</div>
           <div className="text-sm text-muted-foreground mt-1">Create your first site induction. Worker invites go live instantly.</div>
         </div>
-      ) : (
+      ) : (<>
+        <KioskLog />
         <div className="grid grid-cols-1 gap-4">
           {programs.map((p) => (
             <div key={p.program_id} className="border border-border bg-background p-5" data-testid={`induction-card-${p.program_id}`}>
@@ -154,7 +178,7 @@ export default function Tradeinduct() {
               </div>
             </div>
           ))}
-        </div>
+        </div></>
       )}
     </div>
   );

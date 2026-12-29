@@ -90,7 +90,6 @@ import InspectionDetail from "@/pages/safety/InspectionDetail";
 import SecurityAlerts from "@/pages/SecurityAlerts";
 import MfaSetup from "@/pages/MfaSetup";
 import TeamSetup from "@/pages/TeamSetup";
-import DocCatalogue from "@/pages/DocCatalogue";
 import VenueRegister, { RegulatoryRules } from "@/pages/VenueRegister";
 import MyInductions, { InductionCertificate, TakeInduction } from "@/pages/MyInductions";
 import RiskRegister from "@/pages/safety/RiskRegister";
@@ -286,7 +285,7 @@ function AppRouter() {
         <Route path="passport" element={<Passport />} />
         <Route path="my-credentials" element={<MyCredentials />} />
         <Route path="my-inductions" element={<MyInductions />} />
-        <Route path="doc-catalogue" element={<DocCatalogue />} />
+        <Route path="doc-catalogue" element={<Navigate to="/dashboard/document-library" replace />} />
         <Route path="venue-register" element={<VenueRegister />} />
         <Route path="regulatory-rules" element={<RegulatoryRules />} />
         <Route path="my-inductions/:aid" element={<TakeInduction />} />

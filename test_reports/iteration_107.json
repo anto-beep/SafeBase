@@ -1,0 +1,42 @@
+{
+  "summary": "Retest of AT-INC-1..4 fixes PASSED. Backend 18/18 in /app/backend/tests/test_iter107_retest.py. INC-1: POST /api/incidents/{id}/classify writes a 'classifications' map on incident_workflow with one entry per scheme (WHS, OVA, SIRS, NDIS), each carrying its own clocks anchored on became_aware_at; empty schemes 422, missing incident 404. INC-2: new /app/backend/business_days.py arithmetic verified end-to-end — Fri 6 Feb 2026 NSW + 5 business days = Fri 13 Feb 2026 (weekend skip), and Tue 31 Mar 2026 NSW + 5 business days = Thu 9 Apr 2026 (Good Friday 3 Apr and Easter Monday 6 Apr skipped). WHS 1h+48h clocks and OVA 7-day calendar clock are also present. INC-3: PUT /api/healthcare/sirs-incidents/{id} after submit returns 409 with amend_url and the amend/amendments language in detail; POST .../amendments appends with amendment_id/by/at and leaves summary unchanged; empty text → 422. INC-4: GET/PUT /api/rule-packs returns the violent_incident pack; worker role is 403; when OFF, triage of a violent incident without injury returns notifiable:false, clock_started:false and 'Rule pack not enabled'/'not switched on' message; when ON, outcome flips to notifiable with category=violent_incident. Light regression (incident-workflow-mine, venue-register/options, docs/types catalogue leakage, tradeinduct/kiosk-log) all green. Web UI verified on owner.hospitality at 1920x1080: /dashboard/regulatory-rules shows data-testid='rule-packs' + 'rule-pack-violent_incident' checkbox; clicking it toasts 'Rule pack switched on/off' and the checkbox state persists. /dashboard/incidents/{id}/classic → Summary tab shows data-testid='reporting-schemes' with scheme-pick-WHS/OVA/SIRS/NDIS buttons, scheme-save button, and after the backend-created classifications the panel renders human clocks ('Final report to the NDIS Commission: due 9 Apr 2026, 9:00 am' — exactly matches the business-day expectation).",
+  "platforms_tested": ["web"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [
+        {"flow": "Open an incident from list", "issue": "Default route /dashboard/incidents/:id loads IncidentWorkspace (stage-wizard, no Reporting Schemes panel). The Reporting Schemes UI and data-testid='reporting-schemes' only render on /dashboard/incidents/:id/classic. Users following the standard list → row click path never see the scheme picker. Either surface a 'Classic view' link from the wizard or embed <ReportingSchemes/> in IncidentWorkspace.", "affected_selectors": ["reporting-schemes", "scheme-pick-*", "scheme-save"]}
+      ],
+      "design_issues": [
+        {"screen": "Regulatory Rules", "issues": ["Rule pack checkbox is a native input; label text is clear; passes 44px min-height via min-h-[44px]. No contrast issue."]}
+      ]
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter107_retest.py",
+    "/app/test_reports/pytest/iter107.xml"
+  ],
+  "action_items": [
+    "(Low) Wire ReportingSchemes into IncidentWorkspace (the default /dashboard/incidents/:id view) OR link to /classic from it, otherwise the new scheme-pick-* / scheme-save UI is unreachable from the normal nav. The backend contract is correct; this is a surface-exposure issue only.",
+    "(Low) Clean-up: /app/backend/tests/test_iter107_retest.py creates TEST_INC107 incident_workflow rows and TEST_INC3_* SIRS submissions. There is no DELETE path for incident_workflow or sirs_incidents, so these stay in the test account's DB. Fine for test accounts but consider an admin TEST_ purge."
+  ],
+  "critical_code_review_comments": [
+    "business_days.py hard-codes 2026 and 2027 NSW/VIC/QLD/SA/WA/TAS/ACT/NT public holidays. Fine for now; add a 2028 batch and a quick smoke unit test before rollover.",
+    "routes/notifiable_triage.py classify: writes to db.incident_workflow via dotted-key $set (classifications.{scheme}), which works but will silently no-op if a legacy incident lives in db.incidents (POST /api/incidents in server.py:528). Document that classify only operates on the incident_workflow collection, or union both collections in the find/update."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter107_retest.py",
+    "/app/test_reports/pytest/iter107.xml",
+    "/app/test_reports/iteration_107.json"
+  ],
+  "success_rate": {"backend": "100% (18/18)", "frontend": "Rule pack toggle + Reporting Schemes + 5-business-day clock date all verified on web"},
+  "test_credentials": "owner.hospitality/owner.trades/worker.trades/owner.ndis/owner.agedcare @test.safebase.com.au, password SafeBase!Test26",
+  "seed_data_creation": "Created & LEFT IN PLACE (no DELETE path): 1x incident_workflow row title 'TEST_INC107 harness' per owner account (hospitality) carrying classifications WHS/OVA/NDIS; several TEST_INC3_* sirs_incidents (status submitted) with 1 amendment each. Rule-pack toggle state restored to OFF at end of both backend and frontend tests.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "INC-1..4 all backend-verified and web-visible. If you need to retest, re-use /app/backend/tests/test_iter107_retest.py (18 tests, ~8s). The incident_workflow TEST_INC107 harness row is re-used across runs by title lookup; the test will create it if missing. The Reporting Schemes UI lives only on /dashboard/incidents/{id}/classic — note action_item (1).",
+  "rca of the issue": ""
+}

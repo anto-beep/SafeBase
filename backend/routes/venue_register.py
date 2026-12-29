@@ -10,6 +10,8 @@ from data_isolation import account_id_for, log_audit
 from policy import group_of, now_iso
 
 WRITERS = ("owner", "administrator", "safety_manager", "site_manager", "supervisor", "worker")
+EDITORS = ("owner", "administrator", "safety_manager", "site_manager")
+REQUIRED = {"incident_at": "Incident date and time", "location": "Location", "incident_type": "Incident type", "details": "What happened", "actions": "Actions or outcome"}
 MANDATORY_TYPES = {"Violence", "Antisocial behaviour", "Refused entry", "Ejection", "Intoxication", "Minor on premises"}
 FIELDS = ("location", "incident_type", "mandatory_details", "details", "actions", "witnesses", "persons_of_interest", "police_notified", "police_attended")
 
@@ -27,11 +29,34 @@ def flags(e):
 
 
 def view(e):
+    if e.get("draft"):
+        return {**e, "flags": [], "status": "draft"}
     f = flags(e)
     return {**e, "flags": f, "status": "incomplete" if ("awaiting_signatures" in f or "incomplete_reportable" in f) else "complete"}
 
 
+def parse_at(v, draft=False):
+    if not v and draft:
+        return None
+    try:
+        return datetime.fromisoformat(str(v)).astimezone(timezone.utc).isoformat()
+    except Exception:  # noqa: BLE001
+        raise HTTPException(422, "Incident date and time are required")
+
+
+def require(body):
+    miss = [label for k, label in REQUIRED.items() if not str(body.get(k) or "").strip()]
+    if body.get("incident_type") in MANDATORY_TYPES and not str(body.get("mandatory_details") or "").strip():
+        miss.append("Extra details for reportable incidents")
+    if miss:
+        raise HTTPException(422, f"Complete the required fields: {', '.join(miss)}")
+
+
 def register_venue_register_routes(api_router, *, db, get_current_user_dep):
+    async def number(acct):
+        c = await db.counters.find_one_and_update({"_id": f"venue_reg_{acct}"}, {"$inc": {"n": 1}}, upsert=True, return_document=True)
+        return {"seq": c["n"], "number": f"IR-{c['n']:05d}"}
+
     def can(user):
         if group_of(user) not in WRITERS:
             raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Only approved venue users can open the incident register."})
@@ -40,26 +65,87 @@ def register_venue_register_routes(api_router, *, db, get_current_user_dep):
     async def create(body: dict, request: Request, current_user=Depends(get_current_user_dep)):
         can(current_user)
         acct = account_id_for(current_user)
-        try:
-            at = datetime.fromisoformat(str(body.get("incident_at"))).astimezone(timezone.utc).isoformat()
-        except Exception:  # noqa: BLE001
-            raise HTTPException(422, "Incident date and time are required")
-        if not str(body.get("incident_type") or "").strip() or not str(body.get("details") or "").strip():
-            raise HTTPException(422, "Incident type and details are required")
-        c = await db.counters.find_one_and_update({"_id": f"venue_reg_{acct}"}, {"$inc": {"n": 1}}, upsert=True, return_document=True)
-        e = {"entry_id": f"vr_{uuid.uuid4().hex[:10]}", "account_id": acct, "seq": c["n"], "number": f"IR-{c['n']:05d}", "state": "QLD" if body.get("state") == "QLD" else "NSW",
-             "incident_at": at, "created_at": now_iso(), "created_by": current_user.user_id, "created_by_name": current_user.name,
-             **{k: body.get(k) for k in FIELDS}, "staff_involved": [str(x) for x in body.get("staff_involved") or []], "signatures": [], "additions": []}
+        draft = bool(body.get("draft"))
+        at = parse_at(body.get("incident_at"), draft)
+        if not draft:
+            require(body)
+        e = {"entry_id": f"vr_{uuid.uuid4().hex[:10]}", "account_id": acct, "seq": None, "number": None, "state": "QLD" if body.get("state") == "QLD" else "NSW",
+             "incident_at": at, "created_at": now_iso(), "created_by": current_user.user_id, "created_by_name": current_user.name, "draft": draft,
+             **{k: body.get(k) for k in FIELDS}, "staff_involved": [str(x) for x in body.get("staff_involved") or []], "signatures": [], "additions": [], "history": []}
+        if not draft:
+            e.update(await number(acct))
         await db.venue_register.insert_one({**e})
         await log_audit(db, user=current_user, action="venue_register_create", record_type="venue_register", record_id=e["entry_id"], request=request)
         e.pop("_id", None)
         return view(e)
 
     @api_router.put("/venue-register/{eid}")
-    @api_router.patch("/venue-register/{eid}")
+    async def edit(eid: str, body: dict, request: Request, current_user=Depends(get_current_user_dep)):
+        """Edits keep every earlier value in history; the original is never lost."""
+        acct = account_id_for(current_user)
+        e = await one(acct, eid)
+        mine = e["created_by"] == current_user.user_id
+        if not (group_of(current_user) in EDITORS or (mine and e.get("draft"))):
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Only managers can edit a recorded entry. You can still add an addition."})
+        submit = e.get("draft") and body.get("draft") is False
+        new = {k: body[k] for k in FIELDS if k in body}
+        if "incident_at" in body:
+            new["incident_at"] = parse_at(body["incident_at"], e.get("draft") and not submit)
+        if "staff_involved" in body:
+            new["staff_involved"] = [str(x) for x in body["staff_involved"] or []]
+        if "state" in body:
+            new["state"] = "QLD" if body["state"] == "QLD" else "NSW"
+        if not e.get("draft") or submit:
+            require({**e, **new})
+        changes = {k: {"old": e.get(k), "new": v} for k, v in new.items() if e.get(k) != v}
+        upd = {"$set": {**new, "updated_at": now_iso()}}
+        if submit:
+            upd["$set"].update({"draft": False, "submitted_at": now_iso(), **await number(acct)})
+        if changes and not e.get("draft"):
+            upd["$push"] = {"history": {"version": len(e.get("history") or []) + len(e.get("additions") or []) + 2, "at": now_iso(), "by": current_user.user_id,
+                                        "by_name": current_user.name, "reason": str(body.get("reason") or "")[:300], "changes": changes}}
+        await db.venue_register.update_one({"entry_id": eid}, upd)
+        await log_audit(db, user=current_user, action="venue_register_submit" if submit else "venue_register_edit", record_type="venue_register", record_id=eid, request=request)
+        return view(await one(acct, eid))
+
     @api_router.delete("/venue-register/{eid}")
     async def refuse(eid: str, current_user=Depends(get_current_user_dep)):
-        raise HTTPException(405, {"error": "UNALTERABLE", "message": "Register entries cannot be edited or deleted. Add an addition instead."})
+        acct = account_id_for(current_user)
+        e = await one(acct, eid)
+        if e.get("draft") and e["created_by"] == current_user.user_id:
+            await db.venue_register.update_one({"entry_id": eid}, {"$set": {"deleted_at": now_iso()}})
+            return {"ok": True}
+        raise HTTPException(405, {"error": "UNALTERABLE", "message": "Recorded entries cannot be deleted. Edit it and the history is kept."})
+
+    @api_router.get("/venue-register/stats")
+    async def stats(current_user=Depends(get_current_user_dep)):
+        can(current_user)
+        rows = [view(e) for e in await db.venue_register.find({"account_id": account_id_for(current_user), "draft": {"$ne": True}, "deleted_at": None}, {"_id": 0}).to_list(5000)]
+        by_type, by_month, by_day = {}, {}, {d: 0 for d in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")}
+        for r in rows:
+            dt = datetime.fromisoformat(r["incident_at"]) + timedelta(hours=10)
+            by_type[r["incident_type"]] = by_type.get(r["incident_type"], 0) + 1
+            by_month[dt.strftime("%Y-%m")] = by_month.get(dt.strftime("%Y-%m"), 0) + 1
+            by_day[dt.strftime("%a")] += 1
+        month_keys = sorted(by_month)[-6:]
+        drafts = await db.venue_register.count_documents({"account_id": account_id_for(current_user), "draft": True, "deleted_at": None, "created_by": current_user.user_id})
+        return {"total": len(rows), "incomplete": sum(r["status"] == "incomplete" for r in rows), "late": sum("late_over_24h" in r["flags"] for r in rows),
+                "police": sum(bool(r.get("police_attended")) for r in rows), "my_drafts": drafts,
+                "by_type": [{"name": k, "count": v} for k, v in sorted(by_type.items(), key=lambda x: -x[1])],
+                "by_month": [{"name": datetime.strptime(k, "%Y-%m").strftime("%b"), "count": by_month[k]} for k in month_keys],
+                "by_day": [{"name": k, "count": v} for k, v in by_day.items()]}
+
+    @api_router.get("/venue-register/options")
+    async def options(current_user=Depends(get_current_user_dep)):
+        can(current_user)
+        acct = account_id_for(current_user)
+        sites = [x["name"] async for x in db.sites.find({"$or": [{"account_id": acct}, {"user_id": acct}], "deleted_at": None}, {"_id": 0, "name": 1}) if x.get("name")]
+        used = await db.venue_register.distinct("location", {"account_id": acct})
+        areas = ["Front entrance", "Main bar", "Gaming room", "Beer garden", "Dining room", "Car park", "Toilets", "Footpath outside"]
+        people = [u.get("name") or u.get("email") async for u in db.users.find({"$or": [{"account_id": acct}, {"user_id": acct}], "suspended": {"$ne": True}}, {"_id": 0, "name": 1, "email": 1})]
+        wit = await db.venue_register.distinct("witnesses", {"account_id": acct})
+        return {"locations": sorted({*sites, *[f"{s}, {a}" for s in sites[:3] for a in areas[:4]], *areas, *[u for u in used if u]}),
+                "witnesses": sorted({*people, *[w for w in wit if isinstance(w, str) and w]}), "types": sorted(MANDATORY_TYPES | {"Other"})}
 
     async def one(acct, eid):
         e = await db.venue_register.find_one({"entry_id": eid, "account_id": acct}, {"_id": 0})
@@ -96,7 +182,7 @@ def register_venue_register_routes(api_router, *, db, get_current_user_dep):
         return view(await one(acct, eid))
 
     def query(acct, p):
-        q = {"account_id": acct}
+        q = {"account_id": acct, "deleted_at": None}
         if p.get("start"):
             q.setdefault("incident_at", {})["$gte"] = p["start"]
         if p.get("end"):
@@ -111,7 +197,7 @@ def register_venue_register_routes(api_router, *, db, get_current_user_dep):
     async def listing(request: Request, current_user=Depends(get_current_user_dep)):
         can(current_user)
         p = dict(request.query_params)
-        rows = [view(e) for e in await db.venue_register.find(query(account_id_for(current_user), p), {"_id": 0}).sort("seq", -1).to_list(2000)]
+        rows = [view(e) for e in await db.venue_register.find({**query(account_id_for(current_user), p), "$or": [{"draft": {"$ne": True}}, {"created_by": current_user.user_id}]}, {"_id": 0}).sort("created_at", -1).to_list(2000)]
         if p.get("weekday"):
             rows = [r for r in rows if datetime.fromisoformat(r["incident_at"]).strftime("%A") == p["weekday"]]
         if p.get("flagged") == "1":
@@ -123,14 +209,14 @@ def register_venue_register_routes(api_router, *, db, get_current_user_dep):
     @api_router.get("/venue-register/export")
     async def export(request: Request, fmt: str = "csv", current_user=Depends(get_current_user_dep)):
         can(current_user)
-        rows = [view(e) for e in await db.venue_register.find(query(account_id_for(current_user), dict(request.query_params)), {"_id": 0}).sort("seq", 1).to_list(5000)]
+        rows = [view(e) for e in await db.venue_register.find({**query(account_id_for(current_user), dict(request.query_params)), "draft": {"$ne": True}}, {"_id": 0}).sort("seq", 1).to_list(5000)]
         head = ["Sequence", "Number", "State", "Incident date and time", "Recorded at", "Recorded by", "Location", "Type", "Mandatory details", "Details", "Actions or outcome",
                 "Witnesses", "Persons of interest", "Police notified", "Police attended", "Additions", "Signatures", "Flags"]
         data = [[r["seq"], r["number"], r["state"], r["incident_at"], r["created_at"], r["created_by_name"], r.get("location"), r["incident_type"], r.get("mandatory_details"),
                  r.get("details"), r.get("actions"), ", ".join(r.get("witnesses") or []) if isinstance(r.get("witnesses"), list) else r.get("witnesses"),
                  ", ".join(r.get("persons_of_interest") or []) if isinstance(r.get("persons_of_interest"), list) else r.get("persons_of_interest"),
                  "Yes" if r.get("police_notified") else "No", "Yes" if r.get("police_attended") else "No",
-                 " | ".join(f"v{a['version']} {a['at']} {a['by_name']}: {a['text']}" for a in r.get("additions") or []),
+                 " | ".join([f"v{a['version']} {a['at']} {a['by_name']}: {a['text']}" for a in r.get("additions") or []] + [f"v{h['version']} edit {h['at']} {h['by_name']}: " + "; ".join(f"{k} from '{c['old']}' to '{c['new']}'" for k, c in h['changes'].items()) for h in r.get("history") or []]),
                  ", ".join(s["name"] for s in r.get("signatures") or []), ", ".join(r["flags"])] for r in rows]
         if fmt == "xlsx":
             from openpyxl import Workbook

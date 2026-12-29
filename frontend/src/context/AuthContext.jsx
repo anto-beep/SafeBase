@@ -9,15 +9,18 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const checkAuth = useCallback(async () => {
+  const checkAuth = useCallback(async (tries = 0) => {
     try {
       const r = await api.get("/auth/me");
       setUserTz(r.data?.timezone);
       setUser(r.data);
-    } catch {
+      if (localStorage.getItem("st_token")) api.post("/auth/refresh", null, { silent: true }).then((x) => x.data?.token && localStorage.setItem("st_token", x.data.token)).catch(() => {});
+      setLoading(false);
+    } catch (e) {
+      // Only a real 401 signs people out; network blips and server restarts retry quietly.
+      if (e?.response?.status !== 401 && tries < 10) { setTimeout(() => checkAuth(tries + 1), Math.min(2000 * (tries + 1), 10000)); return; }
       resetPolicyCache();
-    setUser(null);
-    } finally {
+      setUser(null);
       setLoading(false);
     }
   }, []);

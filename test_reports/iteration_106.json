@@ -1,0 +1,57 @@
+{
+  "summary": "Hard PASS/FAIL per Acceptance Test. Backend evidence lives in /app/backend/tests/test_iter106_at_check.py (6/8 collected cases executed: 3 pass, 3 fail, 2 xfail). AT-GATE-1 PASS, AT-GATE-2 PASS, AT-INC-2 24h PASS. AT-INC-1 FAIL (no unified multi-classification record — SIRS, NDIS and WHS live in separate collections with separate ids), AT-INC-2 5-business-day FAIL (calendar-day math, no business/holiday skipping, uses occurred_at not aware_at), AT-INC-3 FAIL (no amendments endpoint for lodged SIRS submissions). AT-INC-4 FAIL (no 'violent incident rule pack' toggle in backend). AT-PRES-1 PARTIAL (presence IS recorded and a 'blocked_recorded_present' alert IS emitted for Professional, but the T2 alert surface endpoint wasn't located and the end-to-end expired-NDIS-clearance flow wasn't exercised). AT-A11Y-1 PASS on web (login: inputs labelled, skip-to-content first in tab order, keyboard-only login works) with design nits (several authenticated-page buttons 32-40px < 44px).",
+  "platforms_tested": ["web"],
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "incident model (healthcare.py sirs/ndis + incident_workflow)", "issue": "AT-INC-1 fails: SIRS/NDIS/WHS are separate records with separate ids, so a single assault that triggers WHS+OVA+SIRS cannot carry both classifications with separate clocks on ONE incident record. Needs a unified incident document whose classifications are a list, each with its own clock.", "priority": "CRITICAL"},
+      {"endpoint": "POST /api/healthcare/ndis-reportable + /api/regulator-pipeline/triage NDIS branch", "issue": "AT-INC-2 5-business-day clock uses calendar days (occ_dt + timedelta(hours=5*24) and now+timedelta(days=7) '≈5 business days'). Must count state business days skipping weekends AND state public holidays, and anchor on 'became_aware_at', not occurred_at. (healthcare.py L247, regulator_pipeline.py L172)", "priority": "HIGH"},
+      {"endpoint": "POST /api/healthcare/sirs-incidents/{id}/amendments", "issue": "AT-INC-3: 'Add amendment' affordance missing — no amendments endpoint. Lodged submission can be left in 'submitted' but there is no explicit edit-refusal path nor an amendment chain preserving the original.", "priority": "HIGH"},
+      {"endpoint": "rule packs toggle", "issue": "AT-INC-4: no backend toggle for 'violent incident rule pack' and no 'rule pack not enabled' response path. No WHS clock should start for a violent incident without injury when the pack is OFF.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/healthcare/ndis-reportable", "issue": "Uses occurred_at for the 24h clock. Spec wording is 'key personnel became aware' — add an explicit aware_at field and prefer it when present."},
+      {"endpoint": "oversight alerts", "issue": "Could not locate a public endpoint for T2 supervisor alerts. If /api/oversight/alerts is intentional, name convention needs documenting."}
+    ]
+  },
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "Authenticated dashboard header", "issues": ["Several interactive controls below WCAG 2.5.5 44x44 target size: 'Search/Ctrl+K' 448x36, 'Training' 100x36, icon buttons 40x40, 'Change' 93x32, 'Upload New Credential' 215x40, a 32x32 close button. Login page itself is labelled and keyboard-usable (skip-to-content first in tab order)."]}
+      ]
+    },
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter106_at_check.py",
+    "/app/test_reports/pytest/iter106.xml"
+  ],
+  "action_items": [
+    "AT-INC-1 (CRITICAL): Introduce a unified incident document with a `classifications` array (WHS, OVA, SIRS, NDIS) each carrying its own clock (`deadline_hours`, `due_at`, `completed_at`). Keep sirs_incidents/ndis_reportable as projections or migrate.",
+    "AT-INC-2 (HIGH): Replace `now + timedelta(days=7)` and `occ_dt + timedelta(hours=5*24)` with business-day arithmetic honouring the state's public holidays. Anchor on `became_aware_at` field.",
+    "AT-INC-3 (HIGH): Add POST /healthcare/sirs-incidents/{id}/amendments and the equivalent for NDIS/regulator lodgements. Server must 409 on PUT/PATCH to a submitted record and point the client at the amendment endpoint.",
+    "AT-INC-4 (HIGH): Add an account-level `rule_packs` toggle (collection + GET/PUT). When `violent_incident` pack is OFF, incident triage must return 200 with `{clock_started:false, message:'Violent incident rule pack is not enabled for this account.'}` and no WHS due_at is written.",
+    "AT-PRES-1 verification: expose the T2/oversight alert listing endpoint (confirm path) and add an end-to-end regression where a worker with an EXPIRED NDIS clearance signs in on a Professional account → gate_result='blocked_recorded_present' + emit('signin_blocked', ...) + visible on the supervisor alert surface.",
+    "AT-A11Y-1 nit: raise 36-40px targets in the authenticated header/dashboard to 44px (or 44px hit-box with padding). Keep skip-to-content as the first focusable element (already correct)."
+  ],
+  "critical_code_review_comments": [
+    "healthcare.py L247: `(hours=24 if high_risk else 5*24)` encodes the 5-business-day rule as 120 calendar hours. Wrong on any weekend/holiday start.",
+    "regulator_pipeline.py L172: comment says '5 business days ≈ 7 calendar' — admits to the approximation.",
+    "sirs_incidents has no DELETE path and no amendments path. Once records (incl. TEST_) are inserted they are visible forever; add admin-only delete or explicit TTL for TEST_ data, and add the amendments chain required by AT-INC-3.",
+    "incident_v2.save_stage lodgement refuses edits after triage with a 409 — good — but there is no 'add_amendment' call it can point the UI at. The spec expects both behaviours together."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter106_at_check.py",
+    "/app/test_reports/pytest/iter106.xml",
+    "/app/test_reports/iteration_106.json"
+  ],
+  "success_rate": {"backend": "3/6 core AT backend assertions pass (plus 2 xfail = not implemented)", "frontend": "A11Y login + keyboard PASS; dashboard touch-target design nit"},
+  "test_credentials": "owner.ndis / owner.trades / supervisor.trades / worker.trades @ test.safebase.com.au, password SafeBase!Test26. plan.essential/professional@example.com are NOT mfa_exempt so they 403 with mfa_setup_required and cannot be used headlessly for plan gating — use owner.trades (Professional) instead.",
+  "seed_data_creation": "Created and LEFT IN PLACE (no DELETE path exists): 2x ndis_reportable records prefixed 'TEST_AT_INC_2' (summary field), 1x sirs_incidents 'TEST_AT_INC_3 lodged' (status=submitted), 1x sirs_incidents 'TEST_AT_INC_1 Resident on worker + resident harm'. Easy to find via summary prefix. No WHS incident_workflow records created (POST /incident-workflow required many fields and returned 400 — fine, nothing to clean).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Final AT verification done. Only AT-INC-2 24h clock, AT-GATE-1, AT-GATE-2 and AT-A11Y-1 PASS. AT-INC-1, AT-INC-2 (5-business-day), AT-INC-3 and AT-INC-4 FAIL in the backend and need main-agent implementation. AT-PRES-1 presence+block path exists in site_ops.py (gate_result='blocked_recorded_present' + emit) but the T2 alert surface wasn't exercised end-to-end. Re-run /app/backend/tests/test_iter106_at_check.py after fixes.",
+  "rca of the issue": "Root causes: (1) healthcare SIRS/NDIS modules were added as thin standalone collections rather than classifications on a shared incident. (2) The 5-business-day clock was coded with a hand-waved 'calendar-day approximation' (regulator_pipeline.py L172 comment). (3) Amendment and rule-pack toggles are absent from the data model entirely — not bugs but missing features in the brief's final set."
+}

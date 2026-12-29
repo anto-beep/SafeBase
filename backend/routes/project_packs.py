@@ -33,7 +33,8 @@ def project_card(s):
     det = s.get("details") or {}
     lat, lng = p.get("lat"), p.get("lng")
     q = (s.get("address") or s.get("name") or "").replace(" ", "+")
-    return {"site_id": s["site_id"], "project_name": p.get("project_name") or s.get("name"), "client_name": p.get("client_name") or det.get("principal_contractor"),
+    return {"project_status": p.get("status") or "active", "closed_at": p.get("closed_at"), "closed_by_name": p.get("closed_by_name"), "close_note": p.get("close_note"),
+            "site_id": s["site_id"], "project_name": p.get("project_name") or s.get("name"), "client_name": p.get("client_name") or det.get("principal_contractor"),
             "client_abn": p.get("client_abn"), "address": s.get("address"), "manager_name": p.get("manager_name"), "manager_phone": p.get("manager_phone"),
             "start_date": p.get("start_date") or det.get("start_date"), "end_date": p.get("end_date") or det.get("end_date"), "access_hours": p.get("access_hours"),
             "parking": p.get("parking"), "ppe": p.get("ppe") or [], "what_to_bring": p.get("what_to_bring"), "scope": p.get("scope"), "lat": lat, "lng": lng,
@@ -438,6 +439,25 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
         fname = "".join(c if c.isalnum() else "-" for c in card["project_name"] or "project")[:60]
         return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{fname}-documents.pdf"'})
 
+    CLOSERS = ("owner", "administrator", "safety_manager", "site_manager")
+
+    @api_router.post("/projects/{site_id}/close")
+    async def close_project(site_id: str, body: dict, current_user=Depends(get_current_user_dep)):
+        if group_of(current_user) not in CLOSERS:
+            raise HTTPException(403, {"error": "ROLE_DENIED", "message": "Owners, administrators, safety managers and site managers close projects."})
+        acct = account_id_for(current_user)
+        s = await site_of(acct, site_id)
+        reopen = bool(body.get("reopen"))
+        if not reopen:
+            open_capa = await db.capa_items.count_documents({"account_id": acct, "site_id": site_id, "status": {"$nin": ["closed", "cancelled", "archived"]}})
+            if open_capa and not body.get("confirm"):
+                raise HTTPException(409, {"error": "OPEN_ITEMS", "message": f"{open_capa} open actions are still linked to this project. Confirm to close it anyway.", "open_actions": open_capa})
+        upd = {"project.status": "active", "project.reopened_at": now_iso()} if reopen else {"project.status": "closed", "project.closed_at": now_iso(), "project.closed_by_name": current_user.name, "project.close_note": str(body.get("note") or "")[:500]}
+        await db.sites.update_one({"site_id": site_id, **scope(acct)}, {"$set": upd})
+        if not reopen:
+            await db.project_packs.update_many({"account_id": acct, "site_id": site_id, "status": {"$in": ["draft", "scheduled"]}}, {"$set": {"status": "cancelled", "updated_at": now_iso()}})
+        return project_card(await site_of(acct, site_id))
+
     @api_router.get("/projects/overview")
     async def projects_overview(current_user=Depends(get_current_user_dep)):
         """Every project (site) in one list with the numbers a supervisor tracks."""
@@ -465,7 +485,7 @@ def register_project_pack_routes(api_router, *, db, get_current_user_dep):
                         unsigned += 1
             start, end = card["start_date"], card["end_date"]
             status = "upcoming" if start and start > today else "finished" if end and end < today else "active"
-            out.append({"site_id": sid, "name": card["project_name"], "client": card["client_name"], "address": s.get("address"), "start_date": start, "end_date": end,
+            out.append({"site_id": sid, "name": card["project_name"], "project_status": card["project_status"], "client": card["client_name"], "address": s.get("address"), "start_date": start, "end_date": end,
                         "status": status, "crew": crew, "on_site_now": sum(on.values()), "packs": len(packs), "packs_sent": sum(p["status"] == "sent" for p in packs),
                         "swms_unsigned": unsigned, "mapped": bool(card["map_url"])})
         return out

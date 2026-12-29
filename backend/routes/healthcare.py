@@ -184,8 +184,12 @@ def register_healthcare_routes(api_router: APIRouter, *, db, get_current_user_de
         # Priority determination
         category = body["category"]
         priority = "one" if category in SIRS_PRIORITY_ONE else "two"
-        p1_deadline = (occ_dt + timedelta(hours=24)).isoformat()
-        p2_deadline = (occ_dt + timedelta(days=30)).isoformat()
+        try:
+            aware_dt = datetime.fromisoformat(str(body.get("became_aware_at") or occurred).replace("Z", "+00:00"))
+        except Exception:
+            aware_dt = occ_dt
+        p1_deadline = (aware_dt + timedelta(hours=24)).isoformat()
+        p2_deadline = (aware_dt + timedelta(days=30)).isoformat()
         doc = {
             "incident_id": f"SIRS-{uuid.uuid4().hex[:10]}",
             "category": category,
@@ -212,6 +216,35 @@ def register_healthcare_routes(api_router: APIRouter, *, db, get_current_user_de
         q = {"account_id": account_id_for_fn(current_user)}
         rows = await db.sirs_incidents.find(q, {"_id": 0}).sort("occurred_at", -1).to_list(500)
         return {"rows": rows, "total": len(rows)}
+
+    @api_router.put("/healthcare/{kind}/{incident_id}")
+    async def edit_lodged(kind: str, incident_id: str, body: dict, current_user=sirs_gate):
+        coll = {"sirs-incidents": "sirs_incidents", "ndis-reportable": "ndis_reportable"}.get(kind)
+        if not coll:
+            raise HTTPException(404, "Not found")
+        d = await db[coll].find_one({"incident_id": incident_id, "account_id": account_id_for_fn(current_user)}, {"_id": 0, "status": 1})
+        if not d:
+            raise HTTPException(404, "Incident not found")
+        if d.get("status") in ("submitted", "lodged"):
+            raise HTTPException(409, {"error": "LODGED", "message": "This report has been lodged and cannot be edited. Add an amendment instead.", "action": "add_amendment",
+                                      "amend_url": f"/api/healthcare/{kind}/{incident_id}/amendments"})
+        upd = {k: v for k, v in body.items() if k in ("summary", "category", "occurred_at", "became_aware_at", "people_involved", "actions_taken")}
+        await db[coll].update_one({"incident_id": incident_id}, {"$set": {**upd, "updated_at": _now_iso()}})
+        return {"ok": True}
+
+    @api_router.post("/healthcare/{kind}/{incident_id}/amendments")
+    async def amend(kind: str, incident_id: str, body: dict, current_user=sirs_gate):
+        coll = {"sirs-incidents": "sirs_incidents", "ndis-reportable": "ndis_reportable"}.get(kind)
+        if not coll:
+            raise HTTPException(404, "Not found")
+        text = str(body.get("text") or "").strip()
+        if len(text) < 5:
+            raise HTTPException(422, "Describe the amendment")
+        a = {"amendment_id": f"amd_{uuid.uuid4().hex[:8]}", "text": text[:4000], "by": current_user.user_id, "by_name": current_user.name, "at": _now_iso()}
+        r = await db[coll].update_one({"incident_id": incident_id, "account_id": account_id_for_fn(current_user)}, {"$push": {"amendments": a}})
+        if not r.matched_count:
+            raise HTTPException(404, "Incident not found")
+        return a
 
     @api_router.post("/healthcare/sirs-incidents/{incident_id}/submit")
     async def submit_sirs(incident_id: str, body: dict, request: Request, current_user=sirs_gate):
@@ -244,9 +277,17 @@ def register_healthcare_routes(api_router: APIRouter, *, db, get_current_user_de
             "death", "serious_injury", "sexual_misconduct",
             "unauthorised_restraint", "abuse_neglect",
         }
-        deadline = (occ_dt + timedelta(hours=24 if high_risk else 5*24)).isoformat()
+        from business_days import add_business_days
+        try:
+            aware_dt = datetime.fromisoformat(str(body.get("became_aware_at") or occurred).replace("Z", "+00:00"))
+        except Exception:
+            aware_dt = occ_dt
+        st = str(body.get("state") or "NSW").upper()
+        deadline = (aware_dt + timedelta(hours=24)).isoformat() if high_risk else add_business_days(aware_dt, 5, st).isoformat()
+        final_report_by = add_business_days(aware_dt, 5, st).isoformat()
         doc = {
             "incident_id": f"NDIS-{uuid.uuid4().hex[:10]}",
+            "became_aware_at": aware_dt.isoformat(), "state": st, "final_report_by": final_report_by,
             "category": body["category"],
             "summary": body["summary"],
             "occurred_at": occurred,

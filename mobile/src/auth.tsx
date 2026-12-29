@@ -73,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setApiToken(String(stored));
         setToken(String(stored));
         setUser(await api<User>("/auth/me"));
+        api<{ token: string }>("/auth/refresh", { method: "POST" }).then((r) => { if (r?.token) saveToken(r.token); }).catch(() => {});
       } catch (e) {
-        if (e instanceof ApiError) { await saveToken(null); setUser(null); return; }
+        if (e instanceof ApiError && e.status === 401) { await saveToken(null); setUser(null); return; }
         // No signal on site: stay signed in with the last known profile so reports can be queued.
         const cached = await storage.getItem(USER_KEY, null);
         try { setUser(cached ? JSON.parse(String(cached)) : null); } catch { setUser(null); }

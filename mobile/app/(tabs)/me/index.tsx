@@ -3,7 +3,7 @@ import { api } from "@/src/api";
 import { toast } from "@/src/components/toast";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Bell, CaretRight, Gear, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
+import { Bell, CaretRight, Gear, Notebook, Receipt, SignOut, Tray, UserCircle } from "phosphor-react-native";
 
 import { useAuth } from "@/src/auth";
 import { useNavKeys } from "@/src/cache";
@@ -85,7 +85,7 @@ export default function Me() {
               <Receipt size={22} color={colors.onSurface} /><Text style={s.linkText}>Billing</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
             </Pressable>
           )}
-          {LINKS.map(({ label, path, Icon, testID }) => (
+          {[...LINKS, ...((user as any)?.industry === "hospitality" ? [{ label: "Incident Register", path: "/dashboard/venue-register", Icon: Notebook, testID: "me-venue-register" }] : [])].map(({ label, path, Icon, testID }) => (
             <Pressable key={label} style={({ pressed }) => [s.link, pressed && s.pressed]} testID={testID} onPress={() => router.push({ pathname: "/me/web", params: { path, title: label } })}>
               <Icon size={22} color={colors.onSurface} /><Text style={s.linkText}>{label}</Text><CaretRight size={18} color={colors.onSurfaceSecondary} />
             </Pressable>

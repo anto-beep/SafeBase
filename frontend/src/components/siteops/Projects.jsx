@@ -111,6 +111,26 @@ function PackProgress({ pid, onEdit }) {
   );
 }
 
+function ProjectClose({ site, project, onDone }) {
+  const { caps } = useCapabilities() || {};
+  const [note, setNote] = useState("");
+  if (!["owner", "administrator", "safety_manager", "site_manager"].includes(caps?.policy_group)) return null;
+  const closed = project?.project_status === "closed";
+  const go = async (confirm = false) => {
+    try { const r = await api.post(`/projects/${site}/close`, closed ? { reopen: true } : { note, confirm }); toast.success(closed ? "Project reopened" : "Project closed off"); onDone(r.data); }
+    catch (e) { const d = e?.response?.data?.detail; if (d?.error === "OPEN_ITEMS" && window.confirm(d.message)) go(true); else err(e); }
+  };
+  return (
+    <section className={card} data-testid="project-close">
+      <H>{closed ? "Project Closed" : "Close Off This Project"}</H>
+      {closed ? <p className="text-[14px] text-ink-secondary">Closed by {project.closed_by_name} on {new Date(project.closed_at).toLocaleDateString("en-AU")}{project.close_note ? `: ${project.close_note}` : ""}. Records stay available.</p>
+        : <><p className="text-[14px] text-ink-secondary">When the work is finished, close the project. Unsent packs are cancelled and the project moves to Closed. Records, documents and sign-ins stay on file.</p>
+          <input className="mt-2 w-full h-11 px-3 rounded-md border border-border-strong" placeholder="Closing note, e.g. practical completion handed over" value={note} onChange={(e) => setNote(e.target.value)} data-testid="project-close-note" /></>}
+      <button type="button" className={`${closed ? out : btn} mt-3`} onClick={() => go()} data-testid={closed ? "project-reopen" : "project-close-btn"}>{closed ? "Reopen Project" : "Close Project"}</button>
+    </section>
+  );
+}
+
 function ProjectDocs({ site }) {
   const [opts, setOpts] = useState([]);
   const [made, setMade] = useState([]);
@@ -179,7 +199,7 @@ function AllProjects({ current, onPick }) {
           <thead><tr className="text-left text-ink-secondary border-b border-border-subtle"><th className="py-2 pr-3">Project</th><th className="pr-3">Status</th><th className="pr-3">Starts</th><th className="pr-3">Crew</th><th className="pr-3">On Site</th><th className="pr-3">Packs</th><th className="pr-3">SWMS To Sign</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.site_id} onClick={() => onPick(r.site_id)} className={`border-b border-border-subtle cursor-pointer hover:bg-brand-50 ${r.site_id === current ? "bg-brand-50 font-semibold" : ""}`} data-testid={`project-row-${r.site_id}`}>
-              <td className="py-2.5 pr-3"><span className="font-semibold">{r.name}</span><span className="block text-[12px] text-ink-secondary">{[r.client, r.address].filter(Boolean).join(" · ")}</span></td>
+              <td className="py-2.5 pr-3"><span className="font-semibold">{r.name}</span>{r.project_status === "closed" && <span className="ml-2 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-surface-sunken" data-testid={`project-closed-${r.site_id}`}>Closed</span>}<span className="block text-[12px] text-ink-secondary">{[r.client, r.address].filter(Boolean).join(" · ")}</span></td>
               <td className="pr-3"><span className={`px-2 py-0.5 rounded-full text-[12px] font-bold capitalize ${tone[r.status]}`}>{r.status}</span></td>
               <td className="pr-3">{r.start_date ? new Date(r.start_date).toLocaleDateString("en-AU") : "Not set"}</td>
               <td className="pr-3 font-mono">{r.crew}</td><td className="pr-3 font-mono">{r.on_site_now}</td>
@@ -203,6 +223,7 @@ export function ProjectsTab({ site, onPick }) {
       <AllProjects current={site} onPick={onPick} />
       <ProjectForm site={site} project={opts.project} onSaved={(p) => setOpts({ ...opts, project: p })} />
       <ProjectDocs site={site} />
+      <ProjectClose site={site} project={opts.project} onDone={(p) => setOpts({ ...opts, project: p })} />
       {edit !== undefined ? <PackBuilder site={site} opts={opts} pack={edit} onDone={() => { setEdit(undefined); load(); }} /> : (
         <section className={card} data-testid="packs-list">
           <div className="flex items-center justify-between gap-2"><H>Project Packs</H><button type="button" className={btn} onClick={() => setEdit(null)} data-testid="pack-new">Create A Pack To Send Workers</button></div>

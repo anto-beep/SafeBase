@@ -169,8 +169,9 @@ def _triage(incident_type: str, description: str, industry: str, state: str = ""
                 "pipeline": "NDIS",
                 "regulator": "NDIS Quality and Safeguards Commission",
                 "priority": "5 business days",
-                "deadline_hours": 24 * 7,  # 5 business days ≈ 7 calendar
-                "deadline_at": (now + timedelta(days=7)).isoformat(),
+                "deadline_hours": 24 * 7,
+                "business_days": 5,
+                "deadline_at": __import__("business_days").add_business_days(now, 5).isoformat(),
                 "channel": "https://www.ndiscommission.gov.au/providers/reportable-incidents",
                 "triggered_by": fiveday,
                 "statutory_basis": "NDIS Act 2013 s73Z · Incident Management Rules 2018",

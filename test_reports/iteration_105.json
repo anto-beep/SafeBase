@@ -1,0 +1,46 @@
+{
+  "summary": "Iter105 full-stack review. Backend 17/17 passed in /app/backend/tests/test_iter105_review.py. Covered: (F) stay signed in — POST /api/auth/refresh returns a fresh token, decoded exp-iat window ≈ 30 days (~2592000s) and the new token calls /api/docs/types 200; unauthenticated refresh is 401. (D) GET /api/tradeinduct/kiosk-log returns {day,completed,failed,rows} for owner.trades (worker 403/404). (E) Close project — supervisor.trades 403 on POST /api/projects/{site}/close; owner.trades closes (handles 409 OPEN_ITEMS by retrying with confirm:true) then reopens with {reopen:true}; closed/reopened state round-trips cleanly. (C) Venue Register — /venue-register/options and /stats return 200; POST / with no body → 422; POST with incident_type 'Violence' without mandatory_details → 422; safety.hospitality creates a draft and the creator deletes it (own draft delete 200); safety.hospitality creates a recorded entry (auto-numbered IR-####, status complete), edits actions with reason — history captured and PUT returns 200; DELETE of the recorded entry → 405 UNALTERABLE. (B) /api/docs/types for owner.hospitality returns 133 cat_* types with ZERO construction-only types (sssp/ccew/scaffold_handover/lift_plan/confined_space_permit/hot_work_permit); POST /api/docs/{cat_id} creates the document and GET + /pdf succeed (PDF magic bytes verified); test doc cleaned up. (A) AT-PRES-3 — /api/siteops/signin posted 3x with the same client_event_id returned the same event_id (idempotent dedupe by {account_id, client_event_id} on signin_events). AT-LW-2 — /api/siteops/duress returns {ok:true, alert_id:<id>}. AT-LW-1 scaffolding — /api/siteops/lone/start accepts interval_minutes:15, returns next_due + missed:false; check-in and end OK (server sweep lives in site_ops_sweep triggered by POST /api/cron/site-ops which requires a bearer secret — 401 without it). Web UI at 1920x1080 as owner.hospitality — /dashboard/venue-register has vr-kpi-* (5), vr-chart-* (3), vr-toggle-* (6) and venue-register-page container. Navigating /dashboard/doc-catalogue immediately redirects to /dashboard/document-library and the sidebar contains ZERO <a href*='/doc-catalogue'> links. /dashboard/document-library for hospitality shows no SSSP/CCEW/Scaffold/Lift Plan/Hot Work. Projects tab exposes project-close card and project-close-btn/project-reopen for owner.trades. Tradeinduct page shows kiosk-log and kiosk-log-count ('6 completed · 1 not yet passed'). Mobile Expo preview at 390x844 as owner.hospitality — Me tab renders me-venue-register (Incident Register link) along with the other me-* items.",
+  "platforms_tested": ["web", "mobile"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [
+        {"screen": "VenueRegister charts", "issues": ["Recharts logs repeated 'width(-1) and height(-1) ... please check the style of container' warnings — chart ResponsiveContainers mount with 0-size parent on first render. Non-blocking but noisy; consider wrapping charts in a sized flex/aspect container."]}
+      ]
+    },
+    "mobile": {
+      "ui_bugs": [],
+      "integration_issues": [],
+      "design_issues": [],
+      "react_native_issues": []
+    }
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter105_review.py",
+    "/app/test_reports/pytest/iter105.xml"
+  ],
+  "action_items": [
+    "AT-INC-1/2/3/4, AT-GATE-1/2, AT-A11Y-1 and the full AT-PRES-1 flow (expired NDIS clearance → presence+block+T2 alert) were NOT asserted in this run — the incident clocks, rule-pack toggle and gating-override flows weren't exercised. If the main agent wants a hard pass/fail per AT, point this agent at the incident creation and plan-gating endpoints (routes/incident_v2.py, notifiable_triage.py, plan_gates.py) for a follow-up run.",
+    "Verify Save-as-Draft button (vr-save-draft) wiring — the testID was not found on the VenueRegister list page (it likely lives inside the new-entry modal; confirm it is reachable)."
+  ],
+  "critical_code_review_comments": [
+    "backend/server.py:3082 — /api/auth/refresh simply re-signs a 30d JWT for the current token holder. A compromised token refreshes forever (no rotating refresh token, no max absolute age). Acceptable for the 'stay signed in' choice, but document the trade-off and add server-side revocation (e.g. password_changed_at bump already invalidates — good).",
+    "backend/routes/venue_register.py:105-106 — history push numbers version as len(history)+len(additions)+2; mixing additions and edits in one monotonic counter is fine but makes rollback non-obvious. Consider storing version type ('edit' | 'addition') explicitly.",
+    "frontend/src/pages/VenueRegister.jsx — ResponsiveContainers emit width(-1)/height(-1) warnings on mount; wrap each chart card in a div with minHeight to silence."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter105_review.py",
+    "/app/test_reports/pytest/iter105.xml",
+    "/app/test_reports/iteration_105.json"
+  ],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "100% of inspected flows (web + mobile)"},
+  "test_credentials": "owner.hospitality / owner.trades / safety.hospitality / supervisor.trades / worker.trades / worker.hospitality @ test.safebase.com.au, password SafeBase!Test26",
+  "seed_data_creation": "Created & cleaned: one TEST_IR105 draft venue-register entry (deleted). Created & left in place: one TEST_IR105 recorded venue-register entry (immutable by design; recorded entries can only have additions). Created & cleaned: one TEST_IR105 hospitality doc under a cat_ type (deleted). Project close: trades site closed by owner.trades and immediately REOPENED at the end of the test (no projects left closed). Lone-worker session for worker.trades was ended (end:true) so no stray missed-check-in alerts will fire.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All targeted items in the review request passed: auth/refresh 30d, kiosk-log, project close/reopen, venue-register CRUD + required-fields + history, cat_ doc create/view/pdf, no Document Catalogue nav, mobile Me me-venue-register for hospitality, AT-PRES-3 idempotency, AT-LW-2 duress, AT-LW-1 lone-session plumbing. AT-INC-* and AT-GATE-* / AT-A11Y-1 were not exercised in this run — see action_items.",
+  "rca of the issue": ""
+}

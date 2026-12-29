@@ -31,6 +31,8 @@ REQUIRED_KEYS = {"prepared_by", "site_address", "site", "site_name", "site_state
                  "company_name", "scope", "start_datetime", "controls", "principal_contractor", "site_supervisor", "supervisor_phone", "worker_name",
                  "emergency_procedures", "licensee_name", "customer_name", "venue_name", "store_name", "task", "nearest_hospital", "assembly_point",
                  "first_aider", "hazards", "ppe", "evacuation_procedure", "site_location", "assessor_name", "title", "date", "trade"}
+from catalogue_types import register_catalogue_types  # noqa: E402
+register_catalogue_types()
 for _spec in DOC_TYPES.values():
     for _i, _f in enumerate(_spec.get("fields", [])):
         _f.setdefault("required", _f["key"] in REQUIRED_KEYS or (_i == 0 and _f.get("type", "text") in ("text", "textarea", "date")))
@@ -88,17 +90,9 @@ def register_docs_routes(app_db, get_current_user, llm_chat_cls, user_message_cl
             if gate and target_industry not in gate:
                 continue
             out.append({k: v for k, v in t.items() if k != "pdf"})
-        from routes.doc_catalogue import CATALOGUE, tags_for, legal
-        tags = set(tags_for(target_industry, (user_doc.get("signup_profile") or {}).get("segment")))
-        have = {d["catalogue_id"]: d async for d in app_db.compliance_docs.find({"account_id": _acct_of(current_user), "catalogue_id": {"$exists": True}}, {"_id": 0, "catalogue_id": 1, "doc_id": 1, "status": 1})}
-        cat_map = {"core": "safety", "contractor": "contractor", "incident": "incident"}
-        catalogue = [{"id": c["id"], "label": c["name"], "category": cat_map.get(c["set"], "trade"), "legal": legal(c["status"]), "week_one": c["week_one"],
-                      "doc_id": (have.get(c["id"]) or {}).get("doc_id"), "doc_status": (have.get(c["id"]) or {}).get("status")}
-                     for c in CATALOGUE if set(c["industries"]) & tags]
         return {
             "categories": [({**c, "label": "Industry-Specific Documents", "blurb": "Documents your industry needs, from the SafeBase catalogue"} if c["id"] == "trade" and target_industry != "trades" else c) for c in CATEGORIES],
             "types": out,
-            "catalogue": catalogue,
             "states": list(STATE_REGULATORS.keys()),
             "user_industry": user_doc.get("industry") or "trades",
             "viewing_industry": target_industry,
