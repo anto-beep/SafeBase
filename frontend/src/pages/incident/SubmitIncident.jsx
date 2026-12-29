@@ -18,6 +18,7 @@ import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { INCIDENT_CATEGORIES, INJURY_NATURES, TREATMENT_OPTIONS } from "./constants";
 import { DateInput } from "@/components/DateInput";
 import { errText } from "@/lib/usePolicy";
+import CareScheme, { CARE_INDUSTRIES, schemeGaps } from "@/components/incident/CareScheme";
 
 const INVOLVED = [
   { key: "me", label: "ME", desc: "I was involved in this incident", icon: User },
@@ -84,6 +85,7 @@ export default function SubmitIncident() {
   }, [sub.involved_type, user]);
 
   const patch = (k, v) => setSub((s) => ({ ...s, [k]: v }));
+  const care = CARE_INDUSTRIES.includes((user?.industry || "").toLowerCase());
   const [fill, setFill] = useState({ fields: {}, gaps: [] });
   const autofill = (site_id) => api.get("/autofill", { params: { form: "incident", site_id: site_id || undefined } }).then((r) => {
     setFill(r.data);
@@ -111,6 +113,7 @@ export default function SubmitIncident() {
     if (privacy.notify_choice !== "manager" && n === 1 && !privacy.restricted_to.length) g.push("Who should see this report");
     if (sub.sensitive_type === "sexual_assault") return n === 5 && blank(sub.date) ? ["Date"] : g;
     if (n === 1) {
+      if (care) g.push(...schemeGaps(sub));
       if (blank(sub.involved_type)) g.push("Who was involved");
       if (sub.involved_type === "other" && !sub.involved_known) g.push("Do you know the person");
       if (sub.involved_type === "other" && sub.involved_known === "yes" && blank(sub.involved_people[0]?.name)) g.push("Name of the person involved");
@@ -206,6 +209,7 @@ export default function SubmitIncident() {
       </div>
 
       {/* STEP 1 */}
+      {step === 1 && care && <CareScheme sub={sub} patch={patch} />}
       {step === 1 && (
         <section className="space-y-4">
           <h2 className="font-display text-2xl font-semibold">Who Was Involved? <span className="req-tag">Required</span></h2>

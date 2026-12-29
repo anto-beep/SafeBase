@@ -1,0 +1,29 @@
+{
+  "summary": "Iter111 — web + backend verification for Starter Inductions feature, Injury case dialog, Meetings & Drills premium tabs, and Care Quality row-click record dialog. All 6 review items pass. Backend: 11/11 pytest tests in /app/backend/tests/test_iter111_starter_rules.py pass — GET /api/inductions/starter-rules allowed for owner/supervisor/safety_manager (200) and forbidden for worker (403); PUT allowed for owner, forbidden for worker (403); enabling a program with no sections/quiz returns 422; enable→reload persists enabled=true + groups=['worker']; disable works. End-to-end: created TEST_worker_only + TEST_admin_only ready programs, enabled starter rules for each (groups=['worker'] vs ['administrator']), POST /api/people/invites/bulk returned link with token, POST /api/public/invites/{token}/accept with strong password created the user, login as new user + GET /api/inductions/mine shows worker_only program assigned (assigned_by='New starter rule', auto_starter=true) and admin_only NOT assigned. Injury case POST /api/injury-cases with worker_name only (no worker_id) creates the case (worker auto-created case-insensitively via injury_case source) and appears in GET list; missing required fields returns 400. Web UI (owner.trades): /dashboard/tradeinduct renders section[data-testid=starter-inductions] with starter-count '0 selected', 4 starter-rule-{pid} rows, toggle persisted across hard reload for a ready program, chip click and revert all work; empty 'Sample induction' row shows 'Add a step or question before using this for new starters' and its checkbox is disabled. /dashboard/injury-cases → case-new opens case-dialog with Linked Incident (case-incident select) + Injured Worker (case-worker PersonField) + State + Injury Details + Diagnosis + Cancel/Open Case buttons. /dashboard/meetings-drills: md-tabs renders as premium pill tabs (Meetings/Drills/Schedule/Emergency Plans); switching to Drills swaps meeting-form→drill-form in DOM. /dashboard/care-quality (owner.agedcare): hc-tab-sirs → 6 hc-sirs-row-* rows; clicking the first opens hc-sirs-record-dialog with 18 record fields + Photos and Files section + Close.",
+  "platforms_tested": ["web"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter111_starter_rules.py",
+    "/app/test_reports/pytest/iter111_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Nit: routes/inductions_v2.py line 50 — induction_programs is filtered by both account_id and user_id OR; combined with starter.enabled=True this is fine, but relying on starter.enabled nested field is correct only if the document actually has that key set (never-touched programs have starter absent). The code handles this correctly by returning starter: {enabled: False, ...} default in the GET, so no bug — just worth a comment.",
+    "Nit: routes/inductions_v2.py line 65 — assigned_by is a literal string 'New starter rule' (not an ID). That is intentional for the UI badge, but means filter-by-assigned-by cannot resolve to a user profile. Consider also setting auto_starter=True as the primary flag (already present).",
+    "Nit: routes/whs_injury_permits.py line 134 — the regex uses re.escape(name) but name is the already-stripped user input. Safe, but an exact case-insensitive match on {'$regex': f'^{...}$', '$options':'i'} with no index on 'name' can be slow for very large accounts. For workers collections >10k rows consider a lowercase name index.",
+    "Nit: on /dashboard/care-quality SIRS record dialog shows raw field keys like 'Notify by 30d' which is close to a human label — nice. The Submission Reference row shows the literal 'TEST_REF' value because seed data was used — not a bug, just noted."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter111_starter_rules.py"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (all 6 review items)"},
+  "test_credentials": "owner.trades / supervisor.trades / safety.trades / worker.trades / owner.agedcare @test.safebase.com.au  (password: SafeBase!Test26)",
+  "seed_data_creation": "Each backend test class creates its own TEST_-prefixed induction program(s) via POST /api/tradeinduct/programs and deletes them in fixture teardown; TestStarterAutoAssign additionally creates one TEST_ invite + accepts it (invite is auto-consumed, token removed). Post-run verification: 0 starter.enabled programs remaining, 0 test programs remaining, 1 accepted test_starter_* invite (expected lifecycle state).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iter111 regression file is /app/backend/tests/test_iter111_starter_rules.py — reuse to re-verify starter rules + invite accept auto-assign + injury case worker_name fallback. All 6 review items in the brief pass on both web and backend. Note: the E2E test creates a new auth user per run (test_starter_<hex>@example.com) — accumulated users are harmless (status=accepted) but main agent can purge if desired.",
+  "rca of the issue": ""
+}

@@ -9,6 +9,12 @@ from fastapi import Depends, HTTPException
 from data_isolation import account_id_for, role_tier
 
 TYPES = ["Vehicle", "Trailer", "Mobile plant", "Fixed plant", "Lifting equipment", "Electrical equipment", "Pressure equipment", "Tool", "Other"]
+CARE_TYPES = ["Patient lifter or hoist", "Standing or sit-to-stand lifter", "Slide sheet or transfer board", "Hospital or care bed", "Pressure care mattress",
+              "Wheelchair", "Shower or commode chair", "Walking frame or mobility aid", "Bath or shower trolley", "Bed or chair sensor alarm", "Nurse call system",
+              "Oxygen concentrator or cylinder", "Suction unit", "Defibrillator (AED)", "Vital signs monitor", "Blood glucose meter", "Infusion or feeding pump",
+              "Medication trolley or locked cabinet", "Scales (chair or bed)", "Sterilising or autoclave equipment", "Clinical waste or sharps container",
+              "Commercial kitchen equipment", "Laundry equipment", "Client transport vehicle", "Wheelchair-accessible vehicle", "Electrical equipment", "Other"]
+INDUSTRY_TYPES = {"healthcare": CARE_TYPES, "agedcare": CARE_TYPES, "aged_care": CARE_TYPES, "ndis": CARE_TYPES, "allied": CARE_TYPES}
 
 
 def register_asset_routes(api_router, *, db, get_current_user_dep):
@@ -79,7 +85,7 @@ def register_asset_routes(api_router, *, db, get_current_user_dep):
                 r["service_days_left"] = (date.fromisoformat(r["next_service_date"][:10]) - date.fromisoformat(today)).days
             except (KeyError, TypeError, ValueError):
                 r["service_days_left"] = None
-        return {"assets": rows, "types": TYPES}
+        return {"assets": rows, "types": INDUSTRY_TYPES.get((getattr(current_user, "industry", None) or "").lower(), TYPES)}
 
     @api_router.post("/assets")
     async def create_asset(body: dict, current_user=Depends(get_current_user_dep)):

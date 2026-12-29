@@ -148,7 +148,7 @@ export default function IndustryOverview() {
       </section>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        <Kpi icon={ShieldWarning} label="Compliance Score" value={score} note={score != null ? "See how it is worked out" : null} to="#score-review" testid="kpi-score" shade={0} suffix="/100" />
+        <Kpi icon={ShieldWarning} label="Compliance Score" value={score} note={score != null ? "See how it is worked out" : "Appears once three records exist"} to="#score-review" testid="kpi-score" shade={0} suffix="/100" />
         <Kpi icon={Users} label="Workers" value={d.workers || null} note={d.sites ? `${d.sites} sites` : null} to={link("/dashboard/workers")} testid="kpi-workers" shade={1} />
         <Kpi icon={IdentificationBadge} label="Credentials current" value={d.credential_rate == null ? null : `${d.credential_rate}%`} note={d.credentials.total ? `${d.credentials.total} tracked` : null} to={link("/dashboard/licences", "/dashboard/my-credentials")} testid="kpi-credentials" shade={2} />
         <Kpi icon={Warning} label="Open incidents" value={d.incidents.total ? d.incidents.open : null} to={link("/dashboard/incidents")} testid="kpi-incidents" shade={3} />

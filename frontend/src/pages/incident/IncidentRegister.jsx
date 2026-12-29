@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Warning, MagnifyingGlass, Siren, Clock, FileText } from "@phosphor-icons/react";
 import { STAGES, severityColor } from "./constants";
 import { RecordHistoryButton } from "@/components/RecordHistory";
+import IncidentReviewers from "@/components/incident/IncidentReviewers";
+import { CARE_INDUSTRIES } from "@/components/incident/CareScheme";
+import { useAuth } from "@/context/AuthContext";
 
 function Stat({ label, value, hint, color = "bg-background" }) {
   return (
@@ -45,6 +48,7 @@ function DaysOpen({ doc }) {
 }
 
 export default function IncidentRegister() {
+  const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState({});
   const [q, setQ] = useState("");
@@ -84,6 +88,7 @@ export default function IncidentRegister() {
         </Link>
       </div>
 
+      {CARE_INDUSTRIES.includes((user?.industry || "").toLowerCase()) && <IncidentReviewers />}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3" data-testid="incident-stats">
         <Stat label="Total YTD" value={stats.total_ytd ?? 0} />
         <Stat label="Notifiable" value={stats.notifiable ?? 0} color={stats.notifiable ? "bg-red-50" : "bg-background"} />

@@ -5,7 +5,20 @@
  * Mass Mgmt, CoR Due Diligence, NHVR Occurrences.
  */
 import { useEffect, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { PremiumTabsList, panel } from "../_shared/PremiumTabs";
+import { Bed, ClipboardText, Gauge, Heartbeat, Scales, ShieldCheck, Truck, Warning } from "@phosphor-icons/react";
+
+const COR_TABS = [
+  ["fleet", "Fleet", "Vehicles and status", Truck],
+  ["pretrip", "Pre-Trip", "Daily vehicle checks", ClipboardText],
+  ["fatigue", "Fatigue", "Work and rest logs", Bed],
+  ["ffd", "Fitness for Duty", "Driver declarations", Heartbeat],
+  ["restraint", "Load Restraint", "Restraint checks", Gauge],
+  ["mass", "Mass Management", "Mass declarations", Scales],
+  ["cor", "CoR Due Diligence", "Executive oversight", ShieldCheck],
+  ["nhvr", "NHVR", "Notifiable occurrences", Warning],
+];
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
 import { IndustryListTab, StatChip, pill } from "../_shared/IndustryListTab";
@@ -33,7 +46,7 @@ function FatigueSummary() {
 
 export default function TransportFleetCoR() {
   return (
-    <div className="min-h-screen p-6" style={{ background: CHARCOAL }} data-testid="trans-fleet-cor-page">
+    <div className="min-h-screen p-4 md:p-8" style={{ background: CHARCOAL }} data-testid="trans-fleet-cor-page">
       <div className="mb-8">
         <div className="text-xs" style={{ color: TEAL }}>Transport · operations</div>
         <h1 className="font-display font-semibold text-4xl mt-1 text-ink">Fleet & Chain of Responsibility</h1>
@@ -41,18 +54,9 @@ export default function TransportFleetCoR() {
       </div>
 
       <Tabs defaultValue="fleet" className="w-full">
-        <TabsList className="border-2 p-1 h-auto flex-wrap" style={{ background: PANEL, borderColor: "var(--border-subtle)" }}>
-          <TabsTrigger value="fleet" data-testid="trans-tab-fleet" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Fleet</TabsTrigger>
-          <TabsTrigger value="pretrip" data-testid="trans-tab-pretrip" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Pre-trip</TabsTrigger>
-          <TabsTrigger value="fatigue" data-testid="trans-tab-fatigue" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Fatigue</TabsTrigger>
-          <TabsTrigger value="ffd" data-testid="trans-tab-ffd" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Fitness-for-duty</TabsTrigger>
-          <TabsTrigger value="restraint" data-testid="trans-tab-restraint" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Load restraint</TabsTrigger>
-          <TabsTrigger value="mass" data-testid="trans-tab-mass" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">Mass mgmt</TabsTrigger>
-          <TabsTrigger value="cor" data-testid="trans-tab-cor" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">CoR DD</TabsTrigger>
-          <TabsTrigger value="nhvr" data-testid="trans-tab-nhvr" className="data-[state=active]:bg-white data-[state=active]:text-[var(--ink)] text-ink-secondary">NHVR</TabsTrigger>
-        </TabsList>
+        <PremiumTabsList tabs={COR_TABS} prefix="trans" />
 
-        <div className="mt-6">
+        <div className={`mt-6 ${panel}`}>
           <TabsContent value="fleet">
             <IndustryListTab
               title="Fleet vehicles"

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ForkKnife, FirstAidKit, HardHat, Storefront, Truck } from "@phosphor-icons/react";
 import MarketingLayout from "@/components/marketing/Layout";
 import { Container } from "@/components/site/Primitives";
-import ProductScreen from "@/components/site/ProductScreens";
+import ProductScreen, { TrendSwitcher } from "@/components/site/ProductScreens";
 import { Cards, CtaRow, Note, Paras, Section, Steps, Table, useHashScroll, usePageMeta } from "@/components/site/Blocks";
 import { HOME_V2 as H } from "@/data/website.v2";
 import { titleCase } from "@/lib/titleCase";
@@ -86,7 +86,7 @@ export default function Home() {
       <Section id="reporting" title={H.showTitle} eyebrow="Reporting and Evidence" wash testid="home-reporting">
         <div className="grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7"><Paras paras={H.show} /><Note>{H.showNote}</Note><div><Link to="/platform/analytics" className="mt-5 inline-flex items-center gap-2 font-semibold text-brand-800 hover:underline" data-testid="home-reporting-link">See Reporting and Evidence Packs <ArrowRight size={16} aria-hidden="true" /></Link></div></div>
-          <div className="lg:col-span-5"><ProductScreen name="trend" /></div>
+          <div className="lg:col-span-5"><TrendSwitcher testid="home-trend" /></div>
         </div>
       </Section>
       <Section id="roles" title={H.rolesTitle} tone="dark" eyebrow="Roles" testid="home-roles">

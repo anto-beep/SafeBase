@@ -159,7 +159,7 @@ def _scope(user):
     if role_tier(user) >= 2:
         uid = user.user_id
         return {"user_id": account_id_for(user), "$or": [{"restricted_to.0": {"$exists": False}}, {"restricted_to": uid}, {"reporter_id": uid}, {"investigator.user_id": uid}]}
-    return {"$or": [{"reporter_id": user.user_id, "anonymous": {"$ne": True}}, {"user_id": user.user_id}]}
+    return {"$or": [{"reporter_id": user.user_id, "anonymous": {"$ne": True}}, {"user_id": user.user_id}, {"reviewer_ids": user.user_id}, {"investigator.user_id": user.user_id}]}
 
 
 def register_incident_workflow(app_db, get_current_user):
@@ -274,6 +274,11 @@ def register_incident_workflow(app_db, get_current_user):
             (sub.get("location_type") == "wfh" and blank(sub.get("site_location")), "Specific location"),
         ) if cond]
         sensitive = sub.get("sensitive_type") == "sexual_assault"
+        scheme = sub.get("report_scheme") if sub.get("report_scheme") in ("whs", "sirs", "ndis") else "whs"
+        if scheme == "sirs":
+            miss += [l for c, l in ((blank(sub.get("sirs_category")), "SIRS incident type"), (blank(sub.get("sirs_priority")), "SIRS priority"), (blank(sub.get("became_aware_at")), "When you became aware")) if c]
+        if scheme == "ndis":
+            miss += [l for c, l in ((blank(sub.get("ndis_category")), "NDIS reportable incident type"), (blank(sub.get("became_aware_at")), "When you became aware")) if c]
         if sensitive:
             miss = [m for m in miss if m in ("Date",)]
             if not body.get("restricted_to"):
@@ -345,7 +350,42 @@ def register_incident_workflow(app_db, get_current_user):
             doc["user_id"] = restricted[0]
         if sensitive:
             doc["title"] = "Sensitive report"
+        doc["report_scheme"] = scheme
+        from routes.incident_reviewers import CARE_INDUSTRIES, reviewers_for
+        care = (getattr(current_user, "industry", None) or "").lower() in CARE_INDUSTRIES
+        routed = []
+        if care and not restricted and not doc["anonymous"]:
+            routed = await reviewers_for(app_db, account_id_for(current_user), sub.get("site_id"), current_user.user_id)
+            doc["reviewer_ids"] = [r["user_id"] for r in routed]
+            doc["reviewers"] = routed
+            lead = next((r for r in routed if r["designated"]), None)
+            if lead and role_tier(current_user) < 2:
+                doc["investigator"] = {"user_id": lead["user_id"], "display_name": lead["name"], "assigned_by": "Incident reviewer rule", "assigned_at": now}
+        if scheme in ("sirs", "ndis"):
+            from routes.healthcare import build_ndis_doc, build_sirs_doc
+            from data_isolation import stamp_account
+            from routes.notifiable_triage import scheme_classification
+            occurred = f"{sub.get('date')}T{sub.get('time') or '00:00'}"
+            base = {"summary": desc, "occurred_at": occurred, "became_aware_at": sub.get("became_aware_at"), "state": sub.get("state"), "workflow_incident_id": incident_id}
+            if scheme == "sirs":
+                rec = build_sirs_doc({**base, "category": sub["sirs_category"], "priority": "one" if sub.get("sirs_priority") in ("1", "one") else "two", "consumer_initials": sub.get("consumer_initials")})
+                await app_db.sirs_incidents.insert_one({**stamp_account(rec, current_user)})
+            else:
+                rec = build_ndis_doc({**base, "category": sub["ndis_category"], "participant_initials": sub.get("participant_initials")})
+                await app_db.ndis_reportable.insert_one({**stamp_account(rec, current_user)})
+            try:
+                aware = datetime.fromisoformat(str(rec["became_aware_at"]).replace("Z", "+00:00"))
+            except Exception:
+                aware = datetime.now(timezone.utc)
+            cls = scheme_classification(scheme.upper(), aware, str(sub.get("state") or "NSW").upper(), 1 if rec.get("priority", "one") == "one" else 2, getattr(current_user, "name", None))
+            doc["classifications"] = {scheme.upper(): cls}
+            doc["scheme_record"] = {"kind": scheme, "record_id": rec["incident_id"]}
         await app_db.incident_workflow.insert_one({**doc})
+        for r in routed:
+            await _notify(app_db, r["user_id"], {"channel": "in_app", "type": "incident_routed",
+                                                 "title": f"{ref} needs your review" + (" (investigator)" if (doc.get("investigator") or {}).get("user_id") == r["user_id"] else ""),
+                                                 "body": f"{'SIRS' if scheme == 'sirs' else 'NDIS reportable' if scheme == 'ndis' else 'Incident'} reported by {doc['created_by_name'] or 'a team member'}: {doc['title']}",
+                                                 "severity": "warning" if scheme in ("sirs", "ndis") else "info", "incident_id": incident_id})
         for rid in restricted:
             await _notify(app_db, rid, {"channel": "in_app", "type": "incident_restricted", "title": f"A restricted incident {ref} was sent to you",
                                          "body": "Only you can view this report.", "severity": "warning", "incident_id": incident_id})

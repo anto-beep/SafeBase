@@ -1,0 +1,31 @@
+{
+  "summary": "Iter112 — web + backend verification of Healthcare/Aged Care/NDIS incident workflow + Incident Reviewers + care-specific assets + sidebar/reports tweaks. Backend: 16/16 pytest tests in /app/backend/tests/test_iter112_care_incidents.py pass. Frontend: all review items verified on web preview. (1) /api/assets returns CARE_TYPES (Patient lifter or hoist, Nurse call system, etc.) for owner.agedcare and unchanged TYPES (Vehicle, Mobile plant, ...) for owner.trades. (2) GET /api/incident-reviewers → 403 for worker, 200 for owner/supervisor; PUT → 403 for worker.trades, 400 for cross-tenant user_id, 200 saving worker.agedcare as Registered Nurse reviewer. (3) SIRS flow via POST /api/incident-workflow sets report_scheme=sirs, scheme_record={kind:sirs, record_id:SIRS-…}, classifications.SIRS clocks; linked record visible in GET /api/healthcare/sirs-incidents. NDIS equivalent works. Missing sirs_category/became_aware_at returns 400 with gap labels. (4) Routing: with supervisor.agedcare set as designated reviewer, worker.agedcare lodging a SIRS incident gets routed (reviewer_ids contains supervisor), investigator auto-set to supervisor (worker tier<2 + designated rule), supervisor can list/fetch the incident, trades worker cannot see it. Confidential/sensitive restricted_to report is NOT routed (reviewer_ids empty). (5) Regression: POST /api/healthcare/sirs-incidents, POST /api/healthcare/ndis-reportable, and POST /api/incidents/{id}/classify with schemes=['WHS'] all still return 200. (6) Web UI (owner.agedcare): /dashboard/incidents/new shows step-1 [data-testid='care-scheme'] with scheme-whs/scheme-sirs/scheme-ndis cards; selecting SIRS renders f-sirs-category, f-sirs-p1, f-sirs-p2, f-consumer-initials, f-became-aware (plus -date and -time sub-testids); selecting NDIS renders f-ndis-category, f-participant-initials, f-became-aware; f-equipment select is present. Incident Register renders [data-testid='incident-reviewers'] panel + incident-reviewers-edit button; clicking opens [data-testid='incident-reviewers-dialog'] with reviewer-add and incident-reviewers-save. owner.trades: care-scheme and incident-reviewers panel absent (correctly industry-gated). (7) Sidebar INSIGHT group first item is Analytics (/dashboard/reports); (8) /dashboard/reports no longer shows 'Section C3 · training / academy analytics' — sections start at C1 Incident analytics.",
+  "platforms_tested": ["web"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "web": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+    "mobile": {"ui_bugs": [], "integration_issues": [], "design_issues": [], "react_native_issues": []}
+  },
+  "parity_issues": [],
+  "test_report_links": [
+    "/app/backend/tests/test_iter112_care_incidents.py",
+    "/app/test_reports/pytest/iter112_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "routes/incident_reviewers.py `reviewers_for` uses `r in named` to flag `designated` — correct for named entries from `named` list, False for supervisor/site_manager entries built in the comprehension. Works as intended but is subtle; a `designated` boolean built explicitly during enumeration would be clearer.",
+    "incident_workflow.py line 358: `routed = await reviewers_for(..., reporter_id=current_user.user_id)` excludes the reporter via `seen = {reporter_id}`. This means if an account configures only ONE reviewer and that same user also lodges the incident, nothing is routed and no investigator is auto-set. Consider whether to log a notification or UI hint in that edge case.",
+    "incident_workflow.py line 353 — scheme defaults to 'whs' when sub.report_scheme missing; fine, but worth validating scheme ∈ {whs,sirs,ndis,ova} to reject typos like 'srs'.",
+    "routes/incident_reviewers.py `site_ids` gating in `reviewers_for`: a named reviewer with no site_ids is treated as 'all sites' only when `not r.get('site_ids')` is truthy — but the incident-reviewer PUT trims to max 50 site_ids with no explicit 'all' sentinel, which matches current UI copy ('Leave sites empty to cover every site'). OK but worth documenting."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter112_care_incidents.py"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% (all review items)"},
+  "test_credentials": "owner.agedcare / admin.agedcare / safety.agedcare / supervisor.agedcare / worker.agedcare / owner.ndis / owner.trades / worker.trades @test.safebase.com.au  (password SafeBase!Test26, MFA exempt)",
+  "seed_data_creation": "Each test POSTs a handful of TEST_-prefixed incident_workflow records (owner.agedcare + worker.agedcare + owner.ndis tenants), plus two direct SIRS/NDIS records. Autouse module-level fixture resets /api/incident-reviewers to [] at teardown. Workflow incidents themselves are left in the agedcare/ndis tenants (no delete endpoint exposed); all are prefixed TEST_ and visible on /dashboard/incidents if the owner wants to purge. Nothing was done to seeded production data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iter112 regression file is /app/backend/tests/test_iter112_care_incidents.py — covers assets industry types, incident-reviewers GET/PUT, SIRS/NDIS flows through /api/incident-workflow, routing to designated reviewer, confidential-report routing suppression, and the three regression endpoints. Note the routing test now sets supervisor.agedcare (not worker.agedcare) as the designated reviewer because the single worker.agedcare account can't be routed to itself when it is also the reporter. Reviewer settings are cleaned up on teardown; a small number of TEST_-prefixed incidents remain in agedcare and ndis tenants (harmless).",
+  "rca of the issue": ""
+}

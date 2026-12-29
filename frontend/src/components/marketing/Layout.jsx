@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { titleCase } from "@/lib/titleCase";
 import { useSiteReveal } from "@/components/site/useSiteReveal";
 import { CaretDown, List, ShieldCheck, SignOut, SquaresFour } from "@phosphor-icons/react";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { INDUSTRY_NAV, PLATFORM_NAV } from "@/data/site.copy";
 import { FOOTER_V2, FOOTER_NOTE } from "@/data/website.v2";
@@ -26,6 +26,7 @@ function MobileMenu({ user }) {
       <SheetTrigger className="md:hidden h-10 w-10 inline-flex items-center justify-center rounded-md hover:bg-surface-hover" aria-label="Open menu" data-testid="mobile-menu-toggle"><List size={22} /></SheetTrigger>
       <SheetContent side="right" className="w-80 bg-surface">
         <SheetTitle className="font-display">Menu</SheetTitle>
+        <SheetDescription className="sr-only">Links to SafeBase industries, platform features, pricing and resources.</SheetDescription>
         <nav className="mt-4" aria-label="Mobile">
           <p className="sidebar-group-header mt-2">Industries</p>
           {INDUSTRY_NAV.map((i) => <Link key={i.slug} to={`/industries/${i.slug}`} className={link}>{titleCase(i.name)}</Link>)}

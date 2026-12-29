@@ -82,6 +82,7 @@ MODULES = [
     M("public_incidents", "Public Incidents", "/dashboard/public-incidents", "Globe", "records", desc="Reports from people without a login, reviewed before they join Incidents."),
     M("documents", "Documents", "/dashboard/document-library", "FileText", "records", "document_library", desc="Policies, plans and generated documents with version history."),
     M("venue_register", "Incident Register", "/dashboard/venue-register", "Notebook", "industry", desc="NSW and Queensland venue incident register. Additions only, never edits.", industries=["hospitality"]),
+    M("analytics", "Analytics", "/dashboard/reports", "ChartLineUp", "insight", "reports", desc="Trends, comparisons and drill-down across your records."),
     M("rulesets", "Regulatory Rules", "/dashboard/regulatory-rules", "Scales", "insight", desc="The rules SafeBase applies, with source and verification status.", roles_min=1),
     M("registers", "Registers", "/dashboard/registers", "Books", "records", desc="Every register your industry requires, in one place."),
     M("sites", "Sites", "/dashboard/sites", "Buildings", "records", "sites", "always", None, "Each site or venue, with its own contacts and obligations."),
@@ -95,7 +96,6 @@ MODULES = [
     # insight
     M("ask_safebase", "Ask SafeBase", "/dashboard/ask", "ChatCircleText", "insight", None, desc="Ask a question about your records. Every number links to the records behind it."),
     M("reports", "Reports", "/dashboard/report-register", "FileText", "insight", "reports", desc="Generated reports and audit packs."),
-    M("analytics", "Analytics", "/dashboard/reports", "ChartLineUp", "insight", "reports", desc="Trends, comparisons and drill-down across your records."),
     M("measures", "Measures", "/dashboard/measures", "Ruler", "insight", "reports", desc="Every number defined once, with its formula and denominator."),
     M("custom_dashboards", "Custom dashboards", "/dashboard/custom-dashboards", "ChartPieSlice", "insight", desc="Charts across any register and field, shared with the roles you choose."),
     M("exports", "Export records", "/dashboard/exports", "DownloadSimple", "insight", desc="Download any registers together as Excel or CSV."),

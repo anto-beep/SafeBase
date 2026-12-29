@@ -32,7 +32,6 @@ import {
 } from "@/pages/reports/IncidentCharts";
 import {
   CredentialStatusOverview, CredentialsByType, CredentialExpiryForecast, CredentialBySiteHeatmap,
-  ModuleCompletionRate, TrainingOverTime, OverdueMandatoryTraining, QuizPassRates, TrainingHoursPerWorker,
   RiskMatrixHeatmap, RisksByRating, RisksByProcess, OverdueRiskReviews, ControlsEffectiveness,
   DocumentsOverTime, DocumentsByStatus, MostGeneratedDocTypes, DocsDueForReview,
   AuditCompletionGauge, AuditScoresOverTime, OpenAuditFindings,
@@ -108,7 +107,7 @@ function KpiCard({ card }) {
       <div className="label-eyebrow text-[10px]">{card.label}</div>
       <div className="flex items-baseline gap-2 mt-2">
         <div className={`font-display text-4xl font-semibold ${TONE_TEXT[card.tone] || "text-ink"}`}>
-          {card.value}<span className="text-base font-bold text-muted-foreground">{card.unit}</span>
+          {card.value ?? "—"}{card.value != null && <span className="text-base font-bold text-muted-foreground">{card.unit}</span>}
         </div>
       </div>
       <div className="mt-1"><TrendArrow trend={card.trend} delta_pct={card.delta_pct} /></div>
@@ -315,7 +314,7 @@ export default function Reports() {
 
       {/* Phase 2, Universal incident charts (C1.1 – C1.12) */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C1 · Incident analytics</div>
+        <div className="sb-report-section mb-4">Section C1 · Incident Analytics</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <VolumeOverTime {...chartProps} />
           <IncidentsByType {...chartProps} />
@@ -347,7 +346,7 @@ export default function Reports() {
 
       {/* Section C2, Credentials */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C2 · Credential analytics</div>
+        <div className="sb-report-section mb-4">Section C2 · Credential Analytics</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CredentialStatusOverview {...chartProps} />
           <CredentialsByType {...chartProps} />
@@ -356,21 +355,9 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Section C3, Training */}
+      {/* Section C3, Risk Register */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C3 · training / academy analytics</div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ModuleCompletionRate {...chartProps} />
-          <TrainingOverTime {...chartProps} />
-          <OverdueMandatoryTraining {...chartProps} />
-          <QuizPassRates {...chartProps} />
-          <TrainingHoursPerWorker {...chartProps} />
-        </div>
-      </div>
-
-      {/* Section C4, Risk Register */}
-      <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C4 · Risk register analytics</div>
+        <div className="sb-report-section mb-4">Section C3 · Risk Register Analytics</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <RiskMatrixHeatmap {...chartProps} />
           <RisksByRating {...chartProps} />
@@ -380,9 +367,9 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Section C5, Documents */}
+      {/* Section C4, Documents */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C5 · Document analytics</div>
+        <div className="sb-report-section mb-4">Section C4 · Document Analytics</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <DocumentsOverTime {...chartProps} />
           <DocumentsByStatus {...chartProps} />
@@ -391,9 +378,9 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Section C6, Audits */}
+      {/* Section C5, Audits */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C6 · Audit & inspection analytics</div>
+        <div className="sb-report-section mb-4">Section C5 · Audit and Inspection Analytics</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <AuditCompletionGauge {...chartProps} />
           <AuditScoresOverTime {...chartProps} />
@@ -401,9 +388,9 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Section C7, Compliance Score */}
+      {/* Section C6, Compliance Score */}
       <div className="pt-2">
-        <div className="sb-report-section mb-4">Section C7 · Compliance score</div>
+        <div className="sb-report-section mb-4">Section C6 · Compliance Score</div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ComplianceScoreTrend {...chartProps} />
           <ComplianceBreakdownRadar {...chartProps} />

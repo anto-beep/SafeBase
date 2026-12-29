@@ -3,7 +3,9 @@
  * Clinical white + teal + soft green.
  * Tabs: AHPRA, Worker Screening, SIRS, NDIS, ACQSC evidence, Care minutes.
  */
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useEffect, useState } from "react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { PremiumTabsList, SummaryTile, panel } from "../_shared/PremiumTabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
@@ -34,21 +36,38 @@ function expiryCell(r) {
   return "—";
 }
 
+function CareSummary() {
+  const [d, setD] = useState({});
+  useEffect(() => {
+    const get = (u) => api.get(u).then((r) => r.data).catch(() => null);
+    Promise.all(["/healthcare/ahpra-register", "/healthcare/worker-screening", "/healthcare/sirs-incidents", "/healthcare/ndis-reportable", "/healthcare/acqsc-evidence"].map(get))
+      .then(([ah, sc, si, nd, ev]) => {
+        const expired = (x) => x ? x.rows.filter((r) => r._expired).length : null;
+        const open = (x) => x ? x.rows.filter((r) => r.status !== "submitted").length : 0;
+        setD({
+          expired: ah || sc ? (expired(ah) || 0) + (expired(sc) || 0) : null,
+          clocks: si || nd ? open(si) + open(nd) : null,
+          missing: ev ? Object.values(ev.coverage || {}).filter((n) => !n).length : null,
+        });
+      });
+  }, []);
+  return (
+    <div className="grid sm:grid-cols-3 gap-4 mb-6" data-testid="hc-summary">
+      <SummaryTile label="Expired Registrations and Clearances" value={d.expired} note="AHPRA and worker screening" tone={d.expired ? RED : GREEN} testid="hc-summary-expired" />
+      <SummaryTile label="Open Reporting Clocks" value={d.clocks} note="SIRS and NDIS not yet submitted" tone={d.clocks ? AMBER : GREEN} testid="hc-summary-clocks" />
+      <SummaryTile label="Standards Missing Evidence" value={d.missing} note="Of the 8 Quality Standards" tone={d.missing ? AMBER : GREEN} testid="hc-summary-missing" />
+    </div>
+  );
+}
+
 export default function HealthcareCareQuality() {
   return (
     <div className="min-h-screen p-4 md:p-8" style={{ background: BG }} data-testid="hc-care-quality-page">
+      <CareSummary />
       <Tabs defaultValue="ahpra" className="w-full">
-        <TabsList className="w-full h-auto p-2 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 rounded-2xl bg-white border border-[var(--border-subtle)] shadow-[0_20px_50px_-30px_rgba(49,46,129,0.45)]">
-          {TABS.map(([v, label, sub, Icon]) => (
-            <TabsTrigger key={v} value={v} data-testid={`hc-tab-${v}`}
-              className="group h-auto justify-start gap-3 rounded-xl px-4 py-3.5 text-left whitespace-normal border border-transparent transition-[background-color,box-shadow,transform] hover:bg-[var(--surface-sunken)] data-[state=active]:bg-gradient-to-br data-[state=active]:from-[#312e81] data-[state=active]:to-[#4338ca] data-[state=active]:text-white data-[state=active]:shadow-[0_12px_28px_-12px_rgba(67,56,202,0.9)] data-[state=active]:-translate-y-0.5">
-              <span className="shrink-0 w-11 h-11 rounded-xl inline-flex items-center justify-center bg-[#eef2ff] text-[#4338ca] group-data-[state=active]:bg-white/15 group-data-[state=active]:text-white"><Icon size={22} weight="duotone" aria-hidden="true" /></span>
-              <span className="min-w-0"><span className="block font-display font-bold text-[17px] leading-tight">{label}</span><span className="block mt-0.5 text-[13px] font-normal text-[var(--ink-secondary)] group-data-[state=active]:text-[#e0e7ff]">{sub}</span></span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <PremiumTabsList tabs={TABS} prefix="hc" />
 
-        <div className="mt-6 rounded-2xl bg-white border border-[var(--border-subtle)] shadow-[0_20px_50px_-35px_rgba(49,46,129,0.4)] p-5 md:p-7">
+        <div className={`mt-6 ${panel}`}>
           <TabsContent value="ahpra">
             <IndustryListTab
               title="AHPRA registrations"

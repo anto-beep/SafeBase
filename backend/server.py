@@ -3114,6 +3114,8 @@ from routes.mfa_security import register_mfa_security_routes  # noqa: E402
 register_mfa_security_routes(api_router, db=db, get_current_user_dep=get_current_user, make_jwt=make_jwt, admin_deps=_admin_deps)
 from super_access import register_super_routes  # noqa: E402
 register_super_routes(api_router, db=db, get_current_user_dep=get_current_user)
+from routes.incident_reviewers import register_incident_reviewer_routes  # noqa: E402
+register_incident_reviewer_routes(api_router, db=db, get_current_user_dep=get_current_user)
 from routes.incident_v2 import register_incident_v2  # noqa: E402
 register_incident_v2(api_router, db=db, get_current_user_dep=get_current_user)
 from plan_gates import register_plan_gates  # noqa: E402

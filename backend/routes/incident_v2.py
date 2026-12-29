@@ -23,6 +23,8 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
         uid = user.user_id
         if uid in (doc.get("restricted_to") or []) or uid == doc.get("reporter_id") or uid == (doc.get("investigator") or {}).get("user_id"):
             return True
+        if uid in (doc.get("reviewer_ids") or []) and not doc.get("restricted_to"):
+            return True
         if doc.get("restricted_to"):
             return False
         if uid == doc.get("user_id"):
@@ -49,7 +51,7 @@ def register_incident_v2(api_router, *, db, get_current_user_dep):
     def is_responder(user, doc):
         if doc.get("restricted_to") and user.user_id not in doc["restricted_to"] and user.user_id != doc.get("reporter_id") and user.user_id != (doc.get("investigator") or {}).get("user_id"):
             return False
-        return role_tier(user) >= 2 or user.user_id in (doc.get("restricted_to") or []) or user.user_id == doc.get("user_id") or user.user_id == (doc.get("investigator") or {}).get("user_id")
+        return role_tier(user) >= 2 or user.user_id in (doc.get("restricted_to") or []) or user.user_id == doc.get("user_id") or user.user_id == (doc.get("investigator") or {}).get("user_id") or user.user_id in (doc.get("reviewer_ids") or [])
 
     async def notify_investigator(doc, actor, title, body):
         inv = (doc.get("investigator") or {}).get("user_id")

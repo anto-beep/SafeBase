@@ -8,6 +8,7 @@ import { Plus, Trash, Clipboard, QrCode, CheckCircle } from "@phosphor-icons/rea
 import { toast } from "sonner";
 import { AssignPanel, InductionEditor, ProgressPanel } from "@/components/inductions/Builder";
 import { QRCodeSVG } from "qrcode.react";
+import StarterInductions from "@/components/inductions/StarterInductions";
 
 function KioskLog() {
   const [d, setD] = useState(null);
@@ -132,6 +133,7 @@ export default function Tradeinduct() {
           <div className="text-sm text-muted-foreground mt-1">Create your first site induction. Worker invites go live instantly.</div>
         </div>
       ) : (<>
+        <StarterInductions sites={sites} />
         <KioskLog />
         <div className="grid grid-cols-1 gap-4">
           {programs.map((p) => (

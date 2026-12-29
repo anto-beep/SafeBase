@@ -46,6 +46,47 @@ SIRS_PRIORITY_ONE = {
 }
 
 
+SIRS_CATEGORIES = ["unreasonable_use_of_force", "unlawful_sexual_contact", "psychological_abuse", "unexpected_death", "theft_financial_coercion",
+                   "neglect_with_serious_harm", "inappropriate_restraint", "unexplained_absence", "medication_error", "missing_consumer"]
+NDIS_CATEGORIES = ["death", "serious_injury", "abuse_neglect", "unlawful_sexual_contact", "sexual_misconduct", "unauthorised_restraint"]
+
+
+def _parse_dt(v, fallback):
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except Exception:
+        return fallback
+
+
+def build_sirs_doc(body: dict) -> dict:
+    for f in ("category", "summary", "occurred_at"):
+        if not body.get(f):
+            raise HTTPException(400, f"{f} is required")
+    occurred = body["occurred_at"]
+    aware_dt = _parse_dt(body.get("became_aware_at") or occurred, _parse_dt(occurred, datetime.now(timezone.utc)))
+    priority = body.get("priority") if body.get("priority") in ("one", "two") else ("one" if body["category"] in SIRS_PRIORITY_ONE else "two")
+    return {"incident_id": f"SIRS-{uuid.uuid4().hex[:10]}", "category": body["category"], "priority": priority, "summary": body["summary"],
+            "occurred_at": occurred, "became_aware_at": aware_dt.isoformat(), "consumer_initials": body.get("consumer_initials"), "service_code": body.get("service_code"),
+            "notify_by_24h": (aware_dt + timedelta(hours=24)).isoformat(), "notify_by_30d": (aware_dt + timedelta(days=30)).isoformat(),
+            "acqsc_submitted_at": None, "status": "pending", "workflow_incident_id": body.get("workflow_incident_id")}
+
+
+def build_ndis_doc(body: dict) -> dict:
+    from business_days import add_business_days
+    for f in ("category", "summary", "occurred_at"):
+        if not body.get(f):
+            raise HTTPException(400, f"{f} is required")
+    occurred = body["occurred_at"]
+    aware_dt = _parse_dt(body.get("became_aware_at") or occurred, _parse_dt(occurred, datetime.now(timezone.utc)))
+    high_risk = body["category"] in {"death", "serious_injury", "sexual_misconduct", "unauthorised_restraint", "abuse_neglect", "unlawful_sexual_contact"}
+    st = str(body.get("state") or "NSW").upper()
+    final_by = add_business_days(aware_dt, 5, st).isoformat()
+    return {"incident_id": f"NDIS-{uuid.uuid4().hex[:10]}", "became_aware_at": aware_dt.isoformat(), "state": st, "final_report_by": final_by,
+            "category": body["category"], "summary": body["summary"], "occurred_at": occurred, "participant_initials": body.get("participant_initials"),
+            "is_high_risk": high_risk, "notify_commission_by": (aware_dt + timedelta(hours=24)).isoformat() if high_risk else final_by,
+            "commission_submitted_at": None, "status": "pending", "workflow_incident_id": body.get("workflow_incident_id")}
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -172,42 +213,12 @@ def register_healthcare_routes(api_router: APIRouter, *, db, get_current_user_de
     # -------- SIRS incidents --------------------------------------------------
     @api_router.post("/healthcare/sirs-incidents")
     async def create_sirs(body: dict, request: Request, current_user=sirs_gate):
-        required = ("category", "summary", "occurred_at")
-        for f in required:
-            if not body.get(f):
-                raise HTTPException(400, f"{f} is required")
-        occurred = body["occurred_at"]
-        try:
-            occ_dt = datetime.fromisoformat(occurred.replace("Z", "+00:00"))
-        except Exception:
-            occ_dt = datetime.now(timezone.utc)
-        # Priority determination
-        category = body["category"]
-        priority = "one" if category in SIRS_PRIORITY_ONE else "two"
-        try:
-            aware_dt = datetime.fromisoformat(str(body.get("became_aware_at") or occurred).replace("Z", "+00:00"))
-        except Exception:
-            aware_dt = occ_dt
-        p1_deadline = (aware_dt + timedelta(hours=24)).isoformat()
-        p2_deadline = (aware_dt + timedelta(days=30)).isoformat()
-        doc = {
-            "incident_id": f"SIRS-{uuid.uuid4().hex[:10]}",
-            "category": category,
-            "priority": priority,
-            "summary": body["summary"],
-            "occurred_at": occurred,
-            "consumer_initials": body.get("consumer_initials"),
-            "service_code": body.get("service_code"),
-            "notify_by_24h": p1_deadline,
-            "notify_by_30d": p2_deadline,
-            "acqsc_submitted_at": None,
-            "status": "pending",
-        }
+        doc = build_sirs_doc(body)
         stamp_account_fn(doc, current_user)
         await db.sirs_incidents.insert_one(doc)
         await log_audit_fn(db, user=current_user, action="create",
                            record_type="sirs_incident", record_id=doc["incident_id"],
-                           request=request, detail={"priority": priority})
+                           request=request, detail={"priority": doc["priority"]})
         doc.pop("_id", None)
         return doc
 
@@ -263,40 +274,7 @@ def register_healthcare_routes(api_router: APIRouter, *, db, get_current_user_de
     # -------- NDIS reportable -------------------------------------------------
     @api_router.post("/healthcare/ndis-reportable")
     async def create_ndis_rep(body: dict, request: Request, current_user=ndis_gate):
-        required = ("category", "summary", "occurred_at")
-        for f in required:
-            if not body.get(f):
-                raise HTTPException(400, f"{f} is required")
-        occurred = body["occurred_at"]
-        try:
-            occ_dt = datetime.fromisoformat(occurred.replace("Z", "+00:00"))
-        except Exception:
-            occ_dt = datetime.now(timezone.utc)
-        # NDIS: serious categories (death/sexual misconduct/unauthorised restraint) → 24h
-        high_risk = body["category"] in {
-            "death", "serious_injury", "sexual_misconduct",
-            "unauthorised_restraint", "abuse_neglect",
-        }
-        from business_days import add_business_days
-        try:
-            aware_dt = datetime.fromisoformat(str(body.get("became_aware_at") or occurred).replace("Z", "+00:00"))
-        except Exception:
-            aware_dt = occ_dt
-        st = str(body.get("state") or "NSW").upper()
-        deadline = (aware_dt + timedelta(hours=24)).isoformat() if high_risk else add_business_days(aware_dt, 5, st).isoformat()
-        final_report_by = add_business_days(aware_dt, 5, st).isoformat()
-        doc = {
-            "incident_id": f"NDIS-{uuid.uuid4().hex[:10]}",
-            "became_aware_at": aware_dt.isoformat(), "state": st, "final_report_by": final_report_by,
-            "category": body["category"],
-            "summary": body["summary"],
-            "occurred_at": occurred,
-            "participant_initials": body.get("participant_initials"),
-            "is_high_risk": high_risk,
-            "notify_commission_by": deadline,
-            "commission_submitted_at": None,
-            "status": "pending",
-        }
+        doc = build_ndis_doc(body)
         stamp_account_fn(doc, current_user)
         await db.ndis_reportable.insert_one(doc)
         await log_audit_fn(db, user=current_user, action="create",

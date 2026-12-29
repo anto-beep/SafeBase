@@ -36,10 +36,10 @@ export function Field({ label, required, optional, hint, children, className = "
 
 export function Tabs({ tabs, value, onChange, testid = "tabs" }) {
   return (
-    <div className="flex flex-wrap gap-1 border-b border-border-subtle mb-6" role="tablist" data-testid={testid}>
+    <div className="inline-flex max-w-full flex-wrap gap-1.5 p-1.5 mb-6 rounded-2xl bg-surface border border-border-subtle shadow-[0_16px_40px_-28px_rgba(49,46,129,0.5)]" role="tablist" data-testid={testid}>
       {tabs.map(([k, label]) => (
         <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-          className={`h-10 px-4 text-[14px] font-semibold border-b-2 -mb-px transition-colors duration-150 ${value === k ? "border-brand text-brand-700" : "border-transparent text-ink-muted hover:text-ink"}`}
+          className={`h-12 px-5 rounded-xl text-[15.5px] font-display font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ${value === k ? "bg-gradient-to-br from-[#312e81] to-[#4338ca] text-white shadow-[0_10px_24px_-12px_rgba(67,56,202,0.9)] -translate-y-px" : "text-ink-secondary hover:bg-surface-sunken hover:text-ink"}`}
           data-testid={`${testid}-${k}`}>{label}</button>
       ))}
     </div>

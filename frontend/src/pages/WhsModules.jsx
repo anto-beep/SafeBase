@@ -13,6 +13,7 @@ import DeleteDialog from "@/components/DeleteDialog";
 import { PublicShell } from "@/pages/public/PublicFlows";
 import { useAuth } from "@/context/AuthContext";
 import { DateInput } from "@/components/DateInput";
+import PersonField from "@/components/PersonField";
 import { RecordHistoryLog, RecordHistoryButton } from "@/components/RecordHistory";
 
 const useList = (url, key) => {
@@ -93,40 +94,73 @@ function CaseDetail({ cid, rules, onClose }) {
   );
 }
 
+const CaseSection = ({ n, title, children }) => (
+  <section className="space-y-4">
+    <h3 className="flex items-center gap-3 font-display font-semibold text-[19px]"><span className="w-8 h-8 rounded-full bg-brand text-white text-[14px] font-mono inline-flex items-center justify-center" aria-hidden="true">{n}</span>{title}</h3>
+    {children}
+  </section>
+);
+
 export function InjuryCases() {
   const [d, load] = useList("/injury-cases");
   const [rules, setRules] = useState(null);
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState(null);
-  const [f, setF] = useState({ worker_id: "", injury_date: "", mechanism: "", body_location: "", diagnosis: "", jurisdiction: "", insurer: "", claim_number: "" });
+  const [f, setF] = useState({ worker_id: "", worker_name: "", injury_date: "", mechanism: "", body_location: "", diagnosis: "", jurisdiction: "", insurer: "", claim_number: "" });
   const workers = useWorkers();
   const pol = usePolicy();
   const [incs, setIncs] = useState(null);
   useEffect(() => { api.get("/injury-rules").then((r) => setRules(r.data)); api.get("/injury-cases/incident-options").then((r) => setIncs(r.data)).catch(() => {}); }, []);
-  const create = () => (!f.body_location ? Promise.reject({ response: { data: { detail: "Choose the body location" } } }) : api.post("/injury-cases", f)).then((r) => { setOpen(false); setCur(r.data.case_id); load(); }).catch(fail("Case not created"));
+  const create = () => (!f.worker_name ? Promise.reject({ response: { data: { detail: "Choose or enter the injured worker" } } }) : !f.body_location ? Promise.reject({ response: { data: { detail: "Choose the body location" } } }) : api.post("/injury-cases", f)).then((r) => { setOpen(false); setCur(r.data.case_id); load(); }).catch(fail("Case not created"));
   return (
     <div data-testid="injury-page">
       <PageHeader title="Injury And Return To Work" context="One case file per injury. Certificates carry structured restrictions that block unsafe assignments, and medical detail stays with the case owner." action={pol.can_edit && <Button onClick={() => setOpen(true)} data-testid="case-new">Open A Case</Button>} />
       {cur && rules ? <CaseDetail cid={cur} rules={rules} onClose={() => { setCur(null); load(); }} /> : (
         <ul className="space-y-3">{d?.cases.map((c) => <li key={c.case_id}><button type="button" onClick={() => setCur(c.case_id)} className="w-full text-left surface-card p-4 flex gap-3 hover:border-brand-300" data-testid={`case-${c.case_id}`}><span className="font-semibold">{c.worker_name}</span><span className="text-ink-muted text-[13px]">{fmtDate(c.injury_date)} · {c.jurisdiction} · owner {c.case_owner_name}</span><span className="ml-auto capitalize text-[13px]">{c.status.replace(/_/g, " ")}</span></button></li>)}
           {d?.cases.length === 0 && <li className="text-ink-muted">No injury cases.</li>}</ul>)}
-      <Dialog open={open} onOpenChange={setOpen}><DialogContent className="bg-surface" data-testid="case-dialog"><DialogHeader><DialogTitle>Open An Injury Case</DialogTitle></DialogHeader>
-        <Field label="Link to an existing incident" hint="Optional. Choosing one fills in the date, injured worker, state, mechanism and body location."><Sel optional value={f.incident_id || ""} onChange={(v) => {
-          const inc = (incs?.incidents || []).find((i) => i.incident_id === v) || {};
-          const names = (inc.people || []).map((n) => n.toLowerCase());
-          const w = workers.find((x) => names.includes((x.name || "").toLowerCase()));
-          setF({ ...f, incident_id: v, worker_id: w?.worker_id || f.worker_id, injury_date: inc.date || f.injury_date, jurisdiction: inc.state || f.jurisdiction,
-            mechanism: inc.mechanism || f.mechanism, body_location: inc.body_location || f.body_location, diagnosis: f.diagnosis || inc.nature || "" });
-        }} noOther empty="Not linked to an incident" opts={(incs?.incidents || []).map((i) => [i.incident_id, `${i.reference} · ${i.title} (${(i.date || "").split("-").reverse().join("/")})`])} testid="case-incident" /></Field>
-        <Field label="Injured worker" required><Sel value={f.worker_id} onChange={(v) => setF({ ...f, worker_id: v })} empty="Choose" opts={workers.map((w) => [w.worker_id, w.name])} testid="case-worker" /></Field>
-        <div className="grid grid-cols-2 gap-3"><Field label="Date of injury" required><DateInput className={inputCls} value={f.injury_date} onChange={(e) => setF({ ...f, injury_date: e.target.value })} data-testid="case-date" /></Field>
-          <Field label="State of employment" required><Sel value={f.jurisdiction} onChange={(v) => setF({ ...f, jurisdiction: v })} empty="Choose" opts={Object.keys(rules?.rules || {}).map((k) => [k, k])} testid="case-state" /></Field></div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Mechanism of injury" required hint="How the injury happened (TOOCS)."><Sel value={f.mechanism} onChange={(v) => setF({ ...f, mechanism: v })} empty="Choose the mechanism" opts={(incs?.mechanisms || []).map((m) => [m, m])} testid="case-mechanism" /></Field>
-          <Field label="Body location" required hint="Part of the body injured (TOOCS)."><Sel value={f.body_location} onChange={(v) => setF({ ...f, body_location: v })} empty="Choose the body location" opts={(incs?.body_locations || []).map((m) => [m, m])} testid="case-body-location" /></Field>
+      <Dialog open={open} onOpenChange={setOpen}><DialogContent className="bg-surface max-w-4xl w-[calc(100vw-2rem)] max-h-[92vh] overflow-y-auto p-0" data-testid="case-dialog">
+        <DialogHeader className="px-6 md:px-8 pt-6 pb-4 border-b border-border-subtle sticky top-0 bg-surface z-10"><DialogTitle className="font-display text-[26px]">Open An Injury Case</DialogTitle>
+          <p className="text-[15px] text-ink-secondary">Link the incident to fill in what is already known, or enter the details yourself.</p></DialogHeader>
+        <div className="px-6 md:px-8 py-6 space-y-8 text-[15px]">
+          <CaseSection n="1" title="Linked Incident">
+            <Field label="Link to an existing incident" hint="Optional. Choosing one fills in the date, injured worker, state, mechanism and body location. You can change any of them."><Sel optional value={f.incident_id || ""} onChange={(v) => {
+              const inc = (incs?.incidents || []).find((i) => i.incident_id === v) || {};
+              const names = (inc.people || []).map((n) => n.toLowerCase());
+              const w = workers.find((x) => names.includes((x.name || "").toLowerCase()));
+              setF({ ...f, incident_id: v, worker_id: w?.worker_id || "", worker_name: w?.name || (inc.people || [])[0] || f.worker_name, injury_date: inc.date || f.injury_date, jurisdiction: inc.state || f.jurisdiction,
+                mechanism: inc.mechanism || f.mechanism, body_location: inc.body_location || f.body_location, diagnosis: f.diagnosis || inc.nature || "" });
+            }} noOther empty="Not linked to an incident" opts={(incs?.incidents || []).map((i) => [i.incident_id, `${i.reference} · ${i.title} (${(i.date || "").split("-").reverse().join("/")})`])} testid="case-incident" /></Field>
+            {f.incident_id && <p className="rounded-md bg-brand-50 border border-brand-200 px-4 py-2.5 text-[14px] text-brand-900" data-testid="case-prefilled">Details below were filled in from the linked incident. Check them before opening the case.</p>}
+          </CaseSection>
+          <CaseSection n="2" title="Injured Worker">
+            <div className="grid md:grid-cols-2 gap-4">
+              <Field label="Injured worker" required hint="Choose someone in your team or type a name. A new name is added to your workers."><PersonField value={f.worker_name || ""} onChange={(v) => setF({ ...f, worker_name: v, worker_id: (workers.find((x) => (x.name || "").toLowerCase() === (v || "").toLowerCase()) || {}).worker_id || "" })} testId="case-worker" /></Field>
+              <Field label="State of employment" required><Sel value={f.jurisdiction} onChange={(v) => setF({ ...f, jurisdiction: v })} empty="Choose" opts={Object.keys(rules?.rules || {}).map((k) => [k, k])} testid="case-state" /></Field>
+            </div>
+          </CaseSection>
+          <CaseSection n="3" title="Injury Details">
+            <div className="grid md:grid-cols-2 gap-4">
+              <Field label="Date of injury" required><DateInput className={inputCls} value={f.injury_date} onChange={(e) => setF({ ...f, injury_date: e.target.value })} data-testid="case-date" /></Field>
+              <Field label="Work related"><Sel value={f.work_related === false ? "no" : "yes"} onChange={(v) => setF({ ...f, work_related: v === "yes" })} noOther opts={[["yes", "Yes"], ["no", "No"]]} testid="case-work-related" /></Field>
+              <Field label="Mechanism of injury" required hint="How the injury happened (TOOCS)."><Sel value={f.mechanism} onChange={(v) => setF({ ...f, mechanism: v })} empty="Choose the mechanism" opts={(incs?.mechanisms || []).map((m) => [m, m])} testid="case-mechanism" /></Field>
+              <Field label="Body location" required hint="Part of the body injured (TOOCS)."><Sel value={f.body_location} onChange={(v) => setF({ ...f, body_location: v })} empty="Choose the body location" opts={(incs?.body_locations || []).map((m) => [m, m])} testid="case-body-location" /></Field>
+              <div className="md:col-span-2"><Field label="Diagnosis" hint="Visible only to the case owner and the injury management group."><textarea rows={3} className={`${inputCls} h-auto py-2`} value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} data-testid="case-diagnosis" /></Field></div>
+            </div>
+          </CaseSection>
+          <CaseSection n="4" title="Claim and Treatment">
+            <div className="grid md:grid-cols-2 gap-4">
+              <Field label="Claim status"><Sel value={f.claim_status || "not lodged"} onChange={(v) => setF({ ...f, claim_status: v })} noOther opts={[["not lodged", "Not lodged"], ["lodged", "Lodged"], ["accepted", "Accepted"], ["declined", "Declined"]]} testid="case-claim-status" /></Field>
+              <Field label="Claim number"><input className={inputCls} value={f.claim_number} onChange={(e) => setF({ ...f, claim_number: e.target.value })} data-testid="case-claim-number" /></Field>
+              <Field label="Insurer"><input className={inputCls} value={f.insurer} onChange={(e) => setF({ ...f, insurer: e.target.value })} data-testid="case-insurer" /></Field>
+              <Field label="Treating doctor"><input className={inputCls} value={f.treating_doctor || ""} onChange={(e) => setF({ ...f, treating_doctor: e.target.value })} data-testid="case-doctor" /></Field>
+              <Field label="Return to work coordinator"><PersonField required={false} value={f.rtw_coordinator || ""} onChange={(v) => setF({ ...f, rtw_coordinator: v })} testId="case-rtw-coordinator" /></Field>
+            </div>
+          </CaseSection>
         </div>
-        <Field label="Diagnosis" hint="Visible only to the case owner and the injury management group."><input className={inputCls} value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} data-testid="case-diagnosis" /></Field>
-        <Button onClick={create} data-testid="case-save">Open Case</Button></DialogContent></Dialog>
+        <div className="sticky bottom-0 bg-surface border-t border-border-subtle px-6 md:px-8 py-4 flex justify-end gap-3">
+          <Button variant="outline" size="lg" className="h-12" onClick={() => setOpen(false)} data-testid="case-cancel">Cancel</Button>
+          <Button size="lg" className="h-12 px-6" onClick={create} data-testid="case-save">Open Case</Button>
+        </div></DialogContent></Dialog>
     </div>
   );
 }
@@ -293,39 +327,39 @@ export function MeetingsDrills() {
   return (
     <div data-testid="meetings-page">
       <PageHeader title="Meetings And Drills" context="Consultation evidence and emergency preparedness evidence, the two things auditors ask for that minutes in an inbox cannot prove." />
-      {g?.gaps?.length > 0 && <div className="surface-card p-4 mb-4 border-warning" data-testid="prep-gaps"><p className="font-semibold text-warning">Preparedness Gaps</p>{g.gaps.map((x, i) => <p key={i} className="text-[13.5px]">{x.message}</p>)}</div>}
+      {g?.gaps?.length > 0 && <div className="surface-card p-5 mb-5 border-warning" data-testid="prep-gaps"><p className="font-semibold text-[16px] text-warning">Preparedness Gaps</p>{g.gaps.map((x, i) => <p key={i} className="text-[15px] mt-1">{x.message}</p>)}</div>}
       <Tabs value={tab} onChange={setTab} testid="md-tabs" tabs={[["meetings", "Meetings"], ["drills", "Drills"], ["schedule", "Schedule"], ["plans", "Emergency Plans"]]} />
-      {tab === "meetings" && <div className="grid lg:grid-cols-2 gap-6">
-        <div className="surface-card p-5 space-y-3" data-testid="meeting-form">
-          <div className="grid grid-cols-2 gap-2"><Field label="Type" required><Sel value={mf.meeting_type} onChange={(v) => setMf({ ...mf, meeting_type: v })} opts={Object.entries(m?.types || {})} testid="mtg-type" /></Field><Field label="Date" required><DateInput className={inputCls} value={mf.date} onChange={(e) => setMf({ ...mf, date: e.target.value })} data-testid="mtg-date" /></Field>
+      {tab === "meetings" && <div className="grid xl:grid-cols-5 gap-6 mt-2">
+        <div className="xl:col-span-3 surface-card p-6 md:p-8 space-y-5 text-[15px]" data-testid="meeting-form"><h2 className="font-display font-semibold text-[22px]">Record a Meeting</h2>
+          <div className="grid sm:grid-cols-2 gap-4"><Field label="Type" required><Sel value={mf.meeting_type} onChange={(v) => setMf({ ...mf, meeting_type: v })} opts={Object.entries(m?.types || {})} testid="mtg-type" /></Field><Field label="Date" required><DateInput className={inputCls} value={mf.date} onChange={(e) => setMf({ ...mf, date: e.target.value })} data-testid="mtg-date" /></Field>
             <Field label="Site"><Sel value={mf.site_id} onChange={(v) => setMf({ ...mf, site_id: v })} empty="No site" opts={sites.map((s) => [s.site_id, s.name])} testid="mtg-site" /></Field><Field label="Chair" required><input className={inputCls} value={mf.chair} onChange={(e) => setMf({ ...mf, chair: e.target.value })} data-testid="mtg-chair" /></Field></div>
-          {carry.length > 0 && <div className="rounded-md bg-surface-sunken p-3 text-[13px]" data-testid="mtg-carry"><p className="font-semibold">Open actions from the last meeting</p>{carry.map((a) => <p key={a.capa_id}>{a.title} · {a.owner_name} · due {fmtDate(a.due_date)}</p>)}</div>}
-          <div><p className="text-[13.5px] font-medium">Attendees</p><div className="flex flex-wrap gap-1 mt-1">{workers.map((w) => { const on = mf.attendee_ids.includes(w.worker_id); return <button key={w.worker_id} type="button" onClick={() => setMf({ ...mf, attendee_ids: on ? mf.attendee_ids.filter((x) => x !== w.worker_id) : [...mf.attendee_ids, w.worker_id] })} className={`h-7 px-2 text-[12px] rounded-sm border ${on ? "bg-brand-50 border-brand" : "border-border-subtle"}`} data-testid={`mtg-att-${w.worker_id}`}>{w.name}</button>; })}</div></div>
-          <Field label="Minutes"><textarea rows={3} className={`${inputCls} h-auto py-2`} value={mf.minutes} onChange={(e) => setMf({ ...mf, minutes: e.target.value })} data-testid="mtg-minutes" /></Field>
+          {carry.length > 0 && <div className="rounded-md bg-surface-sunken p-4 text-[14.5px]" data-testid="mtg-carry"><p className="font-semibold">Open actions from the last meeting</p>{carry.map((a) => <p key={a.capa_id}>{a.title} · {a.owner_name} · due {fmtDate(a.due_date)}</p>)}</div>}
+          <div><p className="text-[15px] font-semibold">Attendees</p><div className="flex flex-wrap gap-2 mt-2">{workers.map((w) => { const on = mf.attendee_ids.includes(w.worker_id); return <button key={w.worker_id} type="button" onClick={() => setMf({ ...mf, attendee_ids: on ? mf.attendee_ids.filter((x) => x !== w.worker_id) : [...mf.attendee_ids, w.worker_id] })} className={`h-10 px-4 text-[14px] font-medium rounded-full border transition-colors ${on ? "bg-brand text-white border-brand" : "border-border-strong hover:bg-surface-hover"}`} data-testid={`mtg-att-${w.worker_id}`}>{w.name}</button>; })}</div></div>
+          <Field label="Minutes"><textarea rows={6} className={`${inputCls} h-auto py-2`} value={mf.minutes} onChange={(e) => setMf({ ...mf, minutes: e.target.value })} data-testid="mtg-minutes" /></Field>
           <Field label="Action raised"><input className={inputCls} value={mf.action} onChange={(e) => setMf({ ...mf, action: e.target.value })} data-testid="mtg-action" /></Field>
-          <Button onClick={saveM} data-testid="mtg-save">Record Meeting</Button></div>
-        <ul className="space-y-2">{m?.meetings?.map((x) => <li key={x.meeting_id} className="surface-card p-4 text-[13.5px]" data-testid={`mtg-${x.meeting_id}`}><p className="font-semibold">{m.types[x.meeting_type]} · {x.date}</p><p className="text-ink-muted">Chair {x.chair} · {x.attendees.length} attended · {x.actions.length} actions · {x.carried_actions.length} carried in</p>
+          <Button size="lg" className="h-12 px-6 text-[15px]" onClick={saveM} data-testid="mtg-save">Record Meeting</Button></div>
+        <ul className="xl:col-span-2 space-y-3">{m?.meetings?.map((x) => <li key={x.meeting_id} className="surface-card p-5 text-[15px]" data-testid={`mtg-${x.meeting_id}`}><p className="font-semibold">{m.types[x.meeting_type]} · {x.date}</p><p className="text-ink-muted">Chair {x.chair} · {x.attendees.length} attended · {x.actions.length} actions · {x.carried_actions.length} carried in</p>
           {x.published ? <p className="text-success">Published, {x.acknowledged.length} acknowledged</p> : <button type="button" className="text-brand-700 font-semibold" onClick={() => api.post(`/meetings/${x.meeting_id}/publish`).then(loadM)} data-testid={`mtg-publish-${x.meeting_id}`}>Publish to attendees</button>}</li>)}</ul></div>}
-      {tab === "drills" && <div className="grid lg:grid-cols-2 gap-6">
-        <div className="surface-card p-5 space-y-3" data-testid="drill-form">
-          <div className="grid grid-cols-2 gap-2"><Field label="Drill type" required><Sel value={df.drill_type} onChange={(v) => setDf({ ...df, drill_type: v })} opts={Object.entries(dr?.types || {})} testid="drill-type" /></Field><Field label="Date" required><DateInput className={inputCls} value={df.date} onChange={(e) => setDf({ ...df, date: e.target.value })} data-testid="drill-date" /></Field>
+      {tab === "drills" && <div className="grid xl:grid-cols-5 gap-6 mt-2">
+        <div className="xl:col-span-3 surface-card p-6 md:p-8 space-y-5 text-[15px]" data-testid="drill-form"><h2 className="font-display font-semibold text-[22px]">Record a Drill</h2>
+          <div className="grid sm:grid-cols-2 gap-4"><Field label="Drill type" required><Sel value={df.drill_type} onChange={(v) => setDf({ ...df, drill_type: v })} opts={Object.entries(dr?.types || {})} testid="drill-type" /></Field><Field label="Date" required><DateInput className={inputCls} value={df.date} onChange={(e) => setDf({ ...df, date: e.target.value })} data-testid="drill-date" /></Field>
             <Field label="Site" required><Sel value={df.site_id} onChange={(v) => setDf({ ...df, site_id: v })} empty="Choose" opts={sites.map((s) => [s.site_id, s.name])} testid="drill-site" /></Field><Field label="Run by" required><input className={inputCls} value={df.run_by} onChange={(e) => setDf({ ...df, run_by: e.target.value })} data-testid="drill-runby" /></Field>
             <Field label="Minutes to complete"><input className={inputCls} value={df.duration_minutes} onChange={(e) => setDf({ ...df, duration_minutes: e.target.value })} /></Field><Field label="Scenario"><input className={inputCls} value={df.scenario} onChange={(e) => setDf({ ...df, scenario: e.target.value })} /></Field>
             <Field label="Headcount expected"><input className={inputCls} value={df.headcount_expected} onChange={(e) => setDf({ ...df, headcount_expected: e.target.value })} /></Field><Field label="Headcount at assembly"><input className={inputCls} value={df.headcount_actual} onChange={(e) => setDf({ ...df, headcount_actual: e.target.value })} /></Field></div>
           <Field label="What did the drill find?" required hint="Most drills find something. Record it here."><input className={inputCls} value={df.deficiency} onChange={(e) => setDf({ ...df, deficiency: e.target.value })} data-testid="drill-deficiency" /></Field>
           {!df.deficiency && <Field label="If it truly found nothing, why"><input className={inputCls} value={df.no_deficiency_reason} onChange={(e) => setDf({ ...df, no_deficiency_reason: e.target.value })} data-testid="drill-none-reason" /></Field>}
-          <Button onClick={saveD} data-testid="drill-save">Record Drill</Button></div>
-        <ul className="space-y-2">{dr?.drills?.map((x) => <li key={x.drill_id} className="surface-card p-4 text-[13.5px]" data-testid={`drill-${x.drill_id}`}><p className="font-semibold">{dr.types[x.drill_type]} · {x.date}</p><p className="text-ink-muted">Run by {x.run_by} · headcount {x.headcount_reconciled ? "reconciled" : "not reconciled"}</p>
+          <Button size="lg" className="h-12 px-6 text-[15px]" onClick={saveD} data-testid="drill-save">Record Drill</Button></div>
+        <ul className="xl:col-span-2 space-y-3">{dr?.drills?.map((x) => <li key={x.drill_id} className="surface-card p-5 text-[15px]" data-testid={`drill-${x.drill_id}`}><p className="font-semibold">{dr.types[x.drill_type]} · {x.date}</p><p className="text-ink-muted">Run by {x.run_by} · headcount {x.headcount_reconciled ? "reconciled" : "not reconciled"}</p>
           {x.deficiencies.map((d, i) => <p key={i}>{d.text} {d.capa_id ? <span className="text-success">action raised</span> : <button type="button" className="text-brand-700" onClick={() => api.post(`/drills/${x.drill_id}/deficiencies/${i}/action`).then(loadD)} data-testid={`drill-action-${x.drill_id}-${i}`}>Raise action</button>}</p>)}</li>)}</ul></div>}
-      {tab === "schedule" && <div className="surface-card p-5 grid md:grid-cols-5 gap-2 items-end" data-testid="prep-schedule">
+      {tab === "schedule" && <div className="surface-card p-6 md:p-8 grid md:grid-cols-5 gap-4 items-end text-[15px]" data-testid="prep-schedule">
         <Field label="Site" required><Sel value={sch.site_id} onChange={(v) => setSch({ ...sch, site_id: v })} empty="Choose" opts={sites.map((s) => [s.site_id, s.name])} testid="sch-site" /></Field>
         <Field label="Kind" required><Sel value={sch.kind} onChange={(v) => setSch({ ...sch, kind: v, type: v === "drill" ? "evacuation" : "hs_committee" })} opts={[["drill", "Drill"], ["meeting", "Meeting"]]} testid="sch-kind" /></Field>
         <Field label="Type" required><Sel value={sch.type} onChange={(v) => setSch({ ...sch, type: v })} opts={Object.entries((sch.kind === "drill" ? dr?.types : m?.types) || {})} testid="sch-type" /></Field>
         <Field label="Every (days)" required><input className={inputCls} value={sch.interval_days} onChange={(e) => setSch({ ...sch, interval_days: e.target.value })} data-testid="sch-days" /></Field>
         <Button onClick={saveS} data-testid="sch-save">Save</Button>
-        <ul className="md:col-span-5 text-[13px] mt-2">{g?.schedule?.map((x, i) => <li key={i} className={x.overdue ? "text-warning" : ""}>{x.message}</li>)}</ul></div>}
+        <ul className="md:col-span-5 text-[14.5px] mt-3 space-y-1">{g?.schedule?.map((x, i) => <li key={i} className={x.overdue ? "text-warning" : ""}>{x.message}</li>)}</ul></div>}
       {tab === "plans" && <div data-testid="emergency-plans">{plans?.plans?.length === 0 && <p className="text-ink-muted text-[14px]">No emergency plan document yet. Add one in Documents with “Emergency” in its title. {plans.all_drills.length} drills are on record.</p>}
-        {plans?.plans?.map((p) => <div key={p.document_id} className="surface-card p-4 mb-3 text-[13.5px]"><p className="font-semibold">{p.title}</p><p>{p.last_tested ? `Last tested ${p.last_tested}` : "Never tested. This is a gap."}</p>{p.drills.map((d) => <p key={d.drill_id} className="text-ink-muted">{d.date} · {d.drill_type} · {d.deficiencies.map((x) => x.text).join("; ") || "no deficiencies"}</p>)}</div>)}</div>}
+        {plans?.plans?.map((p) => <div key={p.document_id} className="surface-card p-5 mb-3 text-[15px]"><p className="font-semibold">{p.title}</p><p>{p.last_tested ? `Last tested ${p.last_tested}` : "Never tested. This is a gap."}</p>{p.drills.map((d) => <p key={d.drill_id} className="text-ink-muted">{d.date} · {d.drill_type} · {d.deficiencies.map((x) => x.text).join("; ") || "no deficiencies"}</p>)}</div>)}</div>}
     </div>
   );
 }

@@ -238,6 +238,8 @@ def register_people_access_routes(api_router, *, db, get_current_user_dep, worke
                                    "policy_group": inv["policy_group"], "site_ids": inv["site_ids"], "access_expires_at": inv.get("access_expires_at"),
                                    "industry": owner.get("industry") or "trades", "company_name": owner.get("company_name"), "created_at": datetime.now(timezone.utc)})
         await db.user_invites.update_one({"invite_id": inv["invite_id"]}, {"$set": {"status": "accepted", "accepted_at": now_iso(), "user_id": uid}, "$unset": {"token": "", "token_hash": ""}})
+        from routes.inductions_v2 import assign_starter_inductions
+        await assign_starter_inductions(db, inv["account_id"], {"user_id": uid, "name": name, "email": inv["email"], "policy_group": inv["policy_group"], "site_ids": inv["site_ids"]})
         return {"ok": True, "email": inv["email"]}
 
     # ---------- self registration by QR or link ----------

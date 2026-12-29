@@ -13,7 +13,19 @@ import { isRequired } from "@/lib/fieldRules";
 import PersonField, { isPersonKey } from "@/components/PersonField";
 import { titleCase } from "@/lib/titleCase";
 import api from "@/lib/api";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { PremiumTabsList, panel } from "../_shared/PremiumTabs";
+import { Broom, Certificate, ClipboardText, Package, Thermometer, Truck, Warning } from "@phosphor-icons/react";
+
+const FS_TABS = [
+  ["temperature", "Temperature", "Fridge, cool room and hot hold", Thermometer],
+  ["haccp", "HACCP CCPs", "Critical control points", ClipboardText],
+  ["allergens", "Allergens", "Menu allergen matrix", Warning],
+  ["cleaning", "Cleaning", "Schedules and sign-off", Broom],
+  ["fss", "FSS and Liquor", "Supervisor and RSA cover", Certificate],
+  ["suppliers", "Suppliers", "Approved supplier records", Truck],
+  ["pack", "Inspection Pack", "Council-ready evidence", Package],
+];
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -213,7 +225,7 @@ function InspectionPackTab() {
 
 export default function HospitalityFoodSafety() {
   return (
-    <div className="min-h-screen p-6" style={{ background: CREAM }} data-testid="hosp-food-safety-page">
+    <div className="min-h-screen p-4 md:p-8" style={{ background: CREAM }} data-testid="hosp-food-safety-page">
       <div className="mb-8">
         <div className="text-xs text-black/60">Hospitality · operations</div>
         <h1 className="font-display font-semibold text-4xl mt-1" style={{ color: TEAL }}>Food Safety & Venue Compliance</h1>
@@ -221,18 +233,11 @@ export default function HospitalityFoodSafety() {
       </div>
 
       <Tabs defaultValue="temperature" className="w-full">
-        <TabsList className="bg-white border-2 border-black/10 p-1 h-auto flex-wrap">
-          <TabsTrigger value="temperature" data-testid="hosp-tab-temperature">Temperature</TabsTrigger>
-          <TabsTrigger value="haccp" data-testid="hosp-tab-haccp">HACCP CCPs</TabsTrigger>
-          <TabsTrigger value="allergens" data-testid="hosp-tab-allergens">Allergens</TabsTrigger>
-          <TabsTrigger value="cleaning" data-testid="hosp-tab-cleaning">Cleaning</TabsTrigger>
-          <TabsTrigger value="fss" data-testid="hosp-tab-fss">FSS & Liquor</TabsTrigger>
-          <TabsTrigger value="suppliers" data-testid="hosp-tab-suppliers">Suppliers</TabsTrigger>
-          <TabsTrigger value="pack" data-testid="hosp-tab-pack">Inspection Pack</TabsTrigger>
-        </TabsList>
+        <PremiumTabsList tabs={FS_TABS} prefix="hosp" />
+        <div className={`mt-6 ${panel}`}>
 
-        <TabsContent value="temperature" className="mt-6"><TemperatureTab /></TabsContent>
-        <TabsContent value="haccp" className="mt-6">
+        <TabsContent value="temperature"><TemperatureTab /></TabsContent>
+        <TabsContent value="haccp">
           <SimpleListTab
             title="HACCP CCP records"
             endpoint="/hospitality/haccp-ccp"
@@ -253,7 +258,7 @@ export default function HospitalityFoodSafety() {
             ]}
           />
         </TabsContent>
-        <TabsContent value="allergens" className="mt-6">
+        <TabsContent value="allergens">
           <SimpleListTab
             title="Menu allergen register"
             endpoint="/hospitality/allergens"
@@ -269,7 +274,7 @@ export default function HospitalityFoodSafety() {
             ]}
           />
         </TabsContent>
-        <TabsContent value="cleaning" className="mt-6">
+        <TabsContent value="cleaning">
           <SimpleListTab
             title="Cleaning schedule"
             endpoint="/hospitality/cleaning-tasks"
@@ -328,7 +333,7 @@ export default function HospitalityFoodSafety() {
             ]}
           />
         </TabsContent>
-        <TabsContent value="suppliers" className="mt-6">
+        <TabsContent value="suppliers">
           <SimpleListTab
             title="Suppliers"
             endpoint="/hospitality/suppliers"
@@ -348,7 +353,8 @@ export default function HospitalityFoodSafety() {
             ]}
           />
         </TabsContent>
-        <TabsContent value="pack" className="mt-6"><InspectionPackTab /></TabsContent>
+        <TabsContent value="pack"><InspectionPackTab /></TabsContent>
+        </div>
       </Tabs>
     </div>
   );

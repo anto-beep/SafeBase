@@ -1,5 +1,5 @@
 import MarketingLayout from "@/components/marketing/Layout";
-import ProductScreen from "@/components/site/ProductScreens";
+import ProductScreen, { TrendSwitcher } from "@/components/site/ProductScreens";
 import { Cards, CtaRow, Note, PageHero, Paras, Section, Table, usePageMeta } from "@/components/site/Blocks";
 import { ANALYTICS_V2 as A } from "@/data/website.v2";
 import { titleCase } from "@/lib/titleCase";
@@ -26,7 +26,7 @@ export default function AnalyticsPage() {
   usePageMeta("/platform/analytics");
   return (
     <MarketingLayout>
-      <PageHero testid="analytics-page" eyebrow={A.eyebrow} h1={A.h1} lede={A.lede} ctas={A.ctas} aside={<ProductScreen name="trend" testid="analytics-hero-screen" />} />
+      <PageHero testid="analytics-page" eyebrow={A.eyebrow} h1={A.h1} lede={A.lede} ctas={A.ctas} aside={<TrendSwitcher testid="analytics-hero-screen" />} />
       <Section id="at-a-glance" tone="dark" testid="analytics-glance"><Stats /></Section>
       <Section id="trends" title={A.trendsTitle} testid="analytics-trends"><Split paras={A.trends} screen="analytics" /></Section>
       <Section id="ask" title={A.askTitle} wash testid="analytics-ask"><Split paras={A.ask} screen="ask" note={A.askNote} flip /></Section>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 // Illustrated product screens filled with fictional sample records. Not clickable app controls.
 const Pill = ({ tone = "ok", children }) => {
   const t = { ok: "bg-[#dcfce7] text-[#14532d]", warn: "bg-highlight-tint text-warning", bad: "bg-[#fee2e2] text-[#7f1d1d]", info: "bg-brand-100 text-brand-800", muted: "bg-surface-sunken text-ink-secondary" }[tone];
@@ -136,6 +137,46 @@ const SCREENS = {
     </Frame>
   ),
 };
+
+const SERIES = {
+  incidents: { label: "Incidents", title: "Incidents and near misses", unit: "reported", data: [9, 11, 8, 12, 7, 6], a: ["Near misses reported", "Up 3 on last month", "Trending up", "info"], b: ["Lost-time injuries", "Down from 2 to 0", "Improving", "ok"] },
+  actions: { label: "Overdue Actions", title: "Overdue corrective actions", unit: "overdue", data: [14, 12, 15, 10, 8, 5], a: ["Penrith", "3 overdue · oldest 9 days", "Focus here", "warn"], b: ["Parramatta", "1 overdue", "On track", "ok"] },
+  credentials: { label: "Expiring Credentials", title: "Credentials expiring within 30 days", unit: "expiring", data: [3, 5, 4, 7, 6, 4], a: ["White Card · Josh Taylor", "Expires 14 January", "14 days", "warn"], b: ["Forklift licence · Sam Lee", "Expires 22 January", "22 days", "warn"] },
+};
+const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Interactive example chart: visitors switch the measure shown.
+export function TrendSwitcher({ testid = "trend-switcher" }) {
+  const [k, setK] = useState("incidents");
+  const s = SERIES[k];
+  const max = Math.max(...s.data);
+  return (
+    <figure className="relative" data-testid={testid}>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Choose a measure for the example chart">
+        {Object.entries(SERIES).map(([key, v]) => (
+          <button key={key} type="button" onClick={() => setK(key)} aria-pressed={k === key} data-testid={`${testid}-${key}`}
+            className={`h-10 px-4 rounded-full text-[14px] font-semibold border transition-colors ${k === key ? "bg-brand text-white border-brand shadow-[0_8px_20px_-10px_rgba(67,56,202,0.9)]" : "bg-surface text-brand-800 border-brand-200 hover:bg-brand-50"}`}>{v.label}</button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        <Frame title={s.title} sub="Last 6 months · sample business">
+          <div key={k} className="flex items-end gap-3 h-36 px-1" aria-hidden="true">
+            {s.data.map((n, i) => (
+              <div key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+                <span className="text-[11.5px] font-mono text-ink-secondary">{n}</span>
+                <div className="sbx-bar w-full rounded-t bg-gradient-to-t from-brand to-[#38bdf8]" style={{ height: `${(n / max) * 80}%`, animationDelay: `${i * 60}ms` }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[11.5px] font-mono text-ink-secondary" aria-hidden="true">{MONTHS.map((m) => <span key={m} className="flex-1 text-center">{m}</span>)}</div>
+          <p className="sr-only">{`${s.title}: ${s.data.map((n, i) => `${MONTHS[i]} ${n}`).join(", ")}.`}</p>
+          <ul className="mt-2"><Row a={s.a[0]} b={s.a[1]} pill={s.a[2]} tone={s.a[3]} /><Row a={s.b[0]} b={s.b[1]} pill={s.b[2]} tone={s.b[3]} /></ul>
+        </Frame>
+      </div>
+      <figcaption className="mt-4 text-[14px] text-ink-secondary">Example · Switch the measure to see how trends are shown</figcaption>
+    </figure>
+  );
+}
 
 export const SCREEN_ALT = {
   supervisor: "Example supervisor overview: 10 expected, 8 cleared, 2 need attention",

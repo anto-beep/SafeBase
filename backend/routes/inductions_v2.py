@@ -41,6 +41,41 @@ def public_view(p):
             "pass_mark": p.get("pass_mark", 80), "max_attempts": p.get("max_attempts", 3)}
 
 
+STARTER_GROUPS = ("administrator", "safety_manager", "site_manager", "supervisor", "worker", "billing_manager")
+
+
+async def assign_starter_inductions(db, acct, user):
+    """Assign every induction marked for new starters that matches this person's role and sites."""
+    from routes.email_util import send_email
+    progs = await db.induction_programs.find({"$or": [{"account_id": acct}, {"user_id": acct}], "deleted_at": None, "starter.enabled": True}, {"_id": 0}).to_list(200)
+    made = 0
+    for p in progs:
+        st = p.get("starter") or {}
+        if st.get("groups") and user.get("policy_group") not in st["groups"]:
+            continue
+        if st.get("site_ids") and not set(st["site_ids"]) & set(user.get("site_ids") or []):
+            continue
+        if not p.get("sections") and not p.get("quiz"):
+            continue
+        if await db.induction_assignments.find_one({"program_id": p["program_id"], "user_id": user["user_id"], "superseded": {"$ne": True}}):
+            continue
+        due = (datetime.now(timezone.utc) + timedelta(days=p.get("due_days", 7))).date().isoformat()
+        await db.induction_assignments.insert_one({"assignment_id": f"ia_{uuid.uuid4().hex[:10]}", "account_id": acct, "program_id": p["program_id"], "program_title": p.get("title"),
+                                                   "user_id": user["user_id"], "name": user.get("name"), "email": user.get("email"), "due_date": due, "status": "assigned",
+                                                   "attempts": [], "assigned_by": "New starter rule", "auto_starter": True, "created_at": now_iso()})
+        await db.notifications.insert_one({"notification_id": f"ntf_{uuid.uuid4().hex[:10]}", "user_id": user["user_id"], "account_id": acct, "type": "induction", "tone": "task",
+                                           "title": f"Complete your induction: {p.get('title')}", "body": f"Due {due}.", "link": "/dashboard/my-inductions", "read": False, "created_at": now_iso()})
+        if user.get("email"):
+            try:
+                await send_email(to=user["email"], subject=f"Please complete your induction: {p.get('title')}",
+                                 html=f"<p>Hi {user.get('name') or 'there'},</p><p>Welcome to SafeBase. Please complete the <b>{p.get('title')}</b> induction by {due}.</p><p>Open SafeBase and go to My Inductions.</p>",
+                                 account_id=acct, kind="induction")
+            except Exception:  # noqa: BLE001
+                pass
+        made += 1
+    return made
+
+
 def register_induction_v2_routes(api_router, *, db, get_current_user_dep):
     from routes.email_util import send_email
 
@@ -62,6 +97,30 @@ def register_induction_v2_routes(api_router, *, db, get_current_user_dep):
                                  account_id=acct, kind="induction")
             except Exception:  # noqa: BLE001
                 pass
+
+    @api_router.get("/inductions/starter-rules")
+    async def starter_rules(current_user=Depends(get_current_user_dep)):
+        builder(current_user)
+        acct = account_id_for(current_user)
+        from routes.people_access import role_label
+        progs = await db.induction_programs.find({"$or": [{"account_id": acct}, {"user_id": acct}], "deleted_at": None}, {"_id": 0, "program_id": 1, "title": 1, "site": 1, "sections": 1, "quiz": 1, "starter": 1, "due_days": 1}).sort("title", 1).to_list(200)
+        return {"programs": [{"program_id": p["program_id"], "title": p.get("title"), "site": p.get("site"), "due_days": p.get("due_days", 7),
+                              "ready": bool(p.get("sections") or p.get("quiz")), "starter": p.get("starter") or {"enabled": False, "groups": [], "site_ids": []}} for p in progs],
+                "roles": [{"key": g, "label": role_label(g, current_user)} for g in STARTER_GROUPS]}
+
+    @api_router.put("/inductions/starter-rules/{pid}")
+    async def set_starter_rule(pid: str, body: dict, current_user=Depends(get_current_user_dep)):
+        builder(current_user)
+        acct = account_id_for(current_user)
+        p = await program(acct, pid)
+        enabled = bool(body.get("enabled"))
+        if enabled and not p.get("sections") and not p.get("quiz"):
+            raise HTTPException(422, "Add at least one step or question before setting this induction for new starters")
+        groups = [g for g in body.get("groups") or [] if g in STARTER_GROUPS]
+        site_ids = [str(x) for x in body.get("site_ids") or []][:100]
+        starter = {"enabled": enabled, "groups": groups, "site_ids": site_ids, "updated_by": current_user.name, "updated_at": now_iso()}
+        await db.induction_programs.update_one({"program_id": pid}, {"$set": {"starter": starter}})
+        return {"program_id": pid, "starter": starter}
 
     @api_router.put("/tradeinduct/programs/{pid}")
     async def update_program(pid: str, body: dict, current_user=Depends(get_current_user_dep)):

@@ -126,7 +126,16 @@ def register_injury_permit_routes(api_router, *, db, get_current_user_dep):
     async def create_case(body: dict, request: Request, current_user=Depends(get_current_user_dep)):
         require_cap(current_user, "manage_records")
         acct = account_id_for(current_user)
-        w = await db.workers.find_one({"worker_id": body.get("worker_id"), "$or": [{"account_id": acct}, {"user_id": acct}]}, {"_id": 0})
+        scope_q = {"$or": [{"account_id": acct}, {"user_id": acct}]}
+        w = await db.workers.find_one({**scope_q, "worker_id": body.get("worker_id")}, {"_id": 0}) if body.get("worker_id") else None
+        name = str(body.get("worker_name") or "").strip()[:150]
+        if not w and name:
+            import re as _re
+            w = await db.workers.find_one({**scope_q, "deleted_at": None, "name": {"$regex": f"^{_re.escape(name)}$", "$options": "i"}}, {"_id": 0})
+            if not w:
+                w = {"worker_id": f"wkr_{uuid.uuid4().hex[:10]}", "user_id": acct, "account_id": acct, "name": name, "role": "Worker", "status": "active",
+                     "state_of_employment": (body.get("jurisdiction") or "").upper(), "created_at": now_iso(), "created_from": "injury_case"}
+                await db.workers.insert_one({**w})
         if not w or not body.get("injury_date") or not body.get("mechanism"):
             raise HTTPException(400, "Injured worker, date of injury and mechanism are required")
         juris = (body.get("jurisdiction") or w.get("state_of_employment") or "").upper()

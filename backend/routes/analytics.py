@@ -189,37 +189,9 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             return 0
 
     async def _compliance_score(current_user):
-        # Reuse the simple formula from /api/compliance/score so the KPI
-        # matches what users see elsewhere in the app.
-        try:
-            workers = await db.workers.count_documents({**owner_view(current_user)})
-            licences_list = await db.licences.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
-            incidents_list = await db.incidents.find({**owner_view(current_user)}, {"_id": 0}).to_list(1000)
-            documents = await db.documents.count_documents({**owner_view(current_user)})
-            now = datetime.now(timezone.utc)
-            expired = 0; expiring = 0
-            for lic in licences_list:
-                try:
-                    exp = datetime.fromisoformat(lic.get("expiry_date") or "")
-                    if exp.tzinfo is None:
-                        exp = exp.replace(tzinfo=timezone.utc)
-                    days = (exp - now).days
-                    if days < 0:
-                        expired += 1
-                    elif days <= 30:
-                        expiring += 1
-                except Exception:
-                    pass
-            open_inc = sum(1 for i in incidents_list if i.get("status") == "open")
-            serious = sum(1 for i in incidents_list if i.get("severity") in ("serious", "critical"))
-            score = 100 - expired * 8 - expiring * 3 - open_inc * 4 - serious * 6
-            if documents == 0:
-                score -= 15
-            if workers == 0:
-                score -= 10
-            return max(0, min(100, score))
-        except Exception:
-            return 0
+        # Same score as /api/compliance/score: None until the account has enough records.
+        from server import compliance_score
+        return (await compliance_score(current_user)).get("score")
 
     async def _industry_kpi_value(current_user, site_id, industry):
         """Return a single 0-100 percentage for the industry-specific KPI."""
@@ -378,7 +350,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
                 "value": compl, "unit": "/100",
                 "delta_pct": _delta_pct(compl, prev_compl) if prev_compl is not None else None,
                 "trend": "flat",
-                "tone": ("good" if compl >= 90 else "warn" if compl >= 70 else "bad"),
+                "tone": ("muted" if compl is None else "good" if compl >= 90 else "warn" if compl >= 70 else "bad"),
                 "sparkline": [],  # daily-score history is expensive; phase 3 builds the real series
             },
             {
@@ -1343,7 +1315,7 @@ def register_analytics_routes(api_router: APIRouter, *, db, get_current_user_dep
             data = [{"site": s["name"], "score": score} for s in sites]
             if not data:
                 data = [{"site": "All Sites", "score": score}]
-            data.sort(key=lambda x: -x["score"])
+            data.sort(key=lambda x: -(x["score"] or 0))
             return {"chart": chart, "data": data}
         raise HTTPException(400, f"unknown chart '{chart}'")
 

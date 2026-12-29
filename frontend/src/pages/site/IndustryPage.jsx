@@ -2,7 +2,7 @@ import MarketingLayout from "@/components/marketing/Layout";
 import ProductScreen from "@/components/site/ProductScreens";
 import { Cards, CtaRow, Details, Example, Note, PageHero, Paras, Section, Steps, Table, useHashScroll, usePageMeta } from "@/components/site/Blocks";
 import { Link } from "react-router-dom";
-import { INDUSTRIES_V2 } from "@/data/website.v2";
+import { INDUSTRIES_V2, INDUSTRY_ANALYTICS } from "@/data/website.v2";
 import { titleCase } from "@/lib/titleCase";
 
 function Body({ s }) {
@@ -20,6 +20,27 @@ function Body({ s }) {
       {s.after && <p className="mt-5 text-[16px] leading-[26px] text-ink-secondary max-w-[70ch]">{s.after}</p>}
       {s.link && <Link to={s.link[1]} className="mt-6 inline-flex min-h-12 items-center px-5 rounded-md border-2 border-brand-700 text-brand-800 font-semibold hover:bg-brand-50" data-testid={`section-link-${s.id}`}>{titleCase(s.link[0])}</Link>}
     </>
+  );
+}
+
+function IndustryAnalytics({ slug }) {
+  const a = INDUSTRY_ANALYTICS[slug];
+  if (!a) return null;
+  return (
+    <Section id="analytics" title={a.title} lede={a.lede} eyebrow="Analytics and Reporting" wash testid="industry-analytics">
+      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Example measures">
+        {a.kpis.map(([l, v, n]) => (
+          <li key={l} className="sbx-card relative overflow-hidden rounded-2xl border border-border-subtle bg-surface text-ink p-5 shadow-xs" data-testid={`industry-kpi-${l.toLowerCase().replace(/[^a-z]+/g, "-")}`}>
+            <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-[#38bdf8]" aria-hidden="true" /><p className="text-[14px] font-semibold text-ink-secondary">{l}</p>
+            <p className="mt-2 font-mono font-semibold text-[32px] leading-none text-brand-800">{v}</p>
+            <p className="mt-2 text-[13.5px] text-ink-secondary">{n}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[13px] text-ink-muted">Example figures from a sample business.</p>
+      <div className="mt-8"><Cards items={a.items} /></div>
+      <CtaRow ctas={[["Explore Analytics and Reporting", "/platform/analytics"], ["Compare Plans", `/pricing?industry=${slug === "healthcare" ? "aged_care" : slug}`]]} testid="industry-analytics-cta" />
+    </Section>
   );
 }
 
@@ -42,6 +63,7 @@ export default function IndustryPage({ slug }) {
           ) : <Body s={s} />}
         </Section>
       ))}
+      <IndustryAnalytics slug={slug} />
       <Section id="questions" title={p.faqTitle} tone="dark" eyebrow="Questions" testid="industry-faq-section">
         <Details items={p.faq} testid="industry-faq" />
         <CtaRow ctas={p.close} testid="industry-close" />

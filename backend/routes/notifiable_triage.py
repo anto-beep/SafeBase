@@ -75,6 +75,19 @@ def decide(state, a):
     return {"notifiable": True, "category": category, "reasons": reasons, "regulator": reg, "phone": phone, "url": url, "basis": act, "timing": timing, "actions": actions}
 
 
+def scheme_classification(sch, aware, st, sirs_priority, by):
+    """Clocks for one reporting scheme, counted from when the business became aware."""
+    from business_days import add_business_days
+    clocks = {"WHS": [("Notify the regulator", aware + timedelta(hours=1)), ("Written notice if asked", aware + timedelta(hours=48))],
+              "OVA": [("Record occupational violence and aggression review", aware + timedelta(days=7))],
+              "SIRS": [("SIRS report to the Aged Care Commission", aware + timedelta(hours=24 if sirs_priority == 1 else 720))],
+              "NDIS": [("Notify the NDIS Commission", aware + timedelta(hours=24)), ("Final report to the NDIS Commission", add_business_days(aware, 5, st))]}
+    if sch not in clocks:
+        return None
+    return {"scheme": sch, "became_aware_at": aware.isoformat(), "state": st, "added_by": by,
+            "clocks": [{"title": t, "due_at": d.isoformat(), "completed_at": None} for t, d in clocks[sch]]}
+
+
 def register_notifiable_triage_routes(api_router, *, db, get_current_user_dep):
     @api_router.get("/rule-packs")
     async def get_rule_packs(current_user=Depends(get_current_user_dep)):
@@ -94,7 +107,6 @@ def register_notifiable_triage_routes(api_router, *, db, get_current_user_dep):
     @api_router.post("/incidents/{iid}/classify")
     async def classify(iid: str, body: dict, current_user=Depends(get_current_user_dep)):
         """One incident, several schemes (WHS, OVA, SIRS, NDIS), each with its own clock."""
-        from business_days import add_business_days
         acct = account_id_for(current_user)
         inc = await db.incident_workflow.find_one({"incident_id": iid, "$or": [{"account_id": acct}, {"user_id": acct}]}, {"_id": 0, "incident_id": 1})
         if not inc:
@@ -104,16 +116,7 @@ def register_notifiable_triage_routes(api_router, *, db, get_current_user_dep):
         except Exception:
             aware = datetime.now(timezone.utc)
         st = str(body.get("state") or "NSW").upper()
-        clocks = {"WHS": [("Notify the regulator", aware + timedelta(hours=1)), ("Written notice if asked", aware + timedelta(hours=48))],
-                  "OVA": [("Record occupational violence and aggression review", aware + timedelta(days=7))],
-                  "SIRS": [("SIRS report to the Aged Care Commission", aware + timedelta(hours=24 if body.get("sirs_priority", 1) == 1 else 720))],
-                  "NDIS": [("Notify the NDIS Commission", aware + timedelta(hours=24)), ("Final report to the NDIS Commission", add_business_days(aware, 5, st))]}
-        out = []
-        for sch in body.get("schemes") or []:
-            if sch not in clocks:
-                continue
-            out.append({"scheme": sch, "became_aware_at": aware.isoformat(), "state": st, "added_by": current_user.name,
-                        "clocks": [{"title": t, "due_at": d.isoformat(), "completed_at": None} for t, d in clocks[sch]]})
+        out = [c for c in (scheme_classification(sch, aware, st, body.get("sirs_priority", 1), current_user.name) for sch in body.get("schemes") or []) if c]
         if not out:
             raise HTTPException(422, "Choose at least one scheme: WHS, OVA, SIRS or NDIS")
         await db.incident_workflow.update_one({"incident_id": iid}, {"$set": {f"classifications.{c['scheme']}": c for c in out}})
